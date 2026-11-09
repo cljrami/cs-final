@@ -520,7 +520,7 @@ function showNotAvailable($escort)
         "@type": "Person",
         "name": "<?= e($escort['nombre']) ?>",
         "description": "<?= e($descCortaSEO !== '' ? $descCortaSEO : ('Perfil de ' . $escort['nombre'])) ?>",
-        "url": "<?= $baseURL ?>/<?= $id ?>",
+        "url": "<?= $baseURL ?>/cs<?= $id ?>",
         "image": "<?= e($ogImage) ?>",
         "gender": "female",
         "nationality": "<?= e($escort['nacionalidad'] ?? '') ?>"
@@ -551,14 +551,14 @@ function showNotAvailable($escort)
                 "@type": "ListItem",
                 "position": 3,
                 "name": "<?= e($escort['nombre']) ?>",
-                "item": "<?= $baseURL ?>/<?= $id ?>"
+                "item": "<?= $baseURL ?>/cs<?= $id ?>"
             }
             <?php else: ?>
             ,{
                 "@type": "ListItem",
                 "position": 2,
                 "name": "<?= e($escort['nombre']) ?>",
-                "item": "<?= $baseURL ?>/<?= $id ?>"
+                "item": "<?= $baseURL ?>/cs<?= $id ?>"
             }
             <?php endif; ?>
         ]
