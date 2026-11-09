@@ -1,6 +1,8 @@
 User-agent: *
 Allow: /
-# API JSON: no es contenido indexable
+# API JSON: no es contenido indexable, pero permitir endpoints de configuración para render SEO
+Allow: /api/config/
+Allow: /api/public/analytics.php
 Disallow: /api/
 # Panel administrador: no es contenido indexable
 Disallow: /admin/
