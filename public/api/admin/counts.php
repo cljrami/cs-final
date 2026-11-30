@@ -43,6 +43,10 @@ try {
 
     $escortsEnGira = safeCount($pdo, "SELECT COUNT(*) FROM escorts WHERE en_gira = 1 AND eliminada = 0");
 
+    $agenciasPendientes = safeCount($pdo, "SELECT COUNT(*) FROM agencias WHERE cuenta_aprobada = 0 AND eliminada = 0");
+
+$avisosPendientes = safeCount($pdo, "SELECT COUNT(*) FROM avisos_agencia WHERE estado = 'pendiente_aprobacion'");
+
     $verificacionesPendientes = safeCount($pdo, "SELECT COUNT(*) FROM verificaciones WHERE estado = 'pendiente'");
 
     $verificacionesRechazadas = safeCount($pdo, "SELECT COUNT(*) FROM verificaciones WHERE estado = 'rechazada'");
@@ -111,6 +115,7 @@ try {
             'escorts' => $escorts,
             'escortsPendientes' => $escortsPendientes,
             'escortsEnGira' => $escortsEnGira,
+            'agenciasPendientes' => $agenciasPendientes,
             'verificaciones' => $verificacionesTotal,
             'verificacionesPendientes' => $verificacionesPendientes,
             'solicitudesVip' => $solicitudesVip,
@@ -132,6 +137,7 @@ try {
             'reportesPendientes' => $reportesPendientes,
             'bannersSolicitudes' => $bannersSolicitudes,
             'bannersActivos' => $bannersActivos,
+            'avisosAgenciasPendientes' => $avisosPendientes,
         ]
     ]);
 } catch (PDOException $e) {

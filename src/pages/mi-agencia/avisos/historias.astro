@@ -1,0 +1,10 @@
+---
+import AgenciaLayout from "../../../layouts/AgenciaLayout.astro";
+import AvisoHistorias from "../../../components/agencia/AvisoHistorias";
+---
+
+<AgenciaLayout title="Historias - Aviso" activePage="historias" sidebarMode="escort">
+  <div class="w-full max-w-full">
+    <AvisoHistorias client:only="react" />
+  </div>
+</AgenciaLayout>

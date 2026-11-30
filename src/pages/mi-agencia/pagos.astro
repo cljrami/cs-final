@@ -1,0 +1,129 @@
+---
+import AgenciaLayout from "../../layouts/AgenciaLayout.astro";
+---
+
+<AgenciaLayout title="Historial de Pagos" activePage="pagos">
+  <div class="w-full max-w-full">
+    <div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3 mb-6">
+      <div>
+        <p class="text-amber-400 text-xs font-bold uppercase tracking-[0.2em] mb-1">Panel de agencia</p>
+        <h1 class="text-2xl font-bold text-agencia-text">Historial de Pagos</h1>
+        <p class="text-agencia-muted text-sm mt-1">Revisa el estado de tus planes y comprobantes.</p>
+      </div>
+      <a href="/mi-agencia/plan" class="inline-flex items-center gap-2 text-sm text-amber-400 hover:text-amber-300">
+        <i class="fas fa-arrow-left"></i>Volver a mi plan
+      </a>
+    </div>
+
+    <div class="bg-agencia-card rounded-2xl p-6 border border-agencia-border">
+      <div id="error" class="hidden mb-5 text-red-400 text-sm bg-red-500/10 border border-red-500/20 rounded-xl p-4">
+        <i class="fas fa-exclamation-circle mr-2"></i><span id="errorText"></span>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse">
+          <thead>
+            <tr class="border-b border-agencia-border">
+              <th class="py-3 text-agencia-muted text-xs font-semibold uppercase">Concepto</th>
+              <th class="py-3 text-agencia-muted text-xs font-semibold uppercase">Monto</th>
+              <th class="py-3 text-agencia-muted text-xs font-semibold uppercase">Estado</th>
+              <th class="py-3 text-agencia-muted text-xs font-semibold uppercase">Comprobante</th>
+              <th class="py-3 text-agencia-muted text-xs font-semibold uppercase">Fecha</th>
+            </tr>
+          </thead>
+          <tbody id="pagosTableBody" class="divide-y divide-agencia-border"></tbody>
+        </table>
+      </div>
+
+      <div id="sinPagos" class="hidden text-center py-12">
+        <div class="w-16 h-16 mx-auto mb-4 rounded-full bg-amber-500/10 flex items-center justify-center">
+          <i class="fas fa-receipt text-amber-400 text-2xl"></i>
+        </div>
+        <h3 class="text-agencia-text font-semibold mb-2">Sin pagos registrados</h3>
+        <p class="text-agencia-muted text-sm">Cuando solicites un plan, el comprobante aparecerá aquí.</p>
+      </div>
+    </div>
+  </div>
+</AgenciaLayout>
+
+<script is:inline>
+  (function () {
+    const token = localStorage.getItem('agencia_token');
+    if (!token) {
+      window.location.href = '/login-agencia';
+      return;
+    }
+
+    const headers = { 'Authorization': 'Bearer ' + token };
+    const tbody = document.getElementById('pagosTableBody');
+    const sinPagos = document.getElementById('sinPagos');
+    const errorDiv = document.getElementById('error');
+    const errorText = document.getElementById('errorText');
+
+    function escapeHtml(valor) {
+      return String(valor ?? '').replace(/[&<>"']/g, (caracter) => ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#039;'
+      }[caracter]));
+    }
+
+    function estadoPago(estado) {
+      const estados = {
+        pendiente: { label: 'Pendiente', classes: 'bg-amber-500/10 text-amber-400' },
+        verificado: { label: 'Verificado', classes: 'bg-green-500/10 text-green-400' },
+        rechazado: { label: 'Rechazado', classes: 'bg-red-500/10 text-red-400' },
+        reembolsado: { label: 'Reembolsado', classes: 'bg-gray-500/10 text-gray-400' },
+      };
+      return estados[estado] || { label: estado || 'Pendiente', classes: 'bg-amber-500/10 text-amber-400' };
+    }
+
+    fetch('/api/agencias/pagos.php', { headers })
+      .then(async (response) => ({ status: response.status, data: await response.json() }))
+      .then(({ status, data }) => {
+        if (data.success === false && (status === 401 || status === 403)) {
+          localStorage.removeItem('agencia_token');
+          window.location.href = '/login-agencia';
+          return;
+        }
+        if (!data.success) {
+          errorText.textContent = data.error || 'No se pudo cargar el historial';
+          errorDiv.classList.remove('hidden');
+          return;
+        }
+
+        const pagos = data.pagos || [];
+        if (!pagos.length) {
+          tbody.innerHTML = '';
+          sinPagos.classList.remove('hidden');
+          return;
+        }
+
+        sinPagos.classList.add('hidden');
+        tbody.innerHTML = pagos.map((pago) => {
+          const estado = estadoPago(pago.estado_pago);
+          const comprobante = pago.comprobante_url
+            ? '<a href="' + escapeHtml(pago.comprobante_url) + '" target="_blank" class="text-amber-400 hover:text-amber-300 inline-flex items-center gap-1"><i class="fas fa-file-alt"></i>Ver</a>'
+            : '<span class="text-agencia-muted">—</span>';
+          return `
+            <tr class="hover:bg-[#252538] transition-colors">
+              <td class="py-4">
+                <div class="text-agencia-text font-medium">${escapeHtml(pago.concepto || pago.plan_nombre || 'Plan')}</div>
+                <div class="text-xs text-agencia-muted">ID #${escapeHtml(pago.id)}</div>
+              </td>
+              <td class="py-4 text-agencia-text">${escapeHtml(pago.monto)} ${escapeHtml(pago.moneda || pago.plan_moneda || 'CLP')}</td>
+              <td class="py-4"><span class="text-xs font-semibold px-2.5 py-1 rounded-full ${estado.classes}">${estado.label}</span></td>
+              <td class="py-4">${comprobante}</td>
+              <td class="py-4 text-agencia-muted">${escapeHtml(pago.creado_en || '-')}</td>
+            </tr>
+          `;
+        }).join('');
+      })
+      .catch(() => {
+        errorText.textContent = 'No se pudo conectar con el servidor';
+        errorDiv.classList.remove('hidden');
+      });
+  })();
+</script>

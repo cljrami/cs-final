@@ -225,6 +225,15 @@ export default function Navbar({ initialConfig = null }: Props) {
                           <div className="text-xs text-muted">Administra tu perfil</div>
                         </div>
                       </a>
+                      <div className="border-t border-white/5"></div>
+                      <a href="/login-agencia" onClick={() => setLoginOpen(false)}
+                         className="flex items-center gap-3 px-4 py-3 text-sm text-muted hover:text-ink hover:bg-white/5 transition-colors">
+                        <i className="fas fa-building text-amber-400 w-5"></i>
+                        <div>
+                          <div className="font-medium">Ingresar como Agencia</div>
+                          <div className="text-xs text-muted">Administra tus agencias</div>
+                        </div>
+                      </a>
                     </div>
                   )}
                 </div>
@@ -256,6 +265,15 @@ export default function Navbar({ initialConfig = null }: Props) {
                         <div>
                           <div className="font-medium">Publicate como Escort</div>
                           <div className="text-xs text-muted">Publica tu perfil</div>
+                        </div>
+                      </a>
+                      <div className="border-t border-white/5"></div>
+                      <a href="/registro-agencia" onClick={() => setRegistroOpen(false)}
+                         className="flex items-center gap-3 px-4 py-3 text-sm text-muted hover:text-ink hover:bg-white/5 transition-colors">
+                        <i className="fas fa-building text-amber-400 w-5"></i>
+                        <div>
+                          <div className="font-medium">Registrarse como Agencia</div>
+                          <div className="text-xs text-muted">Administra tus agencias</div>
                         </div>
                       </a>
                     </div>
@@ -341,9 +359,15 @@ export default function Navbar({ initialConfig = null }: Props) {
                 <a href="/micuenta/login" className="flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium text-muted hover:text-ink hover:bg-white/5">
                   <i className="fas fa-user-shield w-5 text-amber-400"></i>Ingresar como Escort
                 </a>
+                <a href="/login-agencia" className="flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium text-muted hover:text-ink hover:bg-white/5">
+                  <i className="fas fa-building w-5 text-amber-400"></i>Ingresar como Agencia
+                </a>
                 <div className="px-4 py-2 text-xs uppercase tracking-wide text-muted">Registro</div>
                 <a href="/unirse" className="flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium text-muted hover:text-ink hover:bg-white/5">
                   <i className="fas fa-user-plus w-5 text-red-400"></i>Registrarse como Usuario
+                </a>
+                <a href="/registro-agencia" className="flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium text-muted hover:text-ink hover:bg-white/5">
+                  <i className="fas fa-building w-5 text-amber-400"></i>Registrarse como Agencia
                 </a>
                 <a href="/micuenta/registro" className="flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-bold bg-red-500 text-white justify-center">
                   <i className="fas fa-plus"></i>Publicate como Escort

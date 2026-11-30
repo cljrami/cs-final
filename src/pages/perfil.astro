@@ -3,7 +3,10 @@
   // URL accesible: /perfil?id=30 y /cs{id} (gracias al rewrite de Apache)
   import Layout from "../layouts/Layout.astro";
   import PerfilPublico from "../components/escort/PerfilPublico";
-  ---
- <Layout title="Perfil de Escort" page="perfil">
-    <PerfilPublico client:load />
-  </Layout>
+
+  const pathname = Astro.url.pathname;
+  const escortId = pathname.startsWith('/escort-') ? pathname.substring(8).split('/')[0] : undefined;
+---
+<Layout title="Perfil de Escort | Consexvip" page="perfil">
+  <PerfilPublico client:load escortId={escortId} />
+</Layout>

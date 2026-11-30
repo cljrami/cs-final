@@ -12,6 +12,7 @@ const menuItems = [
   { id: 'escorts-gira', label: 'Escorts en Gira', icon: 'fa-route', href: '/admin/escorts-gira', countKey: 'escortsEnGira' },
   { id: 'usuarios', label: 'Usuarios', icon: 'fa-user', href: '/admin/usuarios', countKey: null },
   { id: 'suscripciones', label: 'Suscripciones', icon: 'fa-calendar-check', href: '/admin/suscripciones', countKey: 'suscripcionesPendientes' },
+  { id: 'suscripciones-agencia', label: 'Suscripciones Agencia', icon: 'fa-building', href: '/admin/suscripciones-agencia', countKey: null },
   { id: 'verificaciones', label: 'Verificaciones', icon: 'fa-id-card', href: '/admin/verificaciones', countKey: 'verificaciones' },
   { id: 'solicitudes-vip', label: 'Solicitudes VIP', icon: 'fa-crown', href: '/admin/solicitudes-vip', countKey: 'solicitudesVip' },
   { id: 'vip-activos', label: 'VIP Activos', icon: 'fa-star', href: '/admin/vip-activos', countKey: null },
@@ -19,6 +20,9 @@ const menuItems = [
   { id: 'banners', label: 'Banners', icon: 'fa-image', href: '/admin/banners', countKey: 'bannersSolicitudes' },
   { id: 'negocios', label: 'Negocios', icon: 'fa-store', href: '/admin/negocios', countKey: null },
   { id: 'solicitudes-extras', label: 'Solicitudes Extras', icon: 'fa-plus-circle', href: '/admin/solicitudes-extras', countKey: 'extrasPendientes' },
+  { id: 'agencias', label: 'Agencias', icon: 'fa-building', href: '/admin/agencias', countKey: 'agenciasPendientes' },
+  { id: 'avisos-agencias', label: 'Avisos Agencias', icon: 'fa-address-card', href: '/admin/avisos-agencias', countKey: 'avisosAgenciasPendientes' },
+  { id: 'planes-agencia', label: 'Planes Agencia', icon: 'fa-gem', href: '/admin/planes-agencia', countKey: null },
   { id: 'pagos', label: 'Pagos', icon: 'fa-receipt', href: '/admin/pagos', countKey: 'pagosPendientes' },
   { id: 'comentarios', label: 'Comentarios', icon: 'fa-comments', href: '/admin/comentarios', countKey: 'comentariosPendientes' },
   { id: 'reportes', label: 'Reportes', icon: 'fa-flag', href: '/admin/reportes', countKey: 'reportesPendientes' },
@@ -93,6 +97,7 @@ const normalizar = (value: string) =>
     if (item.id === 'reportes') return true;
     if (item.id === 'auditoria') return true;
     if (item.id === 'notificaciones') return true;
+    if (item.id === 'avisos-agencias') return true;
     // Moderador: solo lectura
     if (item.id === 'suscripciones' || item.id === 'pagos') return true;
     return isAdminOsuperior;

@@ -7,6 +7,7 @@ import "../styles/fa-fontfaces.css";
 import "../styles/global.css";
 import Navbar from "../components/Navbar";
 import Footer from "../components/Footer";
+import BackToTop from "../components/ui/BackToTop";
 
 interface Props {
   title: string;
@@ -33,13 +34,13 @@ let siteConfig: Record<string, any> = {
   seo_lang: "es",
 };
 try {
-  const res = await fetch("http://localhost/api/config/site.php");
+  const res = await fetch("https://www.consexvip.cl/api/config/site.php");
   const data = await res.json();
   if (data.success) siteConfig = { ...siteConfig, ...data.data };
 } catch (e) {}
 if (!siteConfig.site_nombre || siteConfig.site_nombre === "CSEscorts") {
   try {
-    const res = await fetch("https://kimi.zona8.cl/api/config/site.php");
+    const res = await fetch("https://www.consexvip.cl/api/config/site.php");
     const data = await res.json();
     if (data.success) siteConfig = { ...siteConfig, ...data.data };
   } catch (e) {}
@@ -407,6 +408,51 @@ if (schemaHabilitado && bcCiudad) {
         <Footer client:load />
       )
     }
+    <BackToTop client:load />
+    <script>
+      import Lenis from 'lenis';
+
+      const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (!reduce) {
+        const lenis = new Lenis({
+          duration: 1.1,
+          easing: (t: number) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
+          smoothWheel: true,
+          wheelMultiplier: 1,
+        });
+        const raf = (time: number) => {
+          lenis.raf(time);
+          requestAnimationFrame(raf);
+        };
+        requestAnimationFrame(raf);
+        (window as any).__lenis = lenis;
+      }
+    </script>
+    <script is:inline>
+      (function () {
+        var NAV_OFFSET = 64;
+        document.addEventListener('click', function (e) {
+          if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+          var a = e.target && e.target.closest ? e.target.closest('a[href^="#"]') : null;
+          if (!a) return;
+          var hash = a.getAttribute('href');
+          if (!hash || hash === '#' || hash.length < 2) return;
+          var target = null;
+          try { target = document.getElementById(decodeURIComponent(hash.slice(1))); } catch (err) { return; }
+          if (!target) return;
+          e.preventDefault();
+          var lenis = window.__lenis;
+          if (lenis) {
+            lenis.scrollTo(target, { offset: -NAV_OFFSET });
+          } else {
+            var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            var top = target.getBoundingClientRect().top + window.pageYOffset - NAV_OFFSET;
+            window.scrollTo({ top: Math.max(0, top), behavior: reduce ? 'auto' : 'smooth' });
+          }
+          try { history.replaceState(null, '', hash); } catch (err) {}
+        });
+      })();
+    </script>
   </body>
 </html>
 
@@ -429,6 +475,28 @@ if (schemaHabilitado && bcCiudad) {
 
   html {
     scroll-behavior: smooth;
+    scroll-padding-top: 64px;
+  }
+  html.lenis,
+  html.lenis body {
+    height: auto;
+  }
+  .lenis.lenis-smooth {
+    scroll-behavior: auto !important;
+  }
+  .lenis.lenis-smooth [data-lenis-prevent] {
+    overscroll-behavior: contain;
+  }
+  .lenis.lenis-stopped {
+    overflow: clip;
+  }
+  .lenis.lenis-scrolling iframe {
+    pointer-events: none;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
   }
   ::selection {
     background: rgba(239, 68, 68, 0.3);

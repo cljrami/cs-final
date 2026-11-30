@@ -14,9 +14,17 @@ export interface AudioUploaderProps {
   currentAudioUrl?: string | null;
   onAudioUpdate: (url: string | null) => void;
   disabled?: boolean;
+  tokenKey?: string;
+  apiBase?: string;
 }
 
-export default function AudioUploader({ currentAudioUrl, onAudioUpdate, disabled }: AudioUploaderProps) {
+export default function AudioUploader({
+  currentAudioUrl,
+  onAudioUpdate,
+  disabled,
+  tokenKey = 'escort_token',
+  apiBase = '/api/escort/fotos'
+}: AudioUploaderProps) {
   const [recording, setRecording] = useState(false);
   const [recordingTime, setRecordingTime] = useState(0);
   const [uploading, setUploading] = useState(false);
@@ -41,7 +49,7 @@ export default function AudioUploader({ currentAudioUrl, onAudioUpdate, disabled
   const getToken = () => {
     if (typeof window === 'undefined' || typeof localStorage === 'undefined') return '';
     try {
-      return localStorage.getItem('escort_token') || '';
+      return localStorage.getItem(tokenKey) || '';
     } catch {
       return '';
     }
@@ -64,7 +72,7 @@ export default function AudioUploader({ currentAudioUrl, onAudioUpdate, disabled
     setDuration(null);
     try {
       if (token) {
-        const res = await deleteAudioPreview(token);
+        const res = await deleteAudioPreview(token, apiBase);
         if (!res.success) {
           setError(res.error || 'Error al eliminar audio');
           return;
@@ -111,7 +119,7 @@ export default function AudioUploader({ currentAudioUrl, onAudioUpdate, disabled
     setUploading(true);
 
     try {
-      const res = await uploadAudioPreview(file, token, (pct) => setUploadProgress(pct));
+      const res = await uploadAudioPreview(file, token, (pct) => setUploadProgress(pct), apiBase);
       if (!res.success || !res.url) {
         throw new Error(res.error || 'Error al subir audio');
       }

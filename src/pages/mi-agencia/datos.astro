@@ -1,0 +1,10 @@
+---
+import AgenciaLayout from "../../layouts/AgenciaLayout.astro";
+import AgenciaDatosSeguridad from "../../components/agencia/AgenciaDatosSeguridad";
+---
+
+<AgenciaLayout title="Mis Datos - Agencia" activePage="datos">
+  <div class="w-full max-w-4xl mx-auto">
+    <AgenciaDatosSeguridad client:only="react" />
+  </div>
+</AgenciaLayout>

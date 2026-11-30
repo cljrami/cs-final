@@ -160,7 +160,7 @@ try {
             $stmt->execute(array_merge([$ciudadId], $paramsBase, [$limit, $offset]));
             $escorts = $stmt->fetchAll(PDO::FETCH_ASSOC);
         }
-    } elseif ($sort === 'rating') {
+        } elseif ($sort === 'rating') {
         // === Sort por valoración (sección "Más valoradas") ===
         $stmt = $pdo->prepare("
             SELECT $selectFields,
@@ -171,6 +171,7 @@ try {
             LEFT JOIN escort_fotos pf ON pf.escort_id = e.id AND pf.es_portada = 1
             LEFT JOIN sticky_posiciones sp ON sp.escort_id = e.id AND sp.ciudad_id = ?
             WHERE $baseWhere
+            AND COALESCE(e.total_valoraciones, 0) > 0
             ORDER BY e.rating DESC, e.total_valoraciones DESC, sticky_orden ASC
             LIMIT ? OFFSET ?
         ");

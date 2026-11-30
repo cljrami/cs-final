@@ -1,0 +1,135 @@
+---
+import AgenciaLayout from "../../layouts/AgenciaLayout.astro";
+---
+
+<AgenciaLayout title="Onboarding - Agencia">
+  <div class="w-full max-w-lg mx-auto">
+    <div class="text-center mb-8">
+      <div class="w-16 h-16 bg-gradient-to-br from-amber-500 to-orange-600 rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-lg shadow-amber-500/20">
+        <i class="fas fa-rocket text-ink text-2xl"></i>
+      </div>
+      <h1 class="text-2xl font-bold text-agencia-text">Configura tu Agencia</h1>
+      <p class="text-agencia-muted text-sm mt-1">
+        Completa estos pasos para empezar a publicar avisos
+      </p>
+    </div>
+
+    <div class="bg-agencia-card rounded-2xl p-8 border border-agencia-border">
+      <div class="space-y-6">
+        <div>
+          <h3 class="text-lg font-bold text-agencia-text mb-4 flex items-center gap-2">
+            <span class="w-6 h-6 rounded-full bg-amber-500 text-ink text-xs font-bold flex items-center justify-center">1</span>
+            Paso 1: Información de la agencia
+          </h3>
+          <form id="onboardingForm" class="space-y-4">
+            <div>
+              <label class="block text-sm text-agencia-muted mb-2"><i class="fas fa-building mr-2"></i>Nombre de la agencia</label>
+              <input type="text" id="nombre" class="w-full bg-[#1a1a24] border border-[#2d2d44] rounded-xl px-4 py-3 text-agencia-text focus:border-amber-500 focus:outline-none" placeholder="Nombre de tu agencia" required />
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-sm text-agencia-muted mb-2"><i class="fas fa-phone mr-2"></i>Teléfono</label>
+                <input type="text" id="telefono" class="w-full bg-[#1a1a24] border border-[#2d2d44] rounded-xl px-4 py-3 text-agencia-text focus:border-amber-500 focus:outline-none" placeholder="+56 2 1234 5678" />
+              </div>
+              <div>
+                <label class="block text-sm text-agencia-muted mb-2"><i class="fas fab fa-whatsapp mr-2"></i>WhatsApp</label>
+                <input type="text" id="whatsapp" class="w-full bg-[#1a1a24] border border-[#2d2d44] rounded-xl px-4 py-3 text-agencia-text focus:border-amber-500 focus:outline-none" placeholder="+56 9 1234 5678" />
+              </div>
+            </div>
+            <div>
+              <label class="block text-sm text-agencia-muted mb-2"><i class="fas fa-align-left mr-2"></i>Descripción pública</label>
+              <textarea id="descripcion" rows="3" class="w-full bg-[#1a1a24] border border-[#2d2d44] rounded-xl px-4 py-3 text-agencia-text focus:border-amber-500 focus:outline-none" placeholder="Describe qué servicios ofrece tu agencia..."></textarea>
+            </div>
+          </form>
+        </div>
+
+        <div id="error" class="hidden text-red-500 text-sm bg-red-500/10 border border-red-500/20 rounded-lg p-3">
+          <i class="fas fa-exclamation-circle mr-2"></i>
+          <span id="errorText"></span>
+        </div>
+
+        <button type="submit" id="submitBtn" form="onboardingForm" class="w-full bg-gradient-to-r from-amber-500 to-orange-600 text-white py-3 rounded-xl font-bold flex items-center justify-center gap-2 hover:opacity-90 transition-opacity cursor-pointer">
+          <i class="fas fa-arrow-right"></i>
+          <span>Guardar y continuar</span>
+        </button>
+      </div>
+    </div>
+  </div>
+</AgenciaLayout>
+
+<script is:inline>
+  (function () {
+    const token = localStorage.getItem('agencia_token');
+    if (!token) {
+      window.location.href = '/login-agencia';
+      return;
+    }
+
+    let agenciaData = {};
+    try {
+      agenciaData = JSON.parse(localStorage.getItem('agencia_data') || '{}') || {};
+    } catch (err) {
+      agenciaData = {};
+    }
+
+    ['nombre', 'telefono', 'whatsapp', 'descripcion'].forEach((campo) => {
+      const input = document.getElementById(campo);
+      if (input && agenciaData[campo]) {
+        input.value = agenciaData[campo];
+      }
+    });
+
+    const form = document.getElementById('onboardingForm');
+    const errorDiv = document.getElementById('error');
+    const errorText = document.getElementById('errorText');
+    const submitBtn = document.getElementById('submitBtn');
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      errorDiv.classList.add('hidden');
+
+      const nombre = document.getElementById('nombre').value.trim();
+      const telefono = document.getElementById('telefono').value.trim();
+      const whatsapp = document.getElementById('whatsapp').value.trim();
+      const descripcion = document.getElementById('descripcion').value.trim();
+
+      if (!nombre) {
+        errorText.textContent = 'El nombre de la agencia es obligatorio';
+        errorDiv.classList.remove('hidden');
+        return;
+      }
+
+      submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Guardando...';
+      submitBtn.disabled = true;
+
+      try {
+        const res = await fetch('/api/agencias/perfil.php', {
+          method: 'POST',
+          headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            nombre,
+            telefono: telefono || null,
+            whatsapp: whatsapp || null,
+            descripcion: descripcion || null,
+            activa: 1
+          }),
+        });
+
+        const data = await res.json();
+        if (data.success) {
+          localStorage.setItem('agencia_data', JSON.stringify(data.agencia));
+          window.location.replace('/mi-agencia/plan');
+        } else {
+          errorText.textContent = data.error || 'Error al guardar';
+          errorDiv.classList.remove('hidden');
+        }
+      } catch (err) {
+        errorText.textContent = 'Error de conexión';
+        errorDiv.classList.remove('hidden');
+      } finally {
+        submitBtn.innerHTML = '<i class="fas fa-arrow-right"></i><span>Guardar y continuar</span>';
+        submitBtn.disabled = false;
+      }
+    });
+  })();
+</script>

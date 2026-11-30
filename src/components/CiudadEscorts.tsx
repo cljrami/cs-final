@@ -65,7 +65,7 @@ function CiudadSeccion({ ciudad, disponible = false, limit = 6 }: { ciudad: stri
             <EscortCard key={i} escort={{} as Escort} skeleton />
           ))
         ) : (
-          escorts.map(e => <EscortCard key={e.id} escort={e} />)
+          escorts.map(e => <EscortCard key={e.is_aviso ? 'aviso-' + e.id : 'escort-' + e.id} escort={e} />)
         )}
       </div>
     </section>
@@ -156,17 +156,61 @@ export default function CiudadEscorts({ ciudadInicial = '' }: Props) {
     if (filters.verificado) params.set('verificado', '1');
 
     try {
-      const res = await fetch(`/api/escorts/por-ciudad.php?${params.toString()}`);
-      const data: PorCiudadResponse = await res.json();
-      if (!data.success) throw new Error(data.error || 'Error');
+      const countParams = new URLSearchParams();
+      countParams.set('ciudad', ciudad);
+      const [escortsRes, avisosRes, countRes] = await Promise.all([
+        fetch(`/api/escorts/por-ciudad.php?${params.toString()}`),
+        fetch(`/api/agencias/avisos/por-ciudad.php?${params.toString()}`),
+        fetch(`/api/agencias/avisos/count.php?${countParams.toString()}`),
+      ]);
+      const escortsData: PorCiudadResponse = await escortsRes.json();
+      const avisosData = await avisosRes.json();
+      const countData = await countRes.json();
+
       if (id !== searchIdRef.current) return;
-      setTotal(data.total);
-      setSkeletonCount(Math.min(data.total, 24));
-      setHasMore(data.has_more);
+
+      const allItems = [
+        ...(escortsData.success ? escortsData.data : []),
+        ...(avisosData.success ? avisosData.data : []),
+      ];
+      // Separar sticky y non-sticky
+      const stickyItems = allItems.filter(e => (e.sticky_orden || 0) > 0).sort((a, b) => (a.sticky_orden || 0) - (b.sticky_orden || 0));
+      const nonStickyItems = allItems.filter(e => !(e.sticky_orden || 0) > 0);
+      // Mezclar non-sticky aleatoriamente
+      for (let i = nonStickyItems.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [nonStickyItems[i], nonStickyItems[j]] = [nonStickyItems[j], nonStickyItems[i]];
+      }
+      // Colocar sticky en su posición, llenar el resto con non-sticky
+      const merged: typeof allItems = [];
+      let nonStickyIdx = 0;
+      const totalLen = allItems.length;
+      for (let pos = 1; pos <= totalLen; pos++) {
+        const sticky = stickyItems.find(s => (s.sticky_orden || 0) === pos);
+        if (sticky) {
+          merged.push(sticky);
+        } else if (nonStickyIdx < nonStickyItems.length) {
+          merged.push(nonStickyItems[nonStickyIdx++]);
+        }
+      }
+      // Añadir cualquier non-sticky restante
+      while (nonStickyIdx < nonStickyItems.length) {
+        merged.push(nonStickyItems[nonStickyIdx++]);
+      }
+
+      const totalEscorts = escortsData.success ? escortsData.total : 0;
+      const totalAvisos = countData.success ? countData.total : (avisosData.success ? avisosData.total : 0);
+
+      setTotal(totalEscorts + totalAvisos);
+      setSkeletonCount(Math.min(totalEscorts + totalAvisos, 24));
+      const hasMoreEscorts = escortsData.success ? escortsData.has_more : false;
+      const hasMoreAvisos = avisosData.success ? avisosData.has_more : false;
+      setHasMore(hasMoreEscorts || hasMoreAvisos);
+      setPage(pageNum);
       if (!append) await new Promise(r => setTimeout(r, 150));
-      if (append) setEscorts(prev => [...prev, ...data.data]);
+      if (append) setEscorts(prev => [...prev, ...merged]);
       else {
-        setEscorts(data.data);
+        setEscorts(merged);
       }
     } catch { setError('Error al buscar'); setSkeletonCount(0); }
     finally { setLoading(false); setLoadingMore(false); }
@@ -371,7 +415,7 @@ export default function CiudadEscorts({ ciudadInicial = '' }: Props) {
           ) : (
             <>
               <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4">
-                {escorts.map(escort => <EscortCard key={escort.id} escort={escort} />)}
+                {escorts.map(escort => <EscortCard key={escort.is_aviso ? 'aviso-' + escort.id : 'escort-' + escort.id} escort={escort} />)}
               </div>
 
               {hasMore && (

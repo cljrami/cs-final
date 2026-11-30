@@ -3,7 +3,7 @@
 import Layout from "../../layouts/Layout.astro";
 ---
 
-<Layout title="Admin Login | ConsexVIP">
+<Layout title="Admin Login | ConsexVIP" showNavFooter={false} page="login">
   <div
     class="min-h-screen flex items-center justify-center bg-gradient-to-br from-page to-surface"
   >
@@ -53,10 +53,18 @@ import Layout from "../../layouts/Layout.astro";
             <input
               type="password"
               id="password"
-              class="flex-1 bg-transparent border-none text-ink px-4 py-3 outline-none"
+              class="flex-1 bg-transparent border-none text-ink px-4 py-3 outline-none pr-10"
               placeholder="••••••••"
               required
             />
+            <button
+              type="button"
+              id="togglePassword"
+              class="ml-2 text-muted hover:text-ink transition-colors"
+              aria-label="Mostrar contraseña"
+            >
+              <i class="fas fa-eye"></i>
+            </button>
           </div>
         </div>
 
@@ -96,9 +104,22 @@ import Layout from "../../layouts/Layout.astro";
     const errorText = document.getElementById("errorText");
     const submitBtn = document.getElementById("submitBtn");
 
+    const togglePassword = document.getElementById("togglePassword");
+
     if (!form || !emailInput || !passwordInput || !errorDiv || !errorText) {
       console.error("Form elements not found");
       return;
+    }
+
+    let showPassword = false;
+    if (togglePassword && passwordInput) {
+      togglePassword.addEventListener("click", () => {
+        showPassword = !showPassword;
+        passwordInput.type = showPassword ? "text" : "password";
+        togglePassword.innerHTML = showPassword
+          ? '<i class="fas fa-eye-slash"></i>'
+          : '<i class="fas fa-eye"></i>';
+      });
     }
 
     form.addEventListener("submit", async (e) => {

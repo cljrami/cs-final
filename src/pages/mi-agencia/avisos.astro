@@ -1,0 +1,8 @@
+---
+import AgenciaLayout from "../../layouts/AgenciaLayout.astro";
+import AvisoManager from "../../components/agencia/AvisoManager";
+---
+
+<AgenciaLayout title="Mis Avisos" activePage="avisos">
+  <AvisoManager client:only="react" />
+</AgenciaLayout>

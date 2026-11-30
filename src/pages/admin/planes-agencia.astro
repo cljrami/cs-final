@@ -1,0 +1,14 @@
+---
+import AdminLayout from "../../layouts/AdminLayout.astro";
+import Sidebar from "../../components/admin/Sidebar";
+import AuthGuard from "../../components/admin/AuthGuard";
+import PlanesAgenciaData from "../../components/admin/PlanesAgenciaData";
+---
+
+<AdminLayout title="Planes Agencia" activePage="planes-agencia">
+  <Sidebar slot="sidebar" activePage="planes-agencia" client:load />
+
+  <AuthGuard client:load>
+    <PlanesAgenciaData client:load />
+  </AuthGuard>
+</AdminLayout>

@@ -109,7 +109,7 @@ export default function CiudadesModal({ isOpen, onClose }: Props) {
         </div>
 
         {/* Results */}
-        <div className="max-h-[50vh] overflow-y-auto">
+        <div className="max-h-[50vh] overflow-y-auto" data-lenis-prevent>
           {loading ? (
             <div className="py-2">
               {Array.from({ length: 6 }).map((_, i) => (

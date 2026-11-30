@@ -105,7 +105,7 @@ export default function SearchAutocomplete({ label, icon, itemIcon, placeholder 
             </div>
 
             {/* Results */}
-            <div className="max-h-[50vh] overflow-y-auto">
+            <div className="max-h-[50vh] overflow-y-auto" data-lenis-prevent>
               {filtered.length === 0 ? (
                 <div className="text-center py-12">
                   <div className="w-12 h-12 mx-auto rounded-xl bg-white/5 flex items-center justify-center mb-3">

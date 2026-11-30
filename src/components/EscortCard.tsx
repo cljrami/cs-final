@@ -70,7 +70,7 @@ export default function EscortCard({ escort, skeleton = false, priority = false 
 
   return (
     <a
-      href={`/cs${escort.id}`}
+      href={escort.url || `/escort-${escort.id}`}
       className="group block bg-surface rounded-xl overflow-hidden border border-white/5 hover:border-red-500/30 transition-all duration-300 hover:-translate-y-1 hover:shadow-xl hover:shadow-red-500/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500 focus-visible:ring-offset-2 focus-visible:ring-offset-page"
     >
       <div className="relative aspect-[3/4] bg-gradient-to-b from-raised to-surface overflow-hidden">
@@ -145,6 +145,9 @@ export default function EscortCard({ escort, skeleton = false, priority = false 
         <div className="flex items-start justify-between mb-1.5">
           <div className="flex items-center gap-1 min-w-0">
             <h3 className="text-ink font-semibold text-sm leading-tight truncate">{escort.nombre}</h3>
+            {escort.agencia_nombre && (
+              <p className="text-muted text-[0.65rem] leading-tight truncate">{escort.agencia_nombre}</p>
+            )}
             {escort.verificado_vigente === 1 && (
               <span className="w-4 h-4 rounded-full bg-blue-500 flex items-center justify-center shrink-0" title={T.verificada}>
                 <i className="fas fa-check text-[0.55rem] text-white"></i>

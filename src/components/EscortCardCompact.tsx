@@ -41,7 +41,7 @@ export default function EscortCardCompact({ escort, skeleton = false, priority =
 
   return (
     <a
-      href={`/cs${escort.id}`}
+      href={`/escort-${escort.id}`}
       className="group block bg-surface rounded-lg overflow-hidden border border-white/5 hover:border-red-500/20 transition-colors duration-200 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-red-500"
     >
       <div className="relative aspect-[1/1] bg-gradient-to-b from-raised to-surface overflow-hidden">

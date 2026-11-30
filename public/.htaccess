@@ -26,9 +26,18 @@ RewriteRule ^negocio/([0-9]+)?$ negocio.php?id=$1 [L,QSA]
 RewriteCond %{ENV:is_social_bot} 1
 RewriteRule ^cs(\d+)/?$ escort.php?id=$1 [L,QSA]
 
+# Nueva ruta /escort-30 -> escort.php para bots sociales (OG dinámico por escort)
+RewriteCond %{ENV:is_social_bot} 1
+RewriteRule ^escort-(\d+)/?$ escort.php?id=$1 [L,QSA]
+
 RewriteCond %{REQUEST_FILENAME} !-f
 RewriteCond %{REQUEST_FILENAME} !-d
 RewriteRule ^cs(\d+)/?$ /perfil/?id=$1 [L,QSA]
+
+# Nueva ruta /escort-30 -> /perfil?id=30 (React PerfilPublico, mismo diseño que cs106)
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule ^escort-(\d+)/?$ /perfil/?id=$1 [L,QSA]
 
 # Redirect antigua ruta numérica 106 a nueva ruta cs106
 RewriteRule ^106/?$ /cs106/ [R=301,L]
@@ -39,6 +48,59 @@ RewriteRule ^(\d+)/?$ escort.php?id=$1 [L,QSA]
 RewriteCond %{DOCUMENT_ROOT}/ciudad/$1/index.html -f
 RewriteRule ^escorts-([a-z0-9-]+)/?$ /ciudad/$1/index.html [L,QSA]
 RewriteRule ^escorts-([a-z0-9-]+)/?$ /ciudad-fallback.php?slug=$1 [L,QSA]
+
+# Editar aviso de agencia (ID en URL para el editor React)
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule ^mi-agencia/avisos/editar/([0-9]+)/?$ /mi-agencia/avisos/editar/index.html [L,QSA]
+
+# Resumen de aviso de agencia (ID en URL para el resumen React)
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule ^mi-agencia/avisos/resumen/([0-9]+)/?$ /mi-agencia/avisos/resumen/index.html [L,QSA]
+
+# Gestion de fotos de aviso de agencia (ID en URL)
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule ^mi-agencia/avisos/fotos/([0-9]+)/?$ /mi-agencia/avisos/fotos/index.html [L,QSA]
+
+# Historias de aviso de agencia (ID en URL)
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule ^mi-agencia/avisos/historias/([0-9]+)/?$ /mi-agencia/avisos/historias/index.html [L,QSA]
+
+# Comentarios de aviso de agencia (ID en URL)
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule ^mi-agencia/avisos/comentarios/([0-9]+)/?$ /mi-agencia/avisos/comentarios/index.html [L,QSA]
+
+# Estadisticas de aviso de agencia (ID en URL)
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule ^mi-agencia/avisos/estadisticas/([0-9]+)/?$ /mi-agencia/avisos/estadisticas/index.html [L,QSA]
+
+# Mis Datos de aviso de agencia (ID en URL)
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule ^mi-agencia/avisos/datos/([0-9]+)/?$ /mi-agencia/avisos/datos/index.html [L,QSA]
+
+# Perfil publico de aviso de agencia (nueva URL: /{agencia}/escort-{id})
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule ^([a-z0-9-]+)/escort-([0-9]+)/?$ /agencia-aviso/index.html [L,QSA]
+
+# Perfil publico de aviso de agencia (URL legacy: /agencia-aviso/{id})
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule ^agencia-aviso/([0-9]+)/?$ /agencia-aviso/index.html [L,QSA]
+
+# Perfil publico de agencia (nueva URL: /agencias/{slug})
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule ^agencias/([a-z0-9-]+)/?$ /agencias/index.html [L,QSA]
+
+# Redirigir URL legacy de agencia (/agencia/{slug}) a nueva (/agencias/{slug})
+RewriteRule ^agencia/([a-z0-9-]+)/?$ /agencias/$1 [R=301,L]
 
 # Error
 ErrorDocument 404 /404.html

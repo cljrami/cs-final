@@ -73,6 +73,7 @@ export default function Menu() {
                 <div className="flex flex-col gap-1 pl-3">
                   <a href="/ingresar" onClick={close} className="text-sm text-gray-300 hover:text-white transition">Ingresar como Usuario</a>
                   <a href="/micuenta/login" onClick={close} className="text-sm text-amber-300 hover:text-amber-200 transition">Ingresar como Escort</a>
+                  <a href="/login-agencia" onClick={close} className="text-sm text-gray-300 hover:text-white transition">Ingresar como Agencia</a>
                 </div>
               )}
 
@@ -86,6 +87,7 @@ export default function Menu() {
               {mobileRegistroOpen && (
                 <div className="flex flex-col gap-1 pl-3">
                   <a href="/micuenta/registro" onClick={close} className="text-sm text-gray-300 hover:text-white transition">Registro de Escort</a>
+                  <a href="/registro-agencia" onClick={close} className="text-sm text-gray-300 hover:text-white transition">Registro de Agencia</a>
                   <a href="/unirse" onClick={close} className="text-sm text-gray-300 hover:text-white transition">Registro de Usuario</a>
                 </div>
               )}
@@ -108,6 +110,7 @@ export default function Menu() {
                 <div className="absolute right-0 mt-2 w-56 bg-[#0f0f17] border border-white/10 rounded-lg shadow-lg py-2 z-50">
                   <a href="/ingresar" className="block px-4 py-2 text-sm text-gray-200 hover:bg-white/5">Ingresar como Usuario</a>
                   <a href="/micuenta/login" className="block px-4 py-2 text-sm text-amber-300 hover:bg-white/5">Ingresar como Escort</a>
+                  <a href="/login-agencia" className="block px-4 py-2 text-sm text-gray-300 hover:bg-white/5">Ingresar como Agencia</a>
                 </div>
               )}
             </div>
@@ -127,6 +130,7 @@ export default function Menu() {
               {registroOpen && (
                 <div className="absolute right-0 mt-2 w-56 bg-[#0f0f17] border border-white/10 rounded-lg shadow-lg py-2 z-50">
                   <a href="/micuenta/registro" className="block px-4 py-2 text-sm text-gray-200 hover:bg-white/5">Registro de Escort</a>
+                  <a href="/registro-agencia" className="block px-4 py-2 text-sm text-gray-300 hover:bg-white/5">Registro de Agencia</a>
                   <a href="/unirse" className="block px-4 py-2 text-sm text-gray-200 hover:bg-white/5">Registro de Usuario</a>
                 </div>
               )}

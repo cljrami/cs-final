@@ -50,7 +50,11 @@ export default function NotificationBell() {
         setNotificaciones(data.notificaciones);
         setUnreadCount(data.unread_count);
       }
-    } catch (err) {
+    } catch (err: any) {
+      if (err.message?.includes('401') || !navigator.onLine) {
+        setLoading(false);
+        return;
+      }
       console.error('Error fetching notifications:', err);
       setError('Error al cargar notificaciones');
     } finally {

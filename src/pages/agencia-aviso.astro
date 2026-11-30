@@ -1,0 +1,10 @@
+---
+// src/pages/agencia-aviso.astro
+// URL pública de un aviso de agencia: /{slug}/escort-{id} o /agencia-aviso/{id}
+import Layout from "../layouts/Layout.astro";
+import PerfilPublicoAviso from "../components/agencia/PerfilPublicoAviso";
+---
+
+<Layout title="Aviso | ConsexVIP">
+  <PerfilPublicoAviso client:load />
+</Layout>

@@ -1,0 +1,18 @@
+---
+import AgenciaLayout from "../../../layouts/AgenciaLayout.astro";
+import AvisoEditorEscortStyle from "../../../components/agencia/AvisoEditorEscortStyle";
+---
+
+<AgenciaLayout title="Editar Aviso" activePage="perfil" sidebarMode="escort">
+  <div class="w-full max-w-full">
+    <AvisoEditorEscortStyle
+      client:load
+      onSave={(id) => {
+        window.location.href = `/mi-agencia/avisos/editar/${id}`;
+      }}
+      onClose={() => {
+        window.location.href = '/mi-agencia/avisos';
+      }}
+    />
+  </div>
+</AgenciaLayout>

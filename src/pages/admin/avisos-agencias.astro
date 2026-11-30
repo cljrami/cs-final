@@ -1,0 +1,14 @@
+---
+import AdminLayout from "../../layouts/AdminLayout.astro";
+import Sidebar from "../../components/admin/Sidebar";
+import AuthGuard from "../../components/admin/AuthGuard";
+import AvisosAgenciasData from "../../components/admin/AvisosAgenciasData";
+---
+
+<AdminLayout title="Avisos Agencias" activePage="avisos-agencias">
+  <Sidebar slot="sidebar" activePage="avisos-agencias" client:load />
+
+  <AuthGuard client:load>
+    <AvisosAgenciasData client:load />
+  </AuthGuard>
+</AdminLayout>

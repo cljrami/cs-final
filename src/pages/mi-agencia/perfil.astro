@@ -1,0 +1,381 @@
+---
+import AgenciaLayout from "../../layouts/AgenciaLayout.astro";
+---
+
+<AgenciaLayout title="Mi Perfil - Agencia" activePage="perfil">
+  <div class="w-full max-w-4xl mx-auto space-y-6">
+    <div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
+      <div>
+        <p class="text-amber-400 text-xs font-bold uppercase tracking-[0.2em] mb-1">Panel de agencia</p>
+        <h1 class="text-3xl font-bold text-agencia-text">Mi Perfil</h1>
+        <p class="text-agencia-muted text-sm mt-1">Gestiona la identidad y los datos públicos de tu agencia.</p>
+      </div>
+      <div class="inline-flex items-center gap-2 text-xs text-agencia-muted bg-agencia-card border border-agencia-border rounded-full px-4 py-2 w-fit">
+        <i class="fas fa-shield-check text-amber-400"></i>
+        Los cambios se guardan al instante
+      </div>
+    </div>
+
+    <div class="bg-agencia-card rounded-2xl p-6 border border-agencia-border">
+      <div class="flex items-center gap-3 mb-5">
+        <div class="w-10 h-10 rounded-xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center">
+          <i class="fas fa-image text-amber-400"></i>
+        </div>
+        <div>
+          <h3 class="text-agencia-text font-semibold">Identidad visual</h3>
+          <p class="text-agencia-muted text-xs">Logo principal de tu agencia</p>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-[220px_1fr] gap-6 items-start">
+        <div>
+          <div id="logoDropzone" class="relative aspect-square rounded-2xl border-2 border-dashed border-agencia-border hover:border-amber-500/60 bg-[#161620] hover:bg-amber-500/5 transition-all overflow-hidden cursor-pointer flex items-center justify-center group">
+            <img id="logoPreview" src="" alt="Logo de la agencia" class="absolute inset-0 w-full h-full object-cover hidden" />
+            <div id="logoPlaceholder" class="flex flex-col items-center justify-center gap-2 text-center px-4">
+              <div class="w-14 h-14 rounded-2xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center group-hover:scale-105 transition-transform">
+                <i class="fas fa-building text-amber-400 text-2xl"></i>
+              </div>
+              <p class="text-agencia-text text-sm font-semibold">Arrastra tu logo</p>
+              <p class="text-agencia-muted text-xs">o haz clic para buscar</p>
+              <p class="text-agencia-muted text-[10px]">JPG, PNG, WEBP o GIF · máx. 5MB</p>
+            </div>
+            <div id="logoProgressContainer" class="absolute inset-x-4 bottom-4 hidden">
+              <div class="h-1.5 bg-agencia-border rounded-full overflow-hidden">
+                <div id="logoProgressBar" class="h-full bg-gradient-to-r from-amber-500 to-orange-500 rounded-full transition-all" style="width: 0%"></div>
+              </div>
+            </div>
+          </div>
+          <input type="file" id="logoInput" accept="image/jpeg,image/png,image/gif,image/webp" class="hidden" />
+          <div class="flex items-center justify-between gap-2 mt-3">
+            <button type="button" id="changeLogoBtn" class="text-amber-400 hover:text-amber-300 text-xs font-semibold">
+              <i class="fas fa-rotate mr-1"></i>Cambiar logo
+            </button>
+            <button type="button" id="removeLogoBtn" class="text-red-400 hover:text-red-300 text-xs font-semibold hidden">
+              <i class="fas fa-trash mr-1"></i>Quitar
+            </button>
+          </div>
+        </div>
+
+        <div class="space-y-4">
+          <div>
+            <label class="block text-sm text-agencia-muted mb-2"><i class="fas fa-building mr-2 text-amber-400"></i>Nombre de la agencia</label>
+            <input type="text" id="nombre" class="w-full bg-[#252538] border border-agencia-border rounded-xl px-4 py-3 text-agencia-text focus:border-amber-500 focus:outline-none transition-colors" placeholder="Nombre de la agencia" required />
+          </div>
+
+          <div>
+            <label class="block text-sm text-agencia-muted mb-2"><i class="fas fa-align-left mr-2 text-amber-400"></i>Descripción pública</label>
+            <textarea id="descripcion" rows="4" class="w-full bg-[#252538] border border-agencia-border rounded-xl px-4 py-3 text-agencia-text focus:border-amber-500 focus:outline-none transition-colors" placeholder="Describe tu agencia, servicios y experiencia..."></textarea>
+          </div>
+
+          <label class="flex items-start gap-3 bg-[#252538] border border-agencia-border rounded-xl px-4 py-3 cursor-pointer hover:border-amber-500/40 transition-colors">
+            <input type="checkbox" id="activa" class="w-4 h-4 mt-0.5 text-amber-500 rounded focus:ring-amber-500" />
+            <span class="text-sm text-agencia-text">
+              <i class="fas fa-eye mr-2 text-amber-400"></i>Mostrar mi agencia en el listado público
+            </span>
+          </label>
+        </div>
+      </div>
+    </div>
+
+    <form id="perfilForm" class="space-y-6">
+      <div class="bg-agencia-card rounded-2xl p-6 border border-agencia-border">
+        <div class="flex items-center gap-3 mb-5">
+          <div class="w-10 h-10 rounded-xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center">
+            <i class="fas fa-address-card text-amber-400"></i>
+          </div>
+          <div>
+            <h3 class="text-agencia-text font-semibold">Datos de contacto</h3>
+            <p class="text-agencia-muted text-xs">Información que verán tus visitantes</p>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-sm text-agencia-muted mb-2"><i class="fas fa-phone mr-2 text-amber-400"></i>Teléfono</label>
+            <input type="text" id="telefono" class="w-full bg-[#252538] border border-agencia-border rounded-xl px-4 py-3 text-agencia-text focus:border-amber-500 focus:outline-none transition-colors" placeholder="+56 2 1234 5678" />
+          </div>
+          <div>
+            <label class="block text-sm text-agencia-muted mb-2"><i class="fab fa-whatsapp mr-2 text-amber-400"></i>WhatsApp</label>
+            <input type="text" id="whatsapp" class="w-full bg-[#252538] border border-agencia-border rounded-xl px-4 py-3 text-agencia-text focus:border-amber-500 focus:outline-none transition-colors" placeholder="+56 9 1234 5678" />
+          </div>
+          <div class="md:col-span-2">
+            <label class="block text-sm text-agencia-muted mb-2"><i class="fas fa-globe mr-2 text-amber-400"></i>Sitio web</label>
+            <input type="url" id="sitio_web" class="w-full bg-[#252538] border border-agencia-border rounded-xl px-4 py-3 text-agencia-text focus:border-amber-500 focus:outline-none transition-colors" placeholder="https://tuagencia.com" />
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-agencia-card rounded-2xl p-6 border border-agencia-border">
+        <div class="flex items-center gap-3 mb-5">
+          <div class="w-10 h-10 rounded-xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center">
+            <i class="fas fa-share-alt text-amber-400"></i>
+          </div>
+          <div>
+            <h3 class="text-agencia-text font-semibold">Redes sociales</h3>
+            <p class="text-agencia-muted text-xs">Solo completa las que uses</p>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-sm text-agencia-muted mb-2"><i class="fab fa-instagram mr-2 text-pink-400"></i>Instagram</label>
+            <input type="text" data-red="instagram" class="red-input w-full bg-[#252538] border border-agencia-border rounded-xl px-4 py-3 text-agencia-text focus:border-amber-500 focus:outline-none transition-colors" placeholder="@tuagencia" />
+          </div>
+          <div>
+            <label class="block text-sm text-agencia-muted mb-2"><i class="fab fa-facebook mr-2 text-blue-400"></i>Facebook</label>
+            <input type="text" data-red="facebook" class="red-input w-full bg-[#252538] border border-agencia-border rounded-xl px-4 py-3 text-agencia-text focus:border-amber-500 focus:outline-none transition-colors" placeholder="facebook.com/tuagencia" />
+          </div>
+          <div>
+            <label class="block text-sm text-agencia-muted mb-2"><i class="fab fa-tiktok mr-2 text-cyan-300"></i>TikTok</label>
+            <input type="text" data-red="tiktok" class="red-input w-full bg-[#252538] border border-agencia-border rounded-xl px-4 py-3 text-agencia-text focus:border-amber-500 focus:outline-none transition-colors" placeholder="@tuagencia" />
+          </div>
+          <div>
+            <label class="block text-sm text-agencia-muted mb-2"><i class="fab fa-x-twitter mr-2 text-agencia-text"></i>X / Twitter</label>
+            <input type="text" data-red="x" class="red-input w-full bg-[#252538] border border-agencia-border rounded-xl px-4 py-3 text-agencia-text focus:border-amber-500 focus:outline-none transition-colors" placeholder="@tuagencia" />
+          </div>
+          <div>
+            <label class="block text-sm text-agencia-muted mb-2"><i class="fab fa-whatsapp mr-2 text-green-400"></i>WhatsApp público</label>
+            <input type="text" data-red="whatsapp" class="red-input w-full bg-[#252538] border border-agencia-border rounded-xl px-4 py-3 text-agencia-text focus:border-amber-500 focus:outline-none transition-colors" placeholder="+56 9 1234 5678" />
+          </div>
+          <div>
+            <label class="block text-sm text-agencia-muted mb-2"><i class="fas fa-globe mr-2 text-amber-400"></i>Sitio web público</label>
+            <input type="url" data-red="sitio_web" class="red-input w-full bg-[#252538] border border-agencia-border rounded-xl px-4 py-3 text-agencia-text focus:border-amber-500 focus:outline-none transition-colors" placeholder="https://tuagencia.com" />
+          </div>
+        </div>
+      </div>
+
+      <div id="error" class="hidden text-red-400 text-sm bg-red-500/10 border border-red-500/20 rounded-xl p-4">
+        <i class="fas fa-exclamation-circle mr-2"></i><span id="errorText"></span>
+      </div>
+      <div id="success" class="hidden text-green-400 text-sm bg-green-500/10 border border-green-500/20 rounded-xl p-4">
+        <i class="fas fa-check-circle mr-2"></i><span id="successText">Perfil actualizado correctamente</span>
+      </div>
+
+      <button type="submit" id="submitBtn" class="w-full bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-400 hover:to-orange-500 text-white py-3.5 rounded-xl font-bold flex items-center justify-center gap-2 transition-all shadow-lg shadow-amber-500/20">
+        <i class="fas fa-save"></i>
+        <span>Guardar Cambios</span>
+      </button>
+    </form>
+  </div>
+</AgenciaLayout>
+
+<script is:inline>
+  (function () {
+    const token = localStorage.getItem('agencia_token');
+    if (!token) {
+      window.location.href = '/login-agencia';
+      return;
+    }
+
+    const headers = { 'Authorization': 'Bearer ' + token };
+    const jsonHeaders = { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' };
+    let logoUrl = '';
+
+    const dropzone = document.getElementById('logoDropzone');
+    const logoInput = document.getElementById('logoInput');
+    const logoPreview = document.getElementById('logoPreview');
+    const logoPlaceholder = document.getElementById('logoPlaceholder');
+    const logoProgressContainer = document.getElementById('logoProgressContainer');
+    const logoProgressBar = document.getElementById('logoProgressBar');
+    const removeLogoBtn = document.getElementById('removeLogoBtn');
+    const errorDiv = document.getElementById('error');
+    const errorText = document.getElementById('errorText');
+    const successDiv = document.getElementById('success');
+    const successText = document.getElementById('successText');
+    const submitBtn = document.getElementById('submitBtn');
+
+    function showError(mensaje) {
+      errorText.textContent = mensaje;
+      errorDiv.classList.remove('hidden');
+      successDiv.classList.add('hidden');
+    }
+
+    function showSuccess(mensaje) {
+      successText.textContent = mensaje;
+      successDiv.classList.remove('hidden');
+      errorDiv.classList.add('hidden');
+      setTimeout(() => successDiv.classList.add('hidden'), 3000);
+    }
+
+    function pintarLogo(url) {
+      logoUrl = url || '';
+      if (logoUrl) {
+        logoPreview.src = logoUrl;
+        logoPreview.classList.remove('hidden');
+        logoPlaceholder.classList.add('hidden');
+        removeLogoBtn.classList.remove('hidden');
+      } else {
+        logoPreview.removeAttribute('src');
+        logoPreview.classList.add('hidden');
+        logoPlaceholder.classList.remove('hidden');
+        removeLogoBtn.classList.add('hidden');
+      }
+    }
+
+    function subirLogo(archivo) {
+      if (!archivo.type.startsWith('image/')) {
+        showError('Selecciona una imagen válida');
+        return;
+      }
+      if (archivo.size > 5 * 1024 * 1024) {
+        showError('El logo no debe superar los 5MB');
+        return;
+      }
+
+      const datos = new FormData();
+      datos.append('logo', archivo);
+
+      logoProgressContainer.classList.remove('hidden');
+      logoProgressBar.style.width = '15%';
+
+      const xhr = new XMLHttpRequest();
+      xhr.open('POST', '/api/agencias/subir-logo.php');
+      xhr.setRequestHeader('Authorization', 'Bearer ' + token);
+      xhr.upload.onprogress = function (evento) {
+        if (evento.lengthComputable) {
+          logoProgressBar.style.width = Math.round((evento.loaded / evento.total) * 100) + '%';
+        }
+      };
+      xhr.onload = function () {
+        logoProgressContainer.classList.add('hidden');
+        logoProgressBar.style.width = '0%';
+        let data;
+        try {
+          data = JSON.parse(xhr.responseText);
+        } catch (err) {
+          showError('No se pudo subir el logo');
+          return;
+        }
+        if (!data.success || !data.url) {
+          showError(data.error || 'No se pudo subir el logo');
+          return;
+        }
+        pintarLogo(data.url);
+        showSuccess('Logo actualizado');
+      };
+      xhr.onerror = function () {
+        logoProgressContainer.classList.add('hidden');
+        showError('Error de conexión al subir el logo');
+      };
+      xhr.send(datos);
+    }
+
+    dropzone.addEventListener('click', () => logoInput.click());
+    document.getElementById('changeLogoBtn').addEventListener('click', () => logoInput.click());
+    logoInput.addEventListener('change', () => {
+      if (logoInput.files && logoInput.files[0]) {
+        subirLogo(logoInput.files[0]);
+      }
+      logoInput.value = '';
+    });
+    removeLogoBtn.addEventListener('click', () => pintarLogo(''));
+    dropzone.addEventListener('dragover', (evento) => {
+      evento.preventDefault();
+      dropzone.classList.add('border-amber-500', 'bg-amber-500/10');
+    });
+    dropzone.addEventListener('dragleave', () => {
+      dropzone.classList.remove('border-amber-500', 'bg-amber-500/10');
+    });
+    dropzone.addEventListener('drop', (evento) => {
+      evento.preventDefault();
+      dropzone.classList.remove('border-amber-500', 'bg-amber-500/10');
+      if (evento.dataTransfer.files && evento.dataTransfer.files[0]) {
+        subirLogo(evento.dataTransfer.files[0]);
+      }
+    });
+
+    function parseRedes(valor) {
+      if (!valor) return {};
+      if (typeof valor === 'object') return valor;
+      try {
+        const parsed = JSON.parse(valor);
+        return parsed && typeof parsed === 'object' ? parsed : {};
+      } catch (err) {
+        return {};
+      }
+    }
+
+    fetch('/api/agencias/perfil.php', { headers })
+      .then(async (response) => ({
+        status: response.status,
+        data: await response.json(),
+      }))
+      .then(({ status, data }) => {
+        if (data.success === false && (status === 401 || status === 403)) {
+          localStorage.removeItem('agencia_token');
+          window.location.href = '/login-agencia';
+          return;
+        }
+        if (!data.success) {
+          showError(data.error || 'No se pudo cargar el perfil');
+          return;
+        }
+        const agencia = data.agencia || {};
+        document.getElementById('nombre').value = agencia.nombre || '';
+        document.getElementById('telefono').value = agencia.telefono || '';
+        document.getElementById('whatsapp').value = agencia.whatsapp || '';
+        document.getElementById('sitio_web').value = agencia.sitio_web || '';
+        document.getElementById('descripcion').value = agencia.descripcion || '';
+        document.getElementById('activa').checked = Number(agencia.activa) === 1;
+        pintarLogo(agencia.logo_url || '');
+
+        const redes = parseRedes(agencia.redes_sociales);
+        document.querySelectorAll('.red-input').forEach((input) => {
+          const key = input.dataset.red;
+          input.value = redes[key] || redes[key === 'x' ? 'twitter' : key] || '';
+        });
+      })
+      .catch(() => showError('Error de conexión al cargar el perfil'));
+
+    document.getElementById('perfilForm').addEventListener('submit', async (evento) => {
+      evento.preventDefault();
+      errorDiv.classList.add('hidden');
+      successDiv.classList.add('hidden');
+
+      const redesInputs = document.querySelectorAll('.red-input');
+      const redesSociales = {};
+      redesInputs.forEach((input) => {
+        const valor = input.value.trim();
+        if (valor) redesSociales[input.dataset.red] = valor;
+      });
+
+      const datos = {
+        nombre: document.getElementById('nombre').value.trim(),
+        telefono: document.getElementById('telefono').value.trim() || null,
+        whatsapp: document.getElementById('whatsapp').value.trim() || null,
+        sitio_web: document.getElementById('sitio_web').value.trim() || null,
+        redes_sociales: redesSociales,
+        logo_url: logoUrl || null,
+        descripcion: document.getElementById('descripcion').value.trim() || null,
+        activa: document.getElementById('activa').checked ? 1 : 0,
+      };
+
+      submitBtn.innerHTML = '<i class="fas fa-circle-notch fa-spin"></i><span>Guardando...</span>';
+      submitBtn.disabled = true;
+
+      try {
+        const res = await fetch('/api/agencias/perfil.php', {
+          method: 'POST',
+          headers: jsonHeaders,
+          body: JSON.stringify(datos),
+        });
+        const result = await res.json();
+        if (!result.success) {
+          showError(result.error || 'Error al actualizar');
+          if (res.status === 401 || res.status === 403) {
+            localStorage.removeItem('agencia_token');
+            window.location.href = '/login-agencia';
+          }
+          return;
+        }
+        pintarLogo(result.agencia ? result.agencia.logo_url : logoUrl);
+        showSuccess('Perfil actualizado correctamente');
+      } catch (err) {
+        showError('Error de conexión');
+      } finally {
+        submitBtn.innerHTML = '<i class="fas fa-save"></i><span>Guardar Cambios</span>';
+        submitBtn.disabled = false;
+      }
+    });
+  })();
+</script>

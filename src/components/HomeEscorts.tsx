@@ -24,7 +24,11 @@ interface Escort {
   total_valoraciones: number;
   tarifa_1h: number;
   servicios: { nombre: string; icono: string | null }[];
-  // Estados efectivos
+  // Campos para avisos de agencia (mezclados en listados)
+  is_aviso?: boolean;
+  agencia_nombre?: string | null;
+  url?: string | null;
+  // Estados efectivos (consideran plan vencido)
   verificado_vigente?: number;
   vip_vigente?: number;
   destacado_vigente?: number;
@@ -72,18 +76,56 @@ export default function HomeEscorts({ initialData = null, initialTexts = null }:
 
     try {
       const q = new URLSearchParams(window.location.search).get('q') || '';
-      const res = await fetch(`/api/escorts/listado.php?page=${pageNum}&limit=40${q ? `&q=${encodeURIComponent(q)}` : ''}`);
-      const data: ListadoResponse = await res.json();
-      
-      if (!data.success) throw new Error('Error al cargar');
-      
-      if (append) {
-        setEscorts(prev => [...prev, ...data.data]);
-      } else {
-        setEscorts(data.data);
+      const qs = q ? `&q=${encodeURIComponent(q)}` : '';
+      const [escortsRes, avisosRes, countRes] = await Promise.all([
+        fetch(`/api/escorts/listado.php?page=${pageNum}&limit=40${qs}`),
+        fetch(`/api/agencias/avisos/listado.php?page=${pageNum}&limit=40${qs}`),
+        fetch(`/api/agencias/avisos/count.php`),
+      ]);
+      const escortsData: ListadoResponse = await escortsRes.json();
+      const avisosData = await avisosRes.json();
+      const countData = await countRes.json();
+
+      const allItems = [
+        ...(escortsData.success ? escortsData.data : []),
+        ...(avisosData.success ? avisosData.data : []),
+      ];
+      // Separar sticky y non-sticky
+      const stickyItems = allItems.filter(e => (e.sticky_orden || 0) > 0).sort((a, b) => (a.sticky_orden || 0) - (b.sticky_orden || 0));
+      const nonStickyItems = allItems.filter(e => !(e.sticky_orden || 0) > 0);
+      // Mezclar non-sticky aleatoriamente
+      for (let i = nonStickyItems.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [nonStickyItems[i], nonStickyItems[j]] = [nonStickyItems[j], nonStickyItems[i]];
       }
-      setTotal(data.pagination.total);
-      setHasMore(data.pagination.has_more);
+      // Colocar sticky en su posición, llenar el resto con non-sticky
+      const merged: typeof allItems = [];
+      let nonStickyIdx = 0;
+      const totalLen = allItems.length;
+      for (let pos = 1; pos <= totalLen; pos++) {
+        const sticky = stickyItems.find(s => (s.sticky_orden || 0) === pos);
+        if (sticky) {
+          merged.push(sticky);
+        } else if (nonStickyIdx < nonStickyItems.length) {
+          merged.push(nonStickyItems[nonStickyIdx++]);
+        }
+      }
+      // Añadir cualquier non-sticky restante
+      while (nonStickyIdx < nonStickyItems.length) {
+        merged.push(nonStickyItems[nonStickyIdx++]);
+      }
+
+      if (append) {
+        setEscorts(prev => [...prev, ...merged]);
+      } else {
+        setEscorts(merged);
+      }
+      const totalEscorts = escortsData.success ? escortsData.pagination.total : 0;
+      const totalAvisos = countData.success ? countData.total : (avisosData.success ? avisosData.pagination.total : 0);
+      setTotal(totalEscorts + totalAvisos);
+      const hasMoreEscorts = escortsData.success ? escortsData.pagination.has_more : false;
+      const hasMoreAvisos = avisosData.success ? avisosData.pagination.has_more : false;
+      setHasMore(hasMoreEscorts || hasMoreAvisos);
       setPage(pageNum);
     } catch {
       setError('Error al cargar escorts');
@@ -128,7 +170,7 @@ export default function HomeEscorts({ initialData = null, initialTexts = null }:
       <div id="escorts-grid" className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4">
         {escorts.length > 0 ? (
           escorts.map((escort, i) => (
-            <EscortCard key={escort.id} escort={escort} skeleton={loading} priority={i === 0} />
+            <EscortCard key={escort.is_aviso ? 'aviso-' + escort.id : 'escort-' + escort.id} escort={escort} skeleton={loading} priority={i === 0} />
           ))
         ) : loading ? (
           Array.from({ length: 8 }).map((_, i) => (

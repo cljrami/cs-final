@@ -121,7 +121,9 @@ const GROUPS: Grupo[] = [
       { key: 'seo_404_titulo', label: 'Título 404' },
       { key: 'seo_404_description', label: 'Descripción 404', textarea: true },
       { key: 'seo_pausado_titulo', label: 'Título perfil pausado' },
-      { key: 'seo_pausado_description', label: 'Descripción perfil pausado', textarea: true },
+      { key: 'seo_pausado_description', label: 'Descripción perfil pausado' },
+      { key: 'seo_perfil_titulo', label: 'Título perfil (genérico)', placeholder: 'Perfil de Escort | {site}' },
+      { key: 'seo_perfil_description', label: 'Descripción perfil (genérico)', textarea: true, maxLength: 160 },
     ],
   },
   {
@@ -262,6 +264,8 @@ const DEFAULTS: Record<string, string> = {
   seo_404_description: 'La página que buscas no existe o fue movida',
   seo_pausado_titulo: 'Perfil pausado',
   seo_pausado_description: 'Este perfil está temporalmente pausado',
+  seo_perfil_titulo: 'Perfil de Escort | Consexvip',
+  seo_perfil_description: 'Perfil de escort en {ciudad}. {descripcion}',
 };
 
 function SitemapPreview() {

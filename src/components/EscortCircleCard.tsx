@@ -4,7 +4,7 @@ export default function EscortCircleCard({ escort }: { escort: Escort }) {
   return (
     <div className="flex flex-col items-center">
       <a
-        href={`/cs${escort.id}`}
+        href={`/escort-${escort.id}`}
         className="relative w-20 h-20 mx-auto rounded-full p-[3px] bg-gradient-to-tr from-red-500 via-pink-500 to-yellow-500 hover:brightness-110 block transition-all duration-300 hover:scale-105"
       >
         <span className="block w-full h-full rounded-full overflow-hidden bg-surface border-2 border-page">

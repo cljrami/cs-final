@@ -568,4 +568,90 @@ function rateLimitLogin(string $endpoint, int $max, int $windowMinutes, string $
 require_once __DIR__ . '/lib/seo.php';
 require_once __DIR__ . '/lib/comprobantes.php';
 
+/**
+ * Compatibilidad: asegura que la tabla avisos_agencia tenga las columnas
+ * de moderación (aprobado_en, aprobado_por, motivo_rechazo, actualizado_en)
+ * y que el ENUM de estado incluya 'rechazada'.
+ * Idempotente y fail-safe.
+ */
+function compatEnsureAvisosAgenciaModeracion(): void
+{
+    static $done = false;
+    if ($done) return;
+    $done = true;
+    try {
+        $pdo = getDBConnection();
+
+        // Asegurar columnas de moderación
+        $cols = [
+            'actualizado_en'   => 'DATETIME NULL DEFAULT NULL AFTER `creado_en`',
+            'aprobado_en'      => 'DATETIME NULL DEFAULT NULL AFTER `actualizado_en`',
+            'aprobado_por'     => 'INT UNSIGNED NULL DEFAULT NULL AFTER `aprobado_en`',
+            'motivo_rechazo'   => 'TEXT NULL DEFAULT NULL AFTER `aprobado_por`',
+        ];
+        foreach ($cols as $col => $def) {
+            $chk = $pdo->prepare("SELECT COUNT(*) FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'avisos_agencia' AND COLUMN_NAME = ?");
+            $chk->execute([$col]);
+            if ((int)$chk->fetchColumn() === 0) {
+                try {
+                    $pdo->exec("ALTER TABLE avisos_agencia ADD COLUMN `$col` $def");
+                } catch (Throwable $e) {
+                    // Column might already exist or position clause failed; try without AFTER
+                    try {
+                        $pdo->exec("ALTER TABLE avisos_agencia ADD COLUMN `$col` " . preg_replace('/\s+AFTER\s+`\w+`/', '', $def));
+                    } catch (Throwable $e2) {
+                        error_log("compatEnsureAvisosAgenciaModeracion add $col: " . $e2->getMessage());
+                    }
+                }
+            }
+        }
+
+        // Asegurar que el ENUM de estado incluya 'rechazada'
+        try {
+            $pdo->exec("ALTER TABLE avisos_agencia MODIFY estado ENUM('pendiente_aprobacion','activo','pausado','expirado','cancelado','rechazada') DEFAULT 'pendiente_aprobacion'");
+        } catch (Throwable $e) {
+            error_log("compatEnsureAvisosAgenciaModeracion modify enum: " . $e->getMessage());
+        }
+    } catch (Throwable $e) {
+        error_log("compatEnsureAvisosAgenciaModeracion: " . $e->getMessage());
+    }
+}
+
+/**
+ * Compatibilidad: asegura que avisos_agencia tenga columnas de estadísticas
+ * (visitas_perfil, contactos_whatsapp, contactos_llamar) para el resumen
+ * de aviso del panel de agencia.
+ * Idempotente y fail-safe.
+ */
+function compatEnsureAvisosAgenciaStats(): void
+{
+    static $done = false;
+    if ($done) return;
+    $done = true;
+    try {
+        $pdo = getDBConnection();
+
+        $cols = [
+            'visitas_perfil'     => 'INT NOT NULL DEFAULT 0',
+            'contactos_whatsapp' => 'INT NOT NULL DEFAULT 0',
+            'contactos_llamar'   => 'INT NOT NULL DEFAULT 0',
+        ];
+        foreach ($cols as $col => $def) {
+            $chk = $pdo->prepare("SELECT COUNT(*) FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'avisos_agencia' AND COLUMN_NAME = ?");
+            $chk->execute([$col]);
+            if ((int)$chk->fetchColumn() === 0) {
+                try {
+                    $pdo->exec("ALTER TABLE avisos_agencia ADD COLUMN `$col` $def");
+                } catch (Throwable $e) {
+                    error_log("compatEnsureAvisosAgenciaStats add $col: " . $e->getMessage());
+                }
+            }
+        }
+    } catch (Throwable $e) {
+        error_log("compatEnsureAvisosAgenciaStats: " . $e->getMessage());
+    }
+}
+
 compatEnsurePlanAudioColumn();
+compatEnsureAvisosAgenciaModeracion();
+compatEnsureAvisosAgenciaStats();

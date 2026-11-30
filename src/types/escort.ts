@@ -42,6 +42,10 @@ export interface Escort {
   sticky_vigente?: number;
   activa_vigente?: number;
   plan_vencido?: boolean;
+  // Campos para avisos de agencia (mezclados en listados)
+  is_aviso?: boolean;
+  agencia_nombre?: string | null;
+  url?: string | null;
 }
 
 export interface EscortCardProps {

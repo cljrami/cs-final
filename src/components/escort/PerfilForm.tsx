@@ -4,10 +4,22 @@ import { showToast } from '../ui/Toast';
 import { decodeHtml } from '../../lib/sanitize';
 import GiraActivacionPopup from './GiraActivacionPopup';
 
-const API_BASE = '/api/escort';
+interface PerfilFormProps {
+  apiBase?: string;
+  tokenKey?: string;
+  entityType?: string;
+  entityId?: number;
+}
+
+export default function PerfilForm({
+  apiBase = '/api/escort',
+  tokenKey = 'escort_token',
+  entityType = 'escort',
+  entityId = 0,
+}: PerfilFormProps) {
 
 function getAuthHeaders(): Record<string, string> {
-  const token = localStorage.getItem('escort_token') || '';
+  const token = localStorage.getItem(tokenKey) || '';
   return {
     'Content-Type': 'application/json',
     'Authorization': `Bearer ${token}`
@@ -106,7 +118,6 @@ function soloNumerosYPlus(valor: string): string {
   return result;
 }
 
-export default function PerfilForm() {
   const [perfil, setPerfil] = useState<EscortPerfil | null>(null);
   const [ciudades, setCiudades] = useState<Ciudad[]>([]);
   const [servicios, setServicios] = useState<Servicio[]>([]);
@@ -284,7 +295,7 @@ export default function PerfilForm() {
   const fetchData = async () => {
     try {
       const [perfilRes, ciudadesRes, serviciosRes] = await Promise.all([
-        fetch(`${API_BASE}/perfil-completo.php`, { headers: getAuthHeaders() }),
+        fetch(`${apiBase}/perfil-completo.php`, { headers: getAuthHeaders() }),
         fetch('/api/ciudades.php'),
         fetch('/api/servicios.php?activos=1')
       ]);
@@ -348,7 +359,7 @@ export default function PerfilForm() {
 
     // Cargar opciones aparte para no bloquear el formulario
     try {
-      const res = await fetch(`${API_BASE}/opciones-perfil.php`);
+      const res = await fetch(`${apiBase}/opciones-perfil.php`);
       const data = await res.json();
       if (data.success) setOpciones(data);
       else console.error('❌ opciones-perfil.php error:', data.error);
@@ -520,7 +531,7 @@ export default function PerfilForm() {
     setError('');
 
     try {
-      const res = await fetch(`${API_BASE}/perfil-guardar.php`, {
+      const res = await fetch(`${apiBase}/perfil-guardar.php`, {
         method: 'PUT',
         headers: getAuthHeaders(),
         body: JSON.stringify({

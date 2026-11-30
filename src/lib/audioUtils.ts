@@ -1,21 +1,20 @@
 // src/lib/audioUtils.ts
-// Helpers para subir y eliminar el audio de presentación de la escort.
+// Helpers para subir y eliminar el audio de presentación.
 // - uploadAudioPreview: FormData con barra de progreso
-// - deleteAudioPreview: elimina el audio actual del escort
-
-const API_BASE = '/api/escort/fotos';
+// - deleteAudioPreview: elimina el audio actual del perfil
 
 export async function uploadAudioPreview(
   file: File,
   token: string,
-  onProgress?: (pct: number) => void
+  onProgress?: (pct: number) => void,
+  apiBase: string = '/api/escort/fotos'
 ): Promise<{ success: boolean; url?: string; error?: string }> {
   return new Promise((resolve) => {
     const formData = new FormData();
     formData.append('audio_preview', file);
 
     const xhr = new XMLHttpRequest();
-    xhr.open('POST', `${API_BASE}/upload-audio.php`);
+    xhr.open('POST', `${apiBase}/upload-audio.php`);
     xhr.setRequestHeader('Authorization', `Bearer ${token}`);
 
     xhr.upload.onprogress = (e) => {
@@ -51,10 +50,11 @@ export async function uploadAudioPreview(
 }
 
 export async function deleteAudioPreview(
-  token: string
+  token: string,
+  apiBase: string = '/api/escort/fotos'
 ): Promise<{ success: boolean; error?: string }> {
   try {
-    const res = await fetch(`${API_BASE}/upload-audio.php?_method=delete`, {
+    const res = await fetch(`${apiBase}/upload-audio.php?_method=delete`, {
       method: 'POST',
       headers: { 'Authorization': `Bearer ${token}` },
       body: new URLSearchParams({ _method: 'delete' }),

@@ -447,8 +447,14 @@ function showNotAvailable($escort)
         })();
     </script>
     <?php
+    // Normalización de URLs para evitar typos en BD
+    function normalizeUrl(string $u): string {
+        if (!$u) return '';
+        return str_replace(['kimi.zona8.cl', 'consxvip.xl'], 'www.consexvip.cl', $u);
+    }
+
     // === SEO configurable (Contenido del sitio) ===
-    $baseURL = rtrim($cfg['seo_url'] ?? 'https://kimi.zona8.cl/', '/');
+    $baseURL = rtrim(normalizeUrl($cfg['seo_url'] ?? 'https://www.consexvip.cl/'), '/');
     $siteNombreSEO = $cfg['site_nombre'] ?? 'CSEscorts';
     $descCortaSEO = trim($escort['descripcion_corta'] ?? '');
     if ($descCortaSEO === '') {
@@ -477,18 +483,37 @@ function showNotAvailable($escort)
     if ($seoEscortOgDesc === '') $seoEscortOgDesc = $descCortaSEO !== '' ? $descCortaSEO : ('Perfil verificado de ' . $escort['nombre'] . ' en ' . $ciudadEfectiva);
 
     $ogImage = '';
-    $avatarSrcForOg = $avatarSrc ?? $escort['foto_principal'];
-    // Para Open Graph usar imagen estática si el avatar es un GIF derivado de video
-    if (!empty($portada) && !empty($portada['tipo']) && $portada['tipo'] === 'video' && !empty($portada['gif_url']) && $avatarSrcForOg === $portada['gif_url'] && !empty($portada['url'])) {
-        $avatarSrcForOg = $portada['url'];
+    $ogImageRel = '';
+    // 1. Prioridad: foto de portada estática (jpg/png/webp)
+    if (!empty($fotos)) {
+        foreach ($fotos as $f) {
+            if (!empty($f['es_portada']) && !empty($f['url']) && $f['tipo'] !== 'video' && preg_match('/\.(jpg|jpeg|png|webp)$/i', $f['url'])) {
+                $ogImageRel = $f['url'];
+                break;
+            }
+        }
     }
-    if (!empty($avatarSrcForOg)) {
-        $ogImage = strpos($avatarSrcForOg, 'http') === 0 ? $avatarSrcForOg : $baseURL . $avatarSrcForOg;
-    } elseif (!empty($escort['foto_principal'])) {
-        $fp = $escort['foto_principal'];
-        $ogImage = strpos($fp, 'http') === 0 ? $fp : $baseURL . $fp;
+    // 2. Fallback: cualquier imagen estática de la galería (sin GIFs)
+    if (empty($ogImageRel) && !empty($fotos)) {
+        foreach ($fotos as $f) {
+            $tipo = $f['tipo'] ?? '';
+            $url = $f['url'] ?? '';
+            if ($tipo !== 'video' && !empty($url) && preg_match('/\.(jpg|jpeg|png|webp)$/i', $url)) {
+                $ogImageRel = $url;
+                break;
+            }
+        }
     }
-    if ($ogImage === '' && !empty($cfg['og_imagen'])) $ogImage = $cfg['og_imagen'];
+    if (!empty($ogImageRel)) {
+        if (strpos($ogImageRel, 'http') === 0) {
+            $ogImage = $baseURL . '/api/og-image.php?src=' . urlencode($ogImageRel) . '&v=2';
+        } else {
+            $ogImage = $baseURL . '/api/og-image.php?src=' . urlencode($baseURL . (str_starts_with($ogImageRel, '/') ? $ogImageRel : '/' . $ogImageRel)) . '&v=2';
+        }
+    }
+    if ($ogImage === '' && !empty($cfg['og_imagen'])) {
+        $ogImage = $baseURL . '/api/og-image.php?src=' . urlencode(normalizeUrl($cfg['og_imagen'])) . '&v=2';
+    }
     $schemaHabilitadoEscort = ($cfg['schema_habilitado'] ?? '1') != '0';
     ?>
     <title><?= e($seoEscortTitulo) ?></title>
@@ -1720,7 +1745,8 @@ function showNotAvailable($escort)
         function compartir() { openShareModal(); }
 
         function openShareModal() {
-            var u = encodeURIComponent(window.location.href);
+            var ts = new Date().getTime();
+            var u = encodeURIComponent(window.location.href + (window.location.href.indexOf('?') === -1 ? '?' : '&') + '_og=' + ts);
             var t = encodeURIComponent('Te recomiendo el perfil de <?= e($escort['nombre']) ?> en Kimi');
             document.getElementById('share-wa').href = 'https://wa.me/?text=' + t + '%0A' + u;
             document.getElementById('share-x').href = 'https://twitter.com/intent/tweet?text=' + t + '&url=' + u;

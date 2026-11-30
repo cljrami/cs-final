@@ -81,17 +81,30 @@ export default function StickyAdmin() {
   useEffect(() => { fetchCiudades(); }, []);
   useEffect(() => { fetchEscorts(); }, [fetchEscorts]);
 
-  const allEscorts = escorts
-    .filter(e => !e.eliminada)
-    .map((e, i) => ({ e, og: i }))
-    .sort((a, b) => {
-      if (a.e.sticky_orden > 0 && b.e.sticky_orden > 0) return a.e.sticky_orden - b.e.sticky_orden;
-      if (a.e.sticky_orden > 0) return -1;
-      if (b.e.sticky_orden > 0) return 1;
-      // Mantener el orden manual (índice original) para las no sticky
-      return a.og - b.og;
-    })
-    .map(x => x.e);
+  const stickyItems = escorts
+    .filter(e => !e.eliminada && e.sticky_orden > 0)
+    .sort((a, b) => a.sticky_orden - b.sticky_orden);
+  const nonStickyItems = escorts.filter(e => !e.eliminada && e.sticky_orden === 0);
+
+  const allEscorts: typeof escorts = [];
+  let nonStickyIdx = 0;
+  const totalLen = stickyItems.length + nonStickyItems.length;
+  for (let pos = 1; pos <= totalLen; pos++) {
+    const sticky = stickyItems.find(s => s.sticky_orden === pos);
+    if (sticky) {
+      allEscorts.push(sticky);
+    } else if (nonStickyIdx < nonStickyItems.length) {
+      allEscorts.push(nonStickyItems[nonStickyIdx++]);
+    }
+  }
+  // Cualquier sticky con orden mayor al total va al final
+  for (const s of stickyItems) {
+    if (!allEscorts.includes(s)) allEscorts.push(s);
+  }
+  // Cualquier non-sticky restante
+  while (nonStickyIdx < nonStickyItems.length) {
+    allEscorts.push(nonStickyItems[nonStickyIdx++]);
+  }
 
   const handleDragStart = (e: React.DragEvent<HTMLDivElement>, id: number) => {
     const escort = allEscorts.find(es => es.id === id);
@@ -106,6 +119,7 @@ export default function StickyAdmin() {
   };
 
   const isStickyReal = (e: Escort) => e.tiene_sticky_extra === true;
+  const hasStickyPosition = (e: Escort) => (e.sticky_orden || 0) > 0;
 
   const handleDrop = async (e: React.DragEvent<HTMLDivElement>, targetId: number) => {
     e.preventDefault();
@@ -114,9 +128,6 @@ export default function StickyAdmin() {
     const fromIdStr = e.dataTransfer.getData('text/plain');
     const fromId = parseInt(fromIdStr, 10);
     if (isNaN(fromId) || fromId === targetId) return;
-
-    const fromEscort = allEscorts.find(es => es.id === fromId);
-    if (!fromEscort) return;
 
     const ciudadId = ciudades.find(c => c.nombre === selectedCity)?.id;
     if (!ciudadId) {
@@ -135,37 +146,25 @@ export default function StickyAdmin() {
     setError('');
     setSuccessMsg('');
 
-    // Reordenar en memoria según el ORDEN VISUAL actual de la grilla (allEscorts),
-    // que es el orden que el usuario ve y arrastra.
-    const lista = allEscorts.filter(x => !x.eliminada).map(x => ({ ...x }));
-    const idxFrom = lista.findIndex(x => x.id === fromId);
-    const idxTo = lista.findIndex(x => x.id === targetId);
-    if (idxFrom < 0 || idxTo < 0) {
+    // La posición objetivo es el índice visual del target + 1 (posiciones empiezan en 1)
+    const idxTo = allEscorts.findIndex(x => x.id === targetId);
+    if (idxTo < 0) {
       setSavingId(null);
       return;
     }
-    const [moved] = lista.splice(idxFrom, 1);
-    lista.splice(idxTo, 0, moved);
-    setEscorts(lista);
-
-    // Si la escort arrastrada NO tiene sticky activo, solo se reordena en la vista
-    // (sin asignarle sticky_orden, para que siga yendo al random en el frontend).
-    if (!isStickyReal(fromEscort)) {
-      setSuccessMsg('Escort reordenada en la vista (sin sticky)');
-      setSavingId(null);
-      return;
-    }
-
-    // Reasignar TODAS las sticky de la ciudad de forma consecutiva (1,2,3...)
-    // según el orden visual de la grilla. Ese orden se refleja igual en la ciudad.
-    const stickyIds = lista
-      .filter(x => isStickyReal(x))
-      .map(x => x.id);
+    const newOrden = idxTo + 1;
 
     try {
-      const data = await post({ action: 'reordenar', ids: stickyIds, ciudad_id: ciudadId });
-      if (!data.success) throw new Error(data.error || 'Error al reordenar');
-      setSuccessMsg('Posiciones sticky actualizadas');
+      const data = await post({ action: 'set_orden', id: fromId, ciudad_id: ciudadId, orden: newOrden });
+      if (!data.success) {
+        if (data.error === 'posicion_ocupada') {
+          setError(`Posición ${newOrden} ocupada por "${data.ocupante?.nombre}". Elige otra.`);
+        } else {
+          throw new Error(data.error || 'Error al fijar posición');
+        }
+      } else {
+        setSuccessMsg(`Posición ${newOrden} fijada`);
+      }
     } catch (err: any) {
       setError(err?.message || 'Error de conexión');
     } finally {
@@ -173,7 +172,6 @@ export default function StickyAdmin() {
       fetchEscorts();
     }
   };
-
 
   // Stats correctas: sticky activo real (extra vigente), con posición asignada (orden), etc.
   const stickyActivos = allEscorts.filter(e => isStickyReal(e));
@@ -287,18 +285,18 @@ export default function StickyAdmin() {
                 return (
                   <div
                     key={e.id}
-                    draggable={isSticky}
-                    onDragStart={isSticky ? ev => handleDragStart(ev, e.id) : undefined}
-                    onDragOver={isSticky ? ev => handleDragOver(ev) : undefined}
-                    onDrop={isSticky ? ev => handleDrop(ev, e.id) : undefined}
-                    className={`bg-[#1a1a2e] rounded-xl px-4 py-3 flex items-center gap-3 transition-all select-none ${isSticky ? 'cursor-grab active:cursor-grabbing' : 'cursor-default'} ${cardStyle} ${isSaving ? 'opacity-50' : ''}`}
+                    draggable={hasStickyPosition(e)}
+                    onDragStart={hasStickyPosition(e) ? ev => handleDragStart(ev, e.id) : undefined}
+                    onDragOver={ev => handleDragOver(ev)}
+                    onDrop={ev => handleDrop(ev, e.id)}
+                    className={`bg-[#1a1a2e] rounded-xl px-4 py-3 flex items-center gap-3 transition-all select-none ${hasStickyPosition(e) ? 'cursor-grab active:cursor-grabbing' : 'cursor-default'} ${cardStyle} ${isSaving ? 'opacity-50' : ''}`}
                   >
                      <div className="flex items-center gap-2 shrink-0">
-                      {isSticky && (
-                        <i className={`fas fa-grip-vertical ${isStickyVencido ? 'text-amber-400' : 'text-red-400'}`}></i>
-                      )}
-                      {!isSticky && <i className="fas fa-user text-gray-600"></i>}
-                    </div>
+                       {hasStickyPosition(e) && (
+                         <i className={`fas fa-grip-vertical ${isStickyVencido ? 'text-amber-400' : 'text-red-400'}`}></i>
+                       )}
+                       {!hasStickyPosition(e) && <i className="fas fa-user text-gray-600"></i>}
+                     </div>
                     <div className="w-10 h-10 rounded-lg overflow-hidden bg-[#2a2a3e] shrink-0">
                       {e.foto_principal ? (
                         <img src={e.foto_principal} className="w-full h-full object-cover" />
@@ -316,6 +314,7 @@ export default function StickyAdmin() {
                           <span className="text-[0.55rem] bg-white/10 text-gray-400 px-1.5 py-0.5 rounded font-medium">#{e.sticky_orden}</span>
                         )}
                       </p>
+
                       <p className="text-gray-500 text-xs truncate flex items-center gap-2 mt-0.5">
                         {e.en_gira ? (
                           <>

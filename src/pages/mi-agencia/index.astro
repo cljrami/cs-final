@@ -1,0 +1,135 @@
+---
+// src/pages/mi-agencia/index.astro
+import AgenciaLayout from "../../layouts/AgenciaLayout.astro";
+---
+
+<AgenciaLayout title="Resumen - Agencia" activePage="dashboard">
+  <div class="w-full max-w-full">
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
+      <div>
+        <h1 class="text-2xl font-bold text-agencia-text">Resumen de Agencia</h1>
+        <p class="text-agencia-muted text-sm">Estado de tu cuenta y plan</p>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+      <div class="bg-agencia-card rounded-xl p-6 border border-agencia-border">
+        <div class="flex items-center justify-between">
+          <div>
+            <p class="text-agencia-muted text-sm uppercase tracking-wider">Estado de cuenta</p>
+            <h3 class="text-2xl font-bold text-agencia-text" id="estadoCuenta">--</h3>
+          </div>
+          <div class="w-10 h-10 rounded-lg bg-amber-500/10 flex items-center justify-center">
+            <i class="fas fa-shield-alt text-amber-400"></i>
+          </div>
+        </div>
+      </div>
+      <div class="bg-agencia-card rounded-xl p-6 border border-agencia-border">
+        <div class="flex items-center justify-between">
+          <div>
+            <p class="text-agencia-muted text-sm uppercase tracking-wider">Plan</p>
+            <h3 class="text-2xl font-bold text-agencia-text" id="planNombre">--</h3>
+          </div>
+          <div class="w-10 h-10 rounded-lg bg-blue-500/10 flex items-center justify-center">
+            <i class="fas fa-credit-card text-blue-400"></i>
+          </div>
+        </div>
+      </div>
+      <div class="bg-agencia-card rounded-xl p-6 border border-agencia-border">
+        <div class="flex items-center justify-between">
+          <div>
+            <p class="text-agencia-muted text-sm uppercase tracking-wider">Avisos Activos</p>
+            <h3 class="text-2xl font-bold text-agencia-text" id="avisosActivos">--</h3>
+          </div>
+          <div class="w-10 h-10 rounded-lg bg-green-500/10 flex items-center justify-center">
+            <i class="fas fa-file-alt text-green-400"></i>
+          </div>
+        </div>
+      </div>
+      <div class="bg-agencia-card rounded-xl p-6 border border-agencia-border">
+        <div class="flex items-center justify-between">
+          <div>
+            <p class="text-agencia-muted text-sm uppercase tracking-wider">Cupo Disponible</p>
+            <h3 class="text-2xl font-bold text-agencia-text" id="cupoDisponible">--</h3>
+          </div>
+          <div class="w-10 h-10 rounded-lg bg-purple-500/10 flex items-center justify-center">
+            <i class="fas fa-layer-group text-purple-400"></i>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="bg-agencia-card rounded-xl p-6 border border-agencia-border">
+      <h3 class="text-agencia-text font-semibold mb-4 flex items-center gap-2">
+        <i class="fas fa-bullhorn text-amber-400"></i> Acciones R\u00e1pidas
+      </h3>
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <a
+          href="/mi-agencia/perfil"
+          class="px-6 py-3 bg-[#252538] border border-agencia-border rounded-xl text-agencia-text text-center hover:bg-[#1a1a2e] hover:border-amber-500/50 transition-colors flex items-center justify-center gap-2"
+        >
+          <i class="fas fa-user text-amber-400"></i> Editar Perfil
+        </a>
+        <a
+          href="/mi-agencia/plan"
+          class="px-6 py-3 bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-400 hover:to-orange-500 text-white text-center rounded-xl flex items-center justify-center gap-2 shadow-lg shadow-amber-500/20"
+        >
+          <i class="fas fa-credit-card"></i> Gestionar Plan
+        </a>
+        <a
+          href="/mi-agencia/avisos/nuevo"
+          class="px-6 py-3 bg-[#252538] border border-agencia-border rounded-xl text-agencia-text text-center hover:bg-[#1a1a2e] hover:border-amber-500/50 transition-colors flex items-center justify-center gap-2"
+          id="crearAvisoBtn"
+        >
+          <i class="fas fa-plus text-amber-400"></i> Nuevo Aviso
+        </a>
+      </div>
+    </div>
+  </div>
+</AgenciaLayout>
+
+<script is:inline>
+  (function() {
+    const token = localStorage.getItem('agencia_token');
+    if (!token) {
+      window.location.href = '/login-agencia';
+      return;
+    }
+    const headers = { 'Authorization': 'Bearer ' + token };
+
+    fetch('/api/agencias/micuenta-status.php', { headers })
+      .then(r => r.json())
+      .then(data => {
+        if (!data.success) {
+          localStorage.removeItem('agencia_token');
+          localStorage.removeItem('agencia_data');
+          window.location.href = '/login-agencia';
+          return;
+        }
+        const a = data.agencia;
+        document.getElementById('estadoCuenta').textContent = a.cuenta_aprobada ? 'Aprobado' : 'Pendiente';
+        document.getElementById('estadoCuenta').className = a.cuenta_aprobada
+          ? 'text-2xl font-bold text-green-400'
+          : 'text-2xl font-bold text-amber-400';
+        document.getElementById('planNombre').textContent = data.plan_nombre || 'Sin plan';
+        document.getElementById('avisosActivos').textContent = data.avisos_activos ?? 0;
+        const max = data.max_avisos ?? 0;
+        const disponible = data.es_ilimitado ? '\u221e' : Math.max(0, max - (data.avisos_activos ?? 0));
+        document.getElementById('cupoDisponible').textContent = disponible;
+
+        const btn = document.getElementById('crearAvisoBtn');
+        if (!data.puede_crear_avisos) {
+          btn.classList.add('opacity-50', 'cursor-not-allowed');
+          btn.href = '#';
+          btn.addEventListener('click', (e) => {
+            e.preventDefault();
+            alert('No puedes crear avisos. Necesitas un plan activo y cupo disponible.');
+          });
+        }
+      })
+      .catch(() => {
+        localStorage.removeItem('agencia_token');
+        window.location.href = '/login-agencia';
+      });
+  })();
+</script>

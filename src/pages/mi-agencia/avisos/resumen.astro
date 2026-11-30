@@ -1,0 +1,11 @@
+---
+// src/pages/mi-agencia/avisos/resumen.astro
+import AgenciaLayout from "../../../layouts/AgenciaLayout.astro";
+import ResumenAvisoData from "../../../components/agencia/ResumenAvisoData";
+---
+
+<AgenciaLayout title="Resumen - Aviso" activePage="resumen" sidebarMode="escort">
+  <div class="w-full max-w-full">
+    <ResumenAvisoData client:only="react" />
+  </div>
+</AgenciaLayout>

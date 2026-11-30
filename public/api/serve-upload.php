@@ -60,6 +60,10 @@ if (strpos($lowerPath, '/uploads/comprobantes/') === 0 || strpos($lowerPath, '/u
 $newBase = __DIR__ . '/..';
 $newFile = $newBase . $requestPath;
 
+// Fallback: ruta incorrecta previa (public/api/uploads/ en lugar de public/uploads/)
+$fallbackBase = __DIR__ . '/../api';
+$fallbackFile = $fallbackBase . $requestPath;
+
 // Old location: one level above documents root
 $oldBase = __DIR__ . '/../..';
 $oldFile = $oldBase . $requestPath;
@@ -67,6 +71,8 @@ $oldFile = $oldBase . $requestPath;
 $foundFile = null;
 if (file_exists($newFile) && is_file($newFile)) {
     $foundFile = $newFile;
+} elseif (file_exists($fallbackFile) && is_file($fallbackFile)) {
+    $foundFile = $fallbackFile;
 } elseif (file_exists($oldFile) && is_file($oldFile)) {
     $foundFile = $oldFile;
 }
@@ -83,7 +89,11 @@ if (!$foundFile) {
 $realFile = realpath($foundFile);
 $realNorm = str_replace('\\', '/', (string)$realFile);
 $uploadsRoot = str_replace('\\', '/', (string)realpath($newBase . '/uploads'));
-$inUploads = $realFile !== false && $uploadsRoot !== '' && strpos($realNorm, $uploadsRoot . '/') === 0;
+$fallbackRoot = str_replace('\\', '/', (string)realpath($fallbackBase . '/uploads'));
+$inUploads = $realFile !== false && (
+    ($uploadsRoot !== '' && strpos($realNorm, $uploadsRoot . '/') === 0) ||
+    ($fallbackRoot !== '' && strpos($realNorm, $fallbackRoot . '/') === 0)
+);
 if (!$inUploads) {
     http_response_code(403);
     header('Content-Type: application/json');

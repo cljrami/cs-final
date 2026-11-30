@@ -56,6 +56,8 @@ try {
             'seo_404_description' => $config['seo_404_description'] ?? 'La página que buscas no existe o fue movida',
             'seo_pausado_titulo' => $config['seo_pausado_titulo'] ?? 'Perfil pausado',
             'seo_pausado_description' => $config['seo_pausado_description'] ?? 'Este perfil está temporalmente pausado',
+            'seo_perfil_titulo' => $config['seo_perfil_titulo'] ?? 'Perfil de Escort | Consexvip',
+            'seo_perfil_description' => $config['seo_perfil_description'] ?? 'Perfil de escort en {ciudad}. {descripcion}',
             'og_imagen' => $config['og_imagen'] ?? '',
             'og_type' => $config['og_type'] ?? 'website',
             'twitter_handle' => $config['twitter_handle'] ?? '',

@@ -1,0 +1,10 @@
+---
+import AgenciaLayout from "../../../layouts/AgenciaLayout.astro";
+import AvisoFotosPage from "../../../components/agencia/AvisoFotosPage";
+---
+
+<AgenciaLayout title="Gestionar Fotos - Aviso" activePage="fotos" sidebarMode="escort">
+  <div class="w-full max-w-full">
+    <AvisoFotosPage client:only="react" />
+  </div>
+</AgenciaLayout>

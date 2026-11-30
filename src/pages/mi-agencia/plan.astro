@@ -1,0 +1,256 @@
+---
+// src/pages/mi-agencia/plan.astro
+import AgenciaLayout from "../../layouts/AgenciaLayout.astro";
+---
+
+<AgenciaLayout title="Mi Plan - Agencia" activePage="plan">
+  <div class="w-full max-w-3xl mx-auto">
+    <h1 class="text-2xl font-bold text-agencia-text mb-6">Mi Plan de Agencia</h1>
+
+    <div class="bg-agencia-card rounded-xl p-6 border border-agencia-border mb-6">
+      <h3 class="text-agencia-text font-semibold mb-4">Plan Actual</h3>
+      <div id="planActual" class="p-5 rounded-2xl bg-gradient-to-br from-[#252538] to-[#1a1a2e] border border-agencia-border">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-5">
+          <div>
+            <p class="text-agencia-muted text-[11px] font-bold uppercase tracking-[0.18em] mb-1">Plan</p>
+            <h3 class="text-xl font-bold text-agencia-text" id="planNombre">--</h3>
+            <p class="text-xs text-agencia-muted mt-1" id="planPago">--</p>
+          </div>
+          <div>
+            <p class="text-agencia-muted text-[11px] font-bold uppercase tracking-[0.18em] mb-1">Estado</p>
+            <h3 class="text-lg font-bold" id="planEstado">--</h3>
+          </div>
+          <div>
+            <p class="text-agencia-muted text-[11px] font-bold uppercase tracking-[0.18em] mb-1">Avisos</p>
+            <h3 class="text-xl font-bold text-agencia-text" id="planAvisos">--</h3>
+            <p class="text-xs text-agencia-muted mt-1" id="planCupo">--</p>
+          </div>
+        </div>
+        <div id="planAviso" class="hidden mt-4 rounded-xl border border-amber-500/20 bg-amber-500/5 px-4 py-3 text-sm text-amber-300">
+          <i class="fas fa-info-circle mr-2"></i><span id="planAvisoTexto"></span>
+        </div>
+      </div>
+    </div>
+
+    <div class="bg-agencia-card rounded-xl p-6 border border-agencia-border">
+      <h3 class="text-agencia-text font-semibold mb-4">Seleccionar Plan</h3>
+      <p class="text-agencia-muted text-sm mb-6">Elige el plan que mejor se adapte a tu agencia. Cada plan incluye un cupo de avisos mensuales.</p>
+
+      <div id="planesLista" class="space-y-3">
+        <!-- Planes se cargan aqu\u00ed -->
+      </div>
+
+      <div id="error" class="hidden text-red-400 text-sm bg-red-500/10 border border-red-500/20 rounded-lg p-3 mt-4">
+        <i class="fas fa-exclamation-circle mr-2"></i><span id="errorText"></span>
+      </div>
+
+      <div id="comprobanteSection" class="hidden mt-6 pt-6 border-t border-agencia-border">
+        <h4 class="text-agencia-text font-semibold mb-3">Comprobante de Pago</h4>
+        <label class="block text-sm text-agencia-muted mb-2"><i class="fas fa-file-upload mr-2"></i>Archivo del comprobante</label>
+        <input type="file" id="comprobanteFile" accept="image/jpeg,image/png,image/gif,image/webp,application/pdf" class="w-full bg-[#252538] border border-agencia-border rounded-xl px-4 py-3 text-agencia-text file:mr-4 file:rounded-lg file:border-0 file:bg-amber-500 file:text-white file:px-4 file:py-2 file:font-semibold focus:border-amber-500 focus:outline-none" />
+        <p id="comprobanteEstado" class="text-agencia-muted text-xs mt-2">JPG, PNG, GIF, WebP o PDF. Máximo 5MB.</p>
+      </div>
+
+      <button type="button" id="solicitarPlanBtn" class="w-full bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-400 hover:to-orange-500 text-white py-3 rounded-xl font-bold flex items-center justify-center gap-2 transition-all shadow-lg shadow-amber-500/20 mt-6">
+        <i class="fas fa-credit-card"></i>
+        <span>Solicitar Plan</span>
+      </button>
+    </div>
+  </div>
+</AgenciaLayout>
+
+<script is:inline>
+  (function() {
+    const token = localStorage.getItem('agencia_token');
+    if (!token) {
+      window.location.href = '/login-agencia';
+      return;
+    }
+    const headers = { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' };
+    const btnSolicitar = document.getElementById('solicitarPlanBtn');
+    const inputComprobante = document.getElementById('comprobanteFile');
+    const estadoComprobante = document.getElementById('comprobanteEstado');
+
+    inputComprobante.addEventListener('change', async () => {
+      const archivo = inputComprobante.files && inputComprobante.files[0];
+      if (!archivo) return;
+      btnSolicitar.dataset.comprobante = '';
+      estadoComprobante.textContent = 'Subiendo comprobante...';
+      const datos = new FormData();
+      datos.append('comprobante', archivo);
+      try {
+        const res = await fetch('/api/agencias/subir-comprobante.php', { method: 'POST', headers: { 'Authorization': 'Bearer ' + token }, body: datos });
+        const data = await res.json();
+        if (!data.success || !data.path) throw new Error(data.error || 'No se pudo subir el comprobante');
+        btnSolicitar.dataset.comprobante = data.path;
+        estadoComprobante.textContent = 'Comprobante listo: ' + archivo.name;
+      } catch (err) {
+        estadoComprobante.textContent = err.message || 'No se pudo subir el comprobante';
+      }
+    });
+
+    function escapeHtml(valor) {
+      return String(valor ?? '').replace(/[&<>"']/g, (caracter) => ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#039;'
+      }[caracter]));
+    }
+
+    function estadoPlan(data) {
+      if (!data || !data.plan_estado || data.plan_estado === 'sin_plan') {
+        return { texto: 'Sin plan', color: 'text-agencia-muted' };
+      }
+      const estados = {
+        pendiente: { texto: 'Pendiente de aprobación', color: 'text-amber-400' },
+        pendiente_aprobacion: { texto: 'Pendiente de aprobación', color: 'text-amber-400' },
+        activa: { texto: 'Aprobado', color: 'text-green-400' },
+        pausada: { texto: 'Pausado', color: 'text-amber-400' },
+        rechazada: { texto: 'Rechazado', color: 'text-red-400' },
+        expirada: { texto: 'Expirado', color: 'text-red-400' },
+        cancelada: { texto: 'Cancelado', color: 'text-agencia-muted' },
+      };
+      return estados[data.plan_estado] || { texto: data.plan_estado_label || data.plan_estado, color: 'text-amber-400' };
+    }
+
+    fetch('/api/agencias/micuenta-status.php', { headers })
+      .then(async (response) => ({ status: response.status, data: await response.json() }))
+      .then(({ status, data }) => {
+        if (data.success === false && (status === 401 || status === 403)) {
+          localStorage.removeItem('agencia_token');
+          window.location.href = '/login-agencia';
+          return;
+        }
+        if (!data.success) return;
+
+        const estado = estadoPlan(data);
+        const limite = data.es_ilimitado ? '∞' : (data.max_avisos ?? 0);
+        const usados = data.avisos_activos ?? 0;
+        document.getElementById('planNombre').textContent = data.plan_nombre || 'Sin plan';
+        document.getElementById('planPago').textContent = data.plan_nombre
+          ? 'Pago ' + (data.pago_estado_label || data.pago_estado || 'pendiente')
+          : 'Elige un plan para comenzar';
+        document.getElementById('planEstado').textContent = estado.texto;
+        document.getElementById('planEstado').className = 'text-lg font-bold ' + estado.color;
+        document.getElementById('planAvisos').textContent = usados + ' / ' + limite;
+        document.getElementById('planCupo').textContent = data.es_ilimitado
+          ? 'Cupo ilimitado'
+          : (data.cupo_disponible ?? 0) + ' disponibles';
+
+        const aviso = document.getElementById('planAviso');
+        const avisoTexto = document.getElementById('planAvisoTexto');
+        if (data.plan_estado === 'pendiente_aprobacion' || data.plan_estado === 'pendiente') {
+          avisoTexto.textContent = 'Tu solicitud está pendiente de aprobación. Te avisaremos cuando el administrador revise el plan y el comprobante.';
+          aviso.classList.remove('hidden');
+        } else if (data.plan_estado === 'rechazada') {
+          avisoTexto.textContent = 'Tu última solicitud fue rechazada. Puedes seleccionar un plan nuevamente y enviar otro comprobante.';
+          aviso.classList.remove('hidden');
+        } else {
+          aviso.classList.add('hidden');
+        }
+      })
+      .catch(() => {});
+
+    fetch('/api/agencias/planes.php', { headers })
+      .then(r => r.json())
+      .then(data => {
+        if (data.success && data.planes) {
+          const lista = document.getElementById('planesLista');
+          lista.innerHTML = '';
+
+          data.planes.forEach(plan => {
+            const esIlimitado = plan.max_avisos === 0;
+            const card = document.createElement('div');
+            card.className = 'p-4 rounded-xl border border-agencia-border bg-[#252538] cursor-pointer hover:border-amber-500/50 transition-colors group';
+            card.innerHTML = `
+              <div class="flex items-start justify-between mb-3">
+                <div>
+                  <h4 class="text-agencia-text font-semibold text-lg">${escapeHtml(plan.nombre)}</h4>
+                  <p class="text-agencia-muted text-sm">${escapeHtml(plan.descripcion || '')}</p>
+                  <span class="text-amber-400 font-bold text-lg">${escapeHtml(plan.precio)} ${escapeHtml(plan.moneda)}</span>
+
+              </div>
+              <div class="grid grid-cols-2 gap-3 mb-3">
+                <div class="bg-[#1a1a2e] rounded-lg p-3">
+                  <p class="text-xs text-agencia-muted uppercase">Duración</p>
+                  <p class="text-agencia-text font-medium">${escapeHtml(plan.duracion_dias)} días</p>
+                </div>
+                <div class="bg-[#1a1a2e] rounded-lg p-3">
+                  <p class="text-xs text-agencia-muted uppercase">Avisos</p>
+                  <p class="text-agencia-text font-medium">${esIlimitado ? 'Ilimitado' : escapeHtml(plan.max_avisos)}</p>
+                </div>
+              </div>
+              ${plan.es_ilimitado ? '<div class="bg-amber-500/10 border border-amber-500/20 rounded-lg p-2 text-xs text-amber-400 flex items-center gap-2"><i class="fas fa-infinity"></i> Plan ilimitado</div>' : ''}
+            `;
+            card.onclick = () => {
+              document.querySelectorAll('#planesLista > div').forEach(el => {
+                el.className = 'p-4 rounded-xl border border-agencia-border bg-[#252538] cursor-pointer hover:border-amber-500/50 transition-colors group';
+              });
+              card.className = 'p-4 rounded-xl border border-amber-500/50 bg-amber-500/5 cursor-pointer hover:border-amber-500/100 transition-colors ring-1 ring-amber-500';
+              card.dataset.planId = plan.id;
+              document.getElementById('comprobanteSection').classList.remove('hidden');
+              document.getElementById('solicitarPlanBtn').dataset.planId = plan.id;
+              document.getElementById('solicitarPlanBtn').dataset.precio = plan.precio;
+              document.getElementById('solicitarPlanBtn').dataset.comprobante = '';
+              inputComprobante.value = '';
+              estadoComprobante.textContent = parseFloat(plan.precio) > 0
+                ? 'JPG, PNG, GIF, WebP o PDF. Máximo 5MB.'
+                : 'Este plan no requiere comprobante.';
+            };
+            lista.appendChild(card);
+          });
+        }
+      })
+      .catch(() => {});
+
+    btnSolicitar.addEventListener('click', () => {
+      const btn = btnSolicitar;
+      const planId = btn.dataset.planId;
+      const comprobante = btn.dataset.comprobante || '';
+      const requiereComprobante = parseFloat(btn.dataset.precio || '0') > 0;
+      const errorDiv = document.getElementById('error');
+      const errorText = document.getElementById('errorText');
+
+      if (!planId) {
+        errorText.textContent = 'Selecciona un plan primero';
+        errorDiv.classList.remove('hidden');
+        return;
+      }
+      if (requiereComprobante && !comprobante) {
+        errorText.textContent = 'Sube el comprobante de pago';
+        errorDiv.classList.remove('hidden');
+        return;
+      }
+
+      errorDiv.classList.add('hidden');
+      const originalText = btn.innerHTML;
+      btn.innerHTML = '<i class="fas fa-circle-notch fa-spin"></i> Enviando solicitud...';
+      btn.disabled = true;
+
+      fetch('/api/agencias/solicitar-plan.php', {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ plan_id: parseInt(planId), comprobante }),
+      })
+        .then(r => r.json())
+        .then(data => {
+          if (data.success) {
+            window.location.href = '/mi-agencia/avisos';
+          } else {
+            errorText.textContent = data.error || 'Error al solicitar plan';
+            errorDiv.classList.remove('hidden');
+          }
+        })
+        .catch(() => {
+          errorText.textContent = 'Error de conexión';
+          errorDiv.classList.remove('hidden');
+        })
+        .finally(() => {
+          btn.innerHTML = originalText;
+          btn.disabled = false;
+        });
+    });
+  })();
+</script>

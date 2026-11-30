@@ -92,7 +92,7 @@ export default function MisFavoritos() {
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
           {favoritos.map(f => (
             <div key={f.id} className="group relative bg-[#1a1a2e] rounded-xl overflow-hidden border border-white/5 hover:border-red-500/30 transition-all duration-300 hover:-translate-y-1 hover:shadow-xl hover:shadow-red-500/5">
-              <a href={`/cs${f.id}`} className="block">
+              <a href={`/escort-${f.id}`} className="block">
                 <div className="relative aspect-[3/4] bg-gradient-to-b from-[#2a2a3e] to-[#1a1a2e] overflow-hidden">
                   {f.foto_principal ? (
                     <img

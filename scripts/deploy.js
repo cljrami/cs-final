@@ -101,6 +101,18 @@ async function deploy() {
       localFiles.push({ ...f, webRel });
     });
   }
+  // Incluir archivos PHP en la raíz de public/ (como escort.php) y .htaccess
+  if (existsSync(PHP_SOURCE_DIR)) {
+    readdirSync(PHP_SOURCE_DIR).filter(f => /\.(php|htaccess)$/i.test(f)).forEach(f => {
+      const fullPath = join(PHP_SOURCE_DIR, f);
+      try {
+        const stats = statSync(fullPath);
+        if (stats.isFile()) {
+          localFiles.push({ path: fullPath, size: stats.size, webRel: f });
+        }
+      } catch {}
+    });
+  }
   const cache = loadCache();
   const ensuredDirs = new Set();
   let uploaded = 0;
@@ -173,8 +185,13 @@ async function deploy() {
       const cacheKey = relPath;
 
       if (cache[cacheKey] === hash) {
-        skipped++;
-        continue;
+        try {
+          await client.size(remoteFile);
+          skipped++;
+          continue;
+        } catch (e) {
+          console.log(`  Subiendo de nuevo (falta en remoto): ${relPath}`);
+        }
       }
 
       const ok = await uploadWithRetry(file, relPath, remoteFile, remoteDir);
@@ -194,9 +211,13 @@ async function deploy() {
     }
 
     // Poda automática: borrar en remoto los chunks _astro que ya no existen
-    // en el build local (el deploy solo subía y acumulaba basura).
-    try {
-      const localAstro = new Set(readdirSync(join(CONFIG.localRoot, '_astro')));
+    // en el build local. Solo cuando no hubo fallos de subida: nunca borrar
+    // assets que el HTML en vivo sigue referenciando tras un deploy parcial.
+    if (failed > 0) {
+      console.log('Poda _astro omitida: hubo fallos al subir archivos.');
+    } else {
+      try {
+        const localAstro = new Set(readdirSync(join(CONFIG.localRoot, '_astro')));
       const remoteAstroDir = [CONFIG.remoteRoot, '_astro'].join('/').replace(/\\/g, '/');
       const remoteAstro = await client.list(remoteAstroDir);
       let pruned = 0;
@@ -210,8 +231,9 @@ async function deploy() {
         }
       }
       console.log(`Poda _astro: ${pruned} huérfano(s) eliminado(s).`);
-    } catch (e) {
-      console.error(`Poda _astro omitida: ${e.message || e}`);
+      } catch (e) {
+        console.error(`Poda _astro omitida: ${e.message || e}`);
+      }
     }
 
     // IndexNow: avisar a Google/Bing de los cambios para reindexar en minutos.
