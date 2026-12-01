@@ -245,7 +245,7 @@ async function deploy() {
 }
 
 /**
- * Envía el ping de IndexNow con las URLs clave del sitio (home, ciudades, negocios,
+ * Envía el ping de IndexNow con las URLs clave del sitio (home, ciudades, directorio,
  * artículos). Lee las URLs del sitemap desplegado para no mantener una lista manual.
  */
 async function pingIndexNow() {

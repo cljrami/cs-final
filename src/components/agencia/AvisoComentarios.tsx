@@ -1,7 +1,6 @@
 "use client";
 import { useState, useEffect, useCallback } from 'react';
 import { Skeleton } from '../ui/Skeleton';
-import { showToast } from '../ui/Toast';
 
 interface Comentario {
   id: number;
@@ -33,14 +32,14 @@ export default function AvisoComentarios({ avisoId }: { avisoId?: number }) {
   const [totalPages, setTotalPages] = useState(1);
   const [deleteId, setDeleteId] = useState<number | null>(null);
 
-  // Estados para crear comentario (misma lógica que escort)
-  const [comentarioTexto, setComentarioTexto] = useState('');
-  const [puntuacion, setPuntuacion] = useState<number | null>(null);
-  const [codigoVerificacion, setCodigoVerificacion] = useState('');
+  // Códigos de verificación (misma lógica que escort/MisComentarios)
   const [codigos, setCodigos] = useState<CodigoVerificacion[]>([]);
   const [codigosLoading, setCodigosLoading] = useState(false);
-  const [enviandoComentario, setEnviandoComentario] = useState(false);
-  const [mostrarFormulario, setMostrarFormulario] = useState(false);
+  const [generando, setGenerando] = useState(false);
+  const [whatsappNumero, setWhatsappNumero] = useState('');
+  const [nuevoCodigo, setNuevoCodigo] = useState('');
+  const [eliminandoCodigoId, setEliminandoCodigoId] = useState<number | null>(null);
+  const [confirmarEliminarCodigo, setConfirmarEliminarCodigo] = useState<CodigoVerificacion | null>(null);
 
   useEffect(() => {
     if (avisoId) { setResolvedId(avisoId); return; }
@@ -53,6 +52,19 @@ export default function AvisoComentarios({ avisoId }: { avisoId?: number }) {
       }
     }
   }, [avisoId]);
+
+  // Prefijo de WhatsApp de la agencia desde localStorage
+  useEffect(() => {
+    try {
+      const data = JSON.parse(localStorage.getItem('agencia_data') || '{}');
+      const raw = data?.whatsapp || '';
+      const digits = raw.replace(/\D/g, '');
+      if (digits) {
+        const n = digits.startsWith('56') ? digits : (digits.startsWith('9') ? '56' + digits : digits);
+        setWhatsappNumero(n);
+      }
+    } catch {}
+  }, []);
 
   const token = () => localStorage.getItem('agencia_token') || '';
 
@@ -99,60 +111,68 @@ export default function AvisoComentarios({ avisoId }: { avisoId?: number }) {
     }
   }, []);
 
-  const handleEnviarComentario = async () => {
-    setError('');
-    if (!comentarioTexto.trim()) {
-      setError('Escribe un comentario');
-      return;
-    }
-    if (comentarioTexto.trim().length < 10) {
-      setError('El comentario debe tener al menos 10 caracteres');
-      return;
-    }
-    if (puntuacion === null || puntuacion < 1 || puntuacion > 5) {
-      setError('Selecciona una puntuación del 1 al 5');
-      return;
-    }
-    if (!codigoVerificacion.trim()) {
-      setError('Ingresa el código de verificación');
-      return;
-    }
-
-    setEnviandoComentario(true);
+  const generarCodigo = async () => {
+    setGenerando(true);
+    setNuevoCodigo('');
     try {
-      const res = await fetch(`/api/agencias/avisos/comentarios/crear.php`, {
+      const res = await fetch(`/api/agencias/avisos/comentarios/codigo-verificacion.php`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token()}` },
-        body: JSON.stringify({
-          aviso_id: resolvedId,
-          comentario: comentarioTexto.trim(),
-          puntuacion,
-          codigo_verificacion: codigoVerificacion.trim().toUpperCase(),
-        }),
       });
       const data = await res.json();
-      if (!data.success) {
-        if (data.fieldErrors) {
-          const firstKey = Object.keys(data.fieldErrors)[0];
-          setError(data.fieldErrors[firstKey]);
-        } else {
-          setError(data.error || 'Error al enviar comentario');
-        }
-        return;
+      if (data.success) {
+        setNuevoCodigo(data.codigo);
+        setSuccessMsg('Código generado correctamente');
+        setTimeout(() => setSuccessMsg(''), 3000);
+        await fetchCodigosVerificacion();
+      } else {
+        setError(data.error || 'Error al generar código');
       }
-      setComentarioTexto('');
-      setPuntuacion(null);
-      setCodigoVerificacion('');
-      setMostrarFormulario(false);
-      setSuccessMsg('Comentario enviado. Será revisado antes de publicarse.');
-      setTimeout(() => setSuccessMsg(''), 3000);
-      await fetchComentarios();
-      await fetchCodigosVerificacion();
-    } catch (err: any) {
-      setError(err.message);
+    } catch {
+      setError('Error de conexión');
     } finally {
-      setEnviandoComentario(false);
+      setGenerando(false);
     }
+  };
+
+  const eliminarCodigo = (codigo: CodigoVerificacion) => {
+    setConfirmarEliminarCodigo(codigo);
+  };
+
+  const confirmarEliminacionCodigo = async () => {
+    if (!confirmarEliminarCodigo) return;
+    const id = confirmarEliminarCodigo.id;
+    setEliminandoCodigoId(id);
+    setConfirmarEliminarCodigo(null);
+    try {
+      const res = await fetch(`/api/agencias/avisos/comentarios/codigo-verificacion.php`, {
+        method: 'DELETE',
+        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token()}` },
+        body: JSON.stringify({ id }),
+      });
+      const data = await res.json();
+      if (data.success) {
+        setSuccessMsg('Código eliminado');
+        setTimeout(() => setSuccessMsg(''), 3000);
+        if (nuevoCodigo) setNuevoCodigo('');
+        await fetchCodigosVerificacion();
+      } else {
+        setError(data.error || 'Error al eliminar código');
+      }
+    } catch {
+      setError('Error de conexión');
+    } finally {
+      setEliminandoCodigoId(null);
+    }
+  };
+
+  const normalizeWsp = (raw: string) => raw.replace(/\D/g, '');
+
+  const enviarWhatsApp = (codigo: string, numero?: string) => {
+    const target = normalizeWsp(numero || whatsappNumero || '');
+    const msg = `Tu código de verificación para dejar tu valoración es: ${codigo}. Ingresa este código en mi perfil para publicar tu comentario. Válido por 48 horas.`;
+    const url = target ? `https://wa.me/${target}?text=${encodeURIComponent(msg)}` : `https://wa.me/?text=${encodeURIComponent(msg)}`;
+    window.open(url, '_blank');
   };
 
   useEffect(() => {
@@ -214,92 +234,108 @@ export default function AvisoComentarios({ avisoId }: { avisoId?: number }) {
         </div>
       )}
 
-      {/* Formulario de crear comentario (misma lógica que escort) */}
+      {/* Códigos de verificación */}
       <div className="bg-[#13131a] border border-gray-800 rounded-2xl p-5">
-        <button
-          onClick={() => setMostrarFormulario(!mostrarFormulario)}
-          className="flex items-center gap-2 text-sm text-gray-400 hover:text-red-400 transition-colors mb-3"
-        >
-          <i className={`fas fa-${mostrarFormulario ? 'chevron-up' : 'comment'}`}></i>
-          {mostrarFormulario ? 'Ocultar formulario' : 'Escribir un comentario'}
-        </button>
+        <div className="flex items-center justify-between mb-4">
+          <h2 className="text-white font-semibold flex items-center gap-2">
+            <i className="fas fa-key text-green-400"></i> Códigos de verificación
+          </h2>
+          <button
+            onClick={generarCodigo}
+            disabled={generando}
+            className="px-4 py-2 bg-green-500 hover:bg-green-600 disabled:opacity-50 text-white text-sm font-medium rounded-xl transition-all flex items-center gap-2"
+          >
+            {generando ? (
+              <><div className="w-3 h-3 border-2 border-white border-t-transparent rounded-full animate-spin"></div> Generando...</>
+            ) : (
+              <><i className="fas fa-plus"></i> Generar código</>
+            )}
+          </button>
+        </div>
 
-        {mostrarFormulario && (
-          <div className="mt-4 space-y-4">
-            <div>
-              <label className="block text-xs text-gray-500 mb-1">Tu comentario</label>
-              <textarea
-                value={comentarioTexto}
-                onChange={(e) => setComentarioTexto(e.target.value)}
-                placeholder="Mínimo 10 caracteres..."
-                className="w-full bg-gray-800/50 border border-gray-700 rounded-xl px-4 py-3 text-white text-sm focus:outline-none focus:border-red-500 transition-colors"
-                rows={3}
-              ></textarea>
-              <span className="text-xs text-gray-500 mt-1">{comentarioTexto.length}/2000 caracteres</span>
-            </div>
-
-            <div className="flex items-center gap-3">
-              <span className="text-xs text-gray-500 w-16">Puntuación:</span>
-              <div className="flex gap-1">
-                {[1, 2, 3, 4, 5].map((n) => (
-                  <button
-                    key={n}
-                    onClick={() => setPuntuacion(n)}
-                    className={`w-8 h-8 rounded-full flex items-center justify-center transition-colors ${
-                      puntuacion === n
-                        ? 'bg-amber-500 text-black'
-                        : 'bg-gray-800 text-amber-400 hover:bg-gray-700 hover:text-white border border-transparent'
-                    }`}
-                  >
-                    <i className={`fas fa-star${puntuacion === n ? '' : '-regular'}`}></i>
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div className="flex gap-2">
+        {nuevoCodigo && (
+          <div className="bg-green-500/10 border border-green-500/30 rounded-xl p-4 mb-4 text-center">
+            <p className="text-green-400 text-sm mb-1">¡Nuevo código generado! Compártelo con tu cliente:</p>
+            <p className="text-white text-2xl font-bold tracking-widest select-all">{nuevoCodigo}</p>
+            <p className="text-gray-500 text-xs mt-1">Válido por 48 horas</p>
+            <div className="mt-3 mb-3">
               <input
-                type="text"
-                value={codigoVerificacion}
-                onChange={(e) => setCodigoVerificacion(e.target.value.toUpperCase())}
-                placeholder="Código de verificación"
-                maxLength="6"
-                className="flex-1 bg-gray-800/50 border border-gray-700 rounded-xl px-4 py-3 text-white text-sm uppercase focus:outline-none focus:border-red-500 transition-colors"
+                type="tel"
+                value={whatsappNumero}
+                onChange={e => setWhatsappNumero(e.target.value)}
+                placeholder="INGRESA NUMERO DE WHATSAPP (ej: +569 123 456 789)"
+                className="w-full px-3 py-2 bg-[#1a1a24] border border-gray-700 rounded-lg text-white text-sm focus:outline-none focus:border-green-500"
               />
+            </div>
+            <div className="flex flex-col sm:flex-row justify-center gap-2 mt-4">
               <button
-                onClick={fetchCodigosVerificacion}
-                disabled={codigosLoading}
-                className="bg-gray-800 hover:bg-gray-700 text-white px-4 py-3 rounded-xl text-xs font-medium disabled:opacity-50 transition-colors"
+                onClick={() => enviarWhatsApp(nuevoCodigo, whatsappNumero)}
+                disabled={!whatsappNumero || !whatsappNumero.startsWith('569') || whatsappNumero.length < 11}
+                className="flex items-center justify-center gap-2 px-4 py-2 bg-green-600 hover:bg-green-700 disabled:opacity-50 disabled:cursor-not-allowed text-white text-sm font-medium rounded-xl transition-all"
               >
-                {codigosLoading ? '...' : 'Nuevo código'}
+                <i className="fab fa-whatsapp"></i> Enviar por WhatsApp
               </button>
             </div>
+          </div>
+        )}
 
-            <button
-              onClick={handleEnviarComentario}
-              disabled={enviandoComentario || comentarioTexto.trim().length < 10 || !puntuacion || !codigoVerificacion.trim()}
-              className="w-full bg-red-600 hover:bg-red-700 text-white font-medium py-3 rounded-xl transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
-            >
-              {enviandoComentario ? (
-                <span className="flex items-center gap-2"><i className="fas fa-circle-notch fa-spin"></i> Enviando...</span>
-              ) : (
-                <span><i className="fas fa-paper-plane"></i> Enviar comentario</span>
-              )}
-            </button>
+        {successMsg && !nuevoCodigo && (
+          <div className="bg-green-500/10 border border-green-500/30 text-green-400 px-4 py-3 rounded-lg flex items-center gap-2 text-sm mb-4">
+            <i className="fas fa-check-circle"></i>{successMsg}
+          </div>
+        )}
 
-            {codigos.length > 0 && (
-              <div className="mt-3 p-3 bg-gray-800/30 rounded-lg border border-gray-700/50">
-                <p className="text-xs text-gray-500 mb-2">Códigos disponibles:</p>
-                <div className="flex flex-wrap gap-2">
-                  {codigos.filter(c => !c.usado && !c.expirado).map((c) => (
-                    <span key={c.id} className="text-xs text-green-400 bg-green-500/10 px-2 py-1 rounded border border-green-500/20">{c.codigo}</span>
-                  ))}
-                  {codigos.filter(c => c.usado || c.expirado).length > 0 && (
-                    <span className="text-xs text-gray-500">({codigos.filter(c => c.usado || c.expirado).length} usado(s)/expirado(s))</span>
+        {codigosLoading ? (
+          <div className="text-center py-4 text-gray-500">Cargando códigos...</div>
+        ) : codigos.length === 0 ? (
+          <p className="text-gray-500 text-sm">No has generado códigos de verificación aún.</p>
+        ) : (
+          <div className="space-y-2 max-h-64 overflow-y-auto">
+            {codigos.map(c => (
+              <div key={c.id} className="flex items-center justify-between bg-[#1a1a24] rounded-lg px-4 py-3">
+                <div>
+                  <span className={`font-mono font-bold text-sm ${c.usado ? 'text-gray-500 line-through' : c.expirado ? 'text-red-400' : 'text-green-400'}`}>
+                    {c.codigo}
+                  </span>
+                  <span className="text-gray-600 text-xs ml-3">
+                    {c.usado ? `Usado ${c.usado_en ? new Date(c.usado_en).toLocaleDateString() : ''}` :
+                     c.expirado ? 'Expirado' : `Expira ${new Date(c.expira_en).toLocaleDateString()}`}
+                  </span>
+                </div>
+                <div className="flex items-center gap-1.5">
+                  {!c.usado && !c.expirado && (
+                    <>
+                      <button
+                        onClick={() => { const n = window.prompt('INGRESA NUMERO DE WHATSAPP'); if (n) enviarWhatsApp(c.codigo, n); }}
+                        title="Enviar por WhatsApp"
+                        className="w-7 h-7 flex items-center justify-center rounded-lg text-green-500 hover:bg-green-500/10 transition-colors"
+                      >
+                        <i className="fab fa-whatsapp"></i>
+                      </button>
+                      </>
                   )}
+                  <span className={`text-[0.6rem] px-2 py-0.5 rounded-full font-medium ${
+                    c.usado ? 'bg-gray-500/10 text-gray-400' :
+                    c.expirado ? 'bg-red-500/10 text-red-400' :
+                    'bg-green-500/10 text-green-400'
+                  }`}>
+                    {c.usado ? 'Usado' : c.expirado ? 'Expirado' : 'Activo'}
+                  </span>
+                  <button
+                    onClick={() => eliminarCodigo(c)}
+                    disabled={eliminandoCodigoId === c.id}
+                    title="Eliminar código"
+                    className="w-7 h-7 flex items-center justify-center rounded-lg text-red-500 hover:bg-red-500/10 transition-colors disabled:opacity-40"
+                  >
+                    {eliminandoCodigoId === c.id ? (
+                      <i className="fas fa-spinner fa-spin"></i>
+                    ) : (
+                      <i className="fas fa-trash-alt"></i>
+                    )}
+                  </button>
                 </div>
               </div>
-            )}
+            ))}
           </div>
         )}
       </div>
@@ -353,6 +389,46 @@ export default function AvisoComentarios({ avisoId }: { avisoId?: number }) {
               {i + 1}
             </button>
           ))}
+        </div>
+      )}
+
+      {confirmarEliminarCodigo && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70">
+          <div className="bg-[#1a1a2e] border border-gray-800 rounded-xl w-full max-w-sm p-6">
+            <div className="flex items-center gap-3 mb-4">
+              <div className="w-10 h-10 rounded-full bg-red-500/20 flex items-center justify-center flex-shrink-0">
+                <i className="fas fa-exclamation-triangle text-red-400 text-lg"></i>
+              </div>
+              <div>
+                <h3 className="text-white font-semibold text-sm">Confirmar eliminación</h3>
+                <p className="text-gray-400 text-sm leading-relaxed">
+                  ¿Eliminar el código <span className="font-mono text-white font-bold">{confirmarEliminarCodigo.codigo}</span>? No se puede deshacer.
+                </p>
+              </div>
+            </div>
+            <div className="flex justify-end gap-3">
+              <button
+                onClick={() => setConfirmarEliminarCodigo(null)}
+                className="px-4 py-2 bg-[#2a2a3e] hover:bg-[#353550] text-gray-300 rounded-lg text-sm font-medium transition-colors"
+              >
+                Cancelar
+              </button>
+              <button
+                onClick={confirmarEliminacionCodigo}
+                disabled={eliminandoCodigoId !== null}
+                className="px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg text-sm font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                {eliminandoCodigoId !== null ? (
+                  <span className="flex items-center gap-2">
+                    <div className="w-3 h-3 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+                    Eliminando...
+                  </span>
+                ) : (
+                  'Confirmar'
+                )}
+              </button>
+            </div>
+          </div>
         </div>
       )}
 

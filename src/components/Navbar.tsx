@@ -145,7 +145,7 @@ export default function Navbar({ initialConfig = null }: Props) {
               {cfg ? T.ciudades : <Skeleton width={56} height={14} inline />}
             </button>
 
-            <a href="/negocios" className="flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium text-muted hover:text-ink hover:bg-white/5 transition-all">Negocios</a>
+            <a href="/directorio" className="flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium text-muted hover:text-ink hover:bg-white/5 transition-all">Directorio</a>
             <a href="/publicidad" className="flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium text-muted hover:text-ink hover:bg-white/5 transition-all">Publicidad</a>
             <a href="/blog" className="flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium text-muted hover:text-ink hover:bg-white/5 transition-all">Blog</a>
 

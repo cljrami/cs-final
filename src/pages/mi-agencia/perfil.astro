@@ -1,5 +1,6 @@
 ---
 import AgenciaLayout from "../../layouts/AgenciaLayout.astro";
+import CiudadSelector from "../../components/agencia/CiudadSelector";
 ---
 
 <AgenciaLayout title="Mi Perfil - Agencia" activePage="perfil">
@@ -97,6 +98,10 @@ import AgenciaLayout from "../../layouts/AgenciaLayout.astro";
           <div>
             <label class="block text-sm text-agencia-muted mb-2"><i class="fab fa-whatsapp mr-2 text-amber-400"></i>WhatsApp</label>
             <input type="text" id="whatsapp" class="w-full bg-[#252538] border border-agencia-border rounded-xl px-4 py-3 text-agencia-text focus:border-amber-500 focus:outline-none transition-colors" placeholder="+56 9 1234 5678" />
+          </div>
+          <div>
+            <label class="block text-sm text-agencia-muted mb-2"><i class="fas fa-map-marker-alt mr-2 text-amber-400"></i>Ciudad</label>
+            <CiudadSelector valorInicial="" client:load />
           </div>
           <div class="md:col-span-2">
             <label class="block text-sm text-agencia-muted mb-2"><i class="fas fa-globe mr-2 text-amber-400"></i>Sitio web</label>
@@ -314,6 +319,9 @@ import AgenciaLayout from "../../layouts/AgenciaLayout.astro";
         document.getElementById('nombre').value = agencia.nombre || '';
         document.getElementById('telefono').value = agencia.telefono || '';
         document.getElementById('whatsapp').value = agencia.whatsapp || '';
+        if (typeof window.__agenciaCiudadSelectorSet === 'function') {
+          window.__agenciaCiudadSelectorSet(agencia.ciudad || '');
+        }
         document.getElementById('sitio_web').value = agencia.sitio_web || '';
         document.getElementById('descripcion').value = agencia.descripcion || '';
         document.getElementById('activa').checked = Number(agencia.activa) === 1;
@@ -341,9 +349,10 @@ import AgenciaLayout from "../../layouts/AgenciaLayout.astro";
 
       const datos = {
         nombre: document.getElementById('nombre').value.trim(),
-        telefono: document.getElementById('telefono').value.trim() || null,
-        whatsapp: document.getElementById('whatsapp').value.trim() || null,
-        sitio_web: document.getElementById('sitio_web').value.trim() || null,
+          telefono: document.getElementById('telefono').value.trim() || null,
+          whatsapp: document.getElementById('whatsapp').value.trim() || null,
+          ciudad: document.getElementById('ciudad-agencia-valor').value.trim() || null,
+          sitio_web: document.getElementById('sitio_web').value.trim() || null,
         redes_sociales: redesSociales,
         logo_url: logoUrl || null,
         descripcion: document.getElementById('descripcion').value.trim() || null,

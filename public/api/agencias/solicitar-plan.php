@@ -93,7 +93,7 @@ try {
     ]);
 
     // Notificación al admin
-    $notif = $pdo->prepare("INSERT INTO notificaciones (usuario_id, tipo, titulo, mensaje, url) VALUES (NULL, 'sistema', ?, ?, '/admin/agencias')");
+    $notif = $pdo->prepare("INSERT INTO notificaciones (usuario_id, tipo, titulo, mensaje, url) VALUES (NULL, 'sistema', ?, ?, '/admin/suscripciones-agencia')");
     $notif->execute([
         'Nueva solicitud de plan de agencia: ' . $plan['nombre'],
         'Agencia ID ' . $agenciaId . '. Plan: ' . $plan['nombre']

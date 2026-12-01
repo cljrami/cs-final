@@ -9,6 +9,7 @@ error_reporting(E_ALL);
 header('Content-Type: application/json');
 
 require_once __DIR__ . '/../bootstrap.php';
+require_once __DIR__ . '/../lib/banners.php';
 
 try {
     $tokenData = requireAuth();
@@ -73,20 +74,20 @@ try {
     $newName = uniqid('banner_') . '.' . $ext;
     $destPath = $uploadDir . $newName;
 
-    if (!move_uploaded_file($tmpName, $destPath)) {
-        error_log('banners-subir-imagen.php: no se pudo mover el archivo');
-        http_response_code(500);
-        echo json_encode(['success' => false, 'error' => 'No se pudo guardar la imagen']);
+    try {
+        $subida = banner_normalizar_imagen($tmpName, $uploadDir, 'banner');
+    } catch (Throwable $e) {
+        error_log('banners-subir-imagen.php: ' . $e->getMessage());
+        http_response_code(400);
+        echo json_encode(['success' => false, 'error' => $e->getMessage()]);
         exit;
     }
 
-    @chmod($destPath, 0644);
-
     echo json_encode([
         'success' => true,
-        'url' => '/uploads/banners/' . $newName,
-        'width' => (int)$imgInfo[0],
-        'height' => (int)$imgInfo[1],
+        'url' => $subida['url'],
+        'width' => (int)$subida['width'],
+        'height' => (int)$subida['height'],
     ]);
 } catch (Throwable $e) {
     error_log('Error banners-subir-imagen.php: ' . $e->getMessage());

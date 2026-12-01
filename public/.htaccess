@@ -18,8 +18,7 @@ RewriteRule ^publicidad/?$ publicidad/index.html [L,QSA]
 RewriteRule ^blog/?$ blog.php [L,QSA]
 # Sitemap
 RewriteRule ^sitemap\.xml$ sitemap.php [L]
-# Negocios ahora es Astro -> sin rewrite a PHP
-RewriteRule ^negocio/([0-9]+)?$ negocio.php?id=$1 [L,QSA]
+# Directorio es Astro (sin rewrite a PHP)
 
 # Escorts
 # Servir versión PHP con OG server-side para bots sociales

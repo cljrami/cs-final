@@ -1,12 +1,9 @@
 ---
 // src/pages/agencias.astro
 import Layout from "../layouts/Layout.astro";
-import PerfilPublicoAgencia from "../components/agencia/PerfilPublicoAgencia";
-
-const pathname = Astro.url.pathname;
-const slug = pathname.startsWith('/agencias/') ? pathname.substring('/agencias/'.length).split('/')[0] : undefined;
+import AgenciasPublicPage from "../components/AgenciasPublicPage";
 ---
 
-<Layout title="Agencia | ConsexVIP" page="perfil">
-  <PerfilPublicoAgencia client:load slug={slug} />
+<Layout title="Agencias | ConsexVIP" page="directorio">
+  <AgenciasPublicPage client:load />
 </Layout>

@@ -86,7 +86,9 @@ export default function BannerSlot({ placement, ciudad, lane = 1, className = ''
           alt={banner.titulo || banner.anunciante}
           loading="lazy"
           decoding="async"
-          className="mx-auto w-auto max-w-full max-h-[125px] object-contain rounded-xl border border-white/5 group-hover:border-red-500/30 transition-colors"
+          width={970}
+          height={125}
+          className="mx-auto block w-full max-w-[970px] aspect-[970/125] object-cover rounded-xl border border-white/5 group-hover:border-red-500/30 transition-colors"
         />
         {banner.texto && (
           <span className="block mt-1 text-[11px] text-gray-400">{banner.texto}</span>

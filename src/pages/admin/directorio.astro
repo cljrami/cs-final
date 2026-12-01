@@ -2,11 +2,11 @@
 import AdminLayout from "../../layouts/AdminLayout.astro";
 import Sidebar from "../../components/admin/Sidebar";
 import AuthGuard from "../../components/admin/AuthGuard";
-import NegociosData from "../../components/admin/NegociosData";
+import DirectorioData from "../../components/admin/DirectorioData";
 ---
-<AdminLayout title="Negocios" activePage="negocios">
-  <Sidebar slot="sidebar" activePage="negocios" client:load />
+<AdminLayout title="Directorio" activePage="directorio">
+  <Sidebar slot="sidebar" activePage="directorio" client:load />
   <AuthGuard client:load>
-    <NegociosData client:load />
+    <DirectorioData client:load />
   </AuthGuard>
 </AdminLayout>

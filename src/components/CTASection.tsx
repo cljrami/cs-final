@@ -24,9 +24,6 @@ export default function CTASection({ initialTexts = null }: Props) {
 
   const titulo = texts?.cta_titulo || '¿Eres escort o agencia?';
   const subtitulo = texts?.cta_subtitulo || 'Publica tu perfil y llega a miles de clientes potenciales';
-  const boton1 = texts?.cta_boton_1 || 'Publicate Ahora';
-  const boton2 = texts?.cta_boton_2 || 'Ver Planes';
-
   const avatars = escorts.slice(0, 3);
 
   return (
@@ -82,11 +79,11 @@ export default function CTASection({ initialTexts = null }: Props) {
         <div className="flex flex-col sm:flex-row gap-3 justify-center">
           <a href="/micuenta/registro" className="inline-flex items-center justify-center gap-2 px-8 py-3.5 bg-gradient-to-r from-red-500 to-pink-500 text-white font-semibold text-sm rounded-xl hover:opacity-90 hover:shadow-lg hover:shadow-red-500/25 transition-all duration-200 shadow-lg shadow-red-500/20">
             <i className="fas fa-rocket"></i>
-            {boton1}
+            Publicate Ahora
           </a>
-          <a href="/micuenta/mi-plan" className="inline-flex items-center justify-center gap-2 px-8 py-3.5 bg-white/5 text-white font-medium text-sm rounded-xl border border-white/10 hover:bg-white/10 hover:border-white/20 transition-all duration-200">
-            <i className="fas fa-crown text-amber-400"></i>
-            {boton2}
+          <a href="/registro-agencia" className="inline-flex items-center justify-center gap-2 px-8 py-3.5 bg-white/5 text-white font-medium text-sm rounded-xl border border-white/10 hover:bg-white/10 hover:border-white/20 transition-all duration-200">
+            <i className="fas fa-rocket"></i>
+            Publicar agencia
           </a>
         </div>
       </div>

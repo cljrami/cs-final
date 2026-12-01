@@ -10,6 +10,7 @@ import HistoriasCiudad from '../components/HistoriasCiudad';
 import BannerSlot from '../components/BannerSlot';
 import CityEntryScreen from '../components/CityEntryScreen';
 import AgeGate from '../components/AgeGate';
+import AgenciasHome from '../components/AgenciasHome';
 
 // Home 100% dinámica: todos los textos se cargan en cliente
 const heroConfig = null;
@@ -47,6 +48,12 @@ let blogInitial: any[] | null = null;
 
         {/* Escorts - React Component */}
         <HomeEscorts client:visible initialData={escortsInitial} initialTexts={escortsTexts} />
+
+        {/* Agencias */}
+        <div class="py-2">
+          <BannerSlot placement="home_entre_secciones" client:idle />
+        </div>
+        <AgenciasHome client:visible />
 
         {/* Banner entre secciones */}
         <div class="py-2">

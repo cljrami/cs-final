@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { sanitizeHtml } from '../../lib/sanitize';
 import { Skeleton } from '../ui/Skeleton';
 import QRCode from '../escort/QRCode';
+import DejarComentario from '../escort/DejarComentario';
 import '@fancyapps/ui/dist/fancybox/fancybox.css';
 
 interface ServicioRef {
@@ -114,6 +115,10 @@ export default function PerfilPublicoAviso({ avisoId }: { avisoId?: string }) {
   const [showAudio, setShowAudio] = useState(false);
   const [shareConfig, setShareConfig] = useState({ siteName: 'ConsexVIP', waTemplate: 'Te recomiendo el perfil de {nombre} en {site_name}', twTemplate: 'Te recomiendo el perfil de {nombre} en {site_name}', tgTemplate: 'Te recomiendo el perfil de {nombre} en {site_name}', chatTemplate: 'Hola, vi tu perfil en {site_name}. Me interesa conocer más sobre {nombre}.' });
 
+  const [comentarios, setComentarios] = useState<any[]>([]);
+  const [comentariosTotal, setComentariosTotal] = useState(0);
+  const [comentariosLoading, setComentariosLoading] = useState(false);
+
   const trackContacto = (tipo: 'whatsapp' | 'llamar') => {
     if (!aviso) return;
     try {
@@ -160,6 +165,24 @@ export default function PerfilPublicoAviso({ avisoId }: { avisoId?: string }) {
       })
       .finally(() => setLoading(false));
   }, [avisoId]);
+
+  const fetchComentarios = () => {
+    if (!aviso?.id) return;
+    setComentariosLoading(true);
+    fetch(`/api/agencias/avisos/comentarios/listar-publico.php?aviso_id=${aviso.id}`)
+      .then(r => r.json())
+      .then(d => {
+        if (d.success) {
+          setComentarios(d.comentarios || []);
+          setComentariosTotal(d.total || 0);
+        }
+      })
+      .finally(() => setComentariosLoading(false));
+  };
+
+  useEffect(() => {
+    fetchComentarios();
+  }, [aviso?.id]);
 
   useEffect(() => {
     let mounted = true;
@@ -464,9 +487,6 @@ export default function PerfilPublicoAviso({ avisoId }: { avisoId?: string }) {
                 <i className="fas fa-building text-red-400 text-xs" /> {aviso.agencia?.nombre}
               </span>
             )}
-            {aviso.descripcion_corta && (
-              <div className="text-gray-300 text-sm mt-2 line-clamp-3" dangerouslySetInnerHTML={{ __html: sanitizeHtml(aviso.descripcion_corta) }} />
-            )}
             <div className="flex gap-2 mt-4 flex-wrap">
               {telDigits && (
                 <div className="relative group">
@@ -516,6 +536,9 @@ export default function PerfilPublicoAviso({ avisoId }: { avisoId?: string }) {
           </div>
         </div>
 
+        {aviso.descripcion_corta && (
+          <div className="text-gray-300 text-sm mt-2 line-clamp-3" dangerouslySetInnerHTML={{ __html: sanitizeHtml(aviso.descripcion_corta) }} />
+        )}
         {aviso.descripcion_larga && (
           <div className="mt-8 text-gray-200" dangerouslySetInnerHTML={{ __html: sanitizeHtml(aviso.descripcion_larga) }} />
         )}
@@ -597,6 +620,34 @@ export default function PerfilPublicoAviso({ avisoId }: { avisoId?: string }) {
             ))}
           </div>
         )}
+        {/* Comentarios del aviso */}
+        <h2 className="mt-10 mb-4 font-bold">Comentarios {comentariosTotal > 0 && `(${comentariosTotal})`}</h2>
+        <div className="space-y-4">
+          {comentarios.length === 0 && <div className="bg-gray-900/40 rounded-xl p-6 text-gray-400">No hay comentarios aún.</div>}
+          {comentarios.map((c: any, i: number) => (
+            <div key={i} className="bg-gray-900/40 border border-white/10 rounded-xl p-4">
+              <div className="flex items-center gap-2 mb-1">
+                <div className="w-7 h-7 rounded-full bg-red-500/10 flex items-center justify-center text-red-400 text-xs font-bold">{c.usuario?.charAt(0)?.toUpperCase()}</div>
+                <span className="text-gray-300 text-sm font-medium">{c.usuario}</span>
+                {c.cita_verificada && <span className="text-[10px] text-green-400 bg-green-500/10 px-1.5 py-0.5 rounded-full border border-green-500/20">Cita verificada</span>}
+              </div>
+              <div className="flex items-center gap-2 mb-2 pl-9">
+                {c.puntuacion && <span className="text-yellow-400">{Array.from({ length: c.puntuacion }).map((_, k) => <i key={k} className="fas fa-star text-[10px]" />)}</span>}
+                <span className="text-gray-500 text-xs">{new Date(c.created_at).toLocaleDateString('es-CL', { day: '2-digit', month: 'long', year: 'numeric' })}</span>
+              </div>
+              <p className="text-gray-300 text-sm">{c.comentario}</p>
+            </div>
+          ))}
+        </div>
+        <div className="mt-6">
+          <DejarComentario
+            targetId={aviso.id}
+            targetNombre={aviso.nombre_artistico || 'el aviso'}
+            endpoint="/api/agencias/avisos/comentarios/crear.php"
+            idField="aviso_id"
+            onEnviado={fetchComentarios}
+          />
+        </div>
       </div>
 
       {showShare && (

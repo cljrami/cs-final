@@ -32,12 +32,12 @@ function uniqueSlug(PDO $pdo, string $slug, int $excludeId): string
 
 function agenciaPerfilPublico(PDO $pdo, int $agenciaId): ?array
 {
-    $stmt = $pdo->prepare("
-        SELECT id, nombre, slug, logo_url, descripcion, telefono, whatsapp, sitio_web,
+        $stmt = $pdo->prepare("
+            SELECT id, nombre, slug, ciudad, logo_url, descripcion, telefono, whatsapp, sitio_web,
                redes_sociales, activa, eliminada, cuenta_aprobada, creado_en, actualizado_en
-        FROM agencias
-        WHERE id = ? AND eliminada = 0
-    ");
+            FROM agencias
+            WHERE id = ? AND eliminada = 0
+        ");
     $stmt->execute([$agenciaId]);
     $agencia = $stmt->fetch(PDO::FETCH_ASSOC);
     return $agencia ?: null;
@@ -48,8 +48,19 @@ try {
     if (($tokenData['tipo'] ?? '') !== 'agencia') {
         jsonError('Se requiere autenticación de agencia', 401);
     }
-    $pdo = getDBConnection();
-    $agenciaId = (int)($tokenData['id'] ?? 0);
+        $pdo = getDBConnection();
+        // Crear la columna ciudad si aún no existe (migración automática de un solo paso)
+        try {
+            $pdo->query("SELECT ciudad FROM agencias LIMIT 1");
+        } catch (PDOException $e) {
+            if ($e->getCode() === '42S22') {
+                $pdo->exec("ALTER TABLE agencias ADD COLUMN ciudad VARCHAR(100) NULL AFTER whatsapp");
+            } else {
+                throw $e;
+            }
+        }
+
+        $agenciaId = (int)($tokenData['id'] ?? 0);
     $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 
     if ($method === 'GET') {
@@ -69,8 +80,9 @@ try {
         $nombre = trim((string)($input['nombre'] ?? ''));
         $descripcion = trim((string)($input['descripcion'] ?? ''));
         $telefono = trim((string)($input['telefono'] ?? ''));
-        $whatsapp = trim((string)($input['whatsapp'] ?? ''));
-        $sitioWeb = trim((string)($input['sitio_web'] ?? ''));
+    $whatsapp = trim((string)($input['whatsapp'] ?? ''));
+    $ciudad = mb_substr(trim((string)($input['ciudad'] ?? '')), 0, 100);
+    $sitioWeb = trim((string)($input['sitio_web'] ?? ''));
         $logoUrl = trim((string)($input['logo_url'] ?? ''));
 
         $redesInput = $input['redes_sociales'] ?? null;
@@ -108,7 +120,7 @@ try {
 
         $stmt = $pdo->prepare("
             UPDATE agencias
-            SET nombre = ?, slug = ?, descripcion = ?, telefono = ?, whatsapp = ?, sitio_web = ?,
+            SET nombre = ?, slug = ?, descripcion = ?, telefono = ?, whatsapp = ?, ciudad = ?, sitio_web = ?,
                 redes_sociales = ?, logo_url = ?, activa = ?, actualizado_en = NOW()
             WHERE id = ? AND eliminada = 0
         ");
@@ -118,6 +130,7 @@ try {
             $descripcion,
             $telefono !== '' ? $telefono : null,
             $whatsapp !== '' ? $whatsapp : null,
+            $ciudad !== '' ? $ciudad : null,
             $sitioWeb !== '' ? $sitioWeb : null,
             $redesSociales !== '' ? $redesSociales : null,
             $logoUrl !== '' ? $logoUrl : null,

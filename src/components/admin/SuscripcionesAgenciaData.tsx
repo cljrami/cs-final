@@ -294,7 +294,8 @@ export default function SuscripcionesAgenciaData() {
       const data = await res.json();
       if (data.success) {
         setAprobarModal(null);
-        fetchData(page, false);
+        fetchData(1, false);
+        setPage(1);
         window.dispatchEvent(new Event('counts-refresh'));
       } else {
         setError(data.error);
@@ -319,7 +320,8 @@ export default function SuscripcionesAgenciaData() {
       if (data.success) {
         setRechazarModal(null);
         setMotivoRechazo('');
-        fetchData(page, false);
+        fetchData(1, false);
+        setPage(1);
         window.dispatchEvent(new Event('counts-refresh'));
       } else {
         setError(data.error);

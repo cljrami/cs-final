@@ -1,38 +1,19 @@
 <?php
 // public/api/agencias/avisos/comentarios/crear.php
-// Crear comentario para aviso de agencia (máx 2000 chars, puntuación 1-5)
-// Gate: plan activo con p.permite_audio = 1 (misma lógica que escort)
+// Crear comentario para aviso de agencia (usuario/cliente, con código de verificación)
+// Gate: usuario autenticado; aviso activo; código válido de la agencia dueña del aviso
 header('Content-Type: application/json');
 if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') { http_response_code(200); exit; }
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') { http_response_code(405); echo json_encode(['success' => false, 'error' => 'Método no permitido']); exit; }
 
-require_once __DIR__ . '/../../../../bootstrap.php';
+require_once __DIR__ . '/../../../bootstrap.php';
 
 try {
+    $tokenData = requireUsuarioAuth();
+    $usuarioId = (int)($tokenData['id'] ?? 0);
+    if ($usuarioId <= 0) { http_response_code(401); echo json_encode(['success' => false, 'error' => 'No autorizado']); exit; }
+
     $pdo = getDBConnection();
-    $headers = getallheaders();
-    $authHeader = '';
-    foreach ($headers as $k => $v) {
-        if (strtolower($k) === 'authorization') { $authHeader = $v; break; }
-    }
-    if (!str_starts_with($authHeader, 'Bearer ')) {
-        http_response_code(401);
-        echo json_encode(['success' => false, 'error' => 'No autorizado']);
-        exit;
-    }
-    $token = substr($authHeader, 7);
-    $tokenData = verifyToken($token);
-    if (!$tokenData || ($tokenData['exp'] ?? 0) < time()) {
-        http_response_code(401);
-        echo json_encode(['success' => false, 'error' => 'Token expirado']);
-        exit;
-    }
-    if (($tokenData['tipo'] ?? '') !== 'agencia') {
-        http_response_code(401);
-        echo json_encode(['success' => false, 'error' => 'Se requiere autenticación de agencia']);
-        exit;
-    }
-    $agenciaId = (int)($tokenData['id'] ?? 0);
 
     $input = json_decode(file_get_contents('php://input'), true);
     $avisoId = intval($input['aviso_id'] ?? 0);
@@ -50,29 +31,31 @@ try {
 
     if (!empty($errors)) { http_response_code(422); echo json_encode(['success' => false, 'fieldErrors' => $errors]); exit; }
 
-    // Verificar que el aviso pertenece a la agencia
-    $check = $pdo->prepare("SELECT id FROM avisos_agencia WHERE id = ? AND agencia_id = ?");
-    $check->execute([$avisoId, $agenciaId]);
-    if (!$check->fetch()) {
+    // El aviso debe existir y estar activo
+    $aviso = $pdo->prepare("SELECT id, agencia_id FROM avisos_agencia WHERE id = ? AND estado = 'activo'");
+    $aviso->execute([$avisoId]);
+    $avisoRow = $aviso->fetch(PDO::FETCH_ASSOC);
+    if (!$avisoRow) {
         http_response_code(404);
         echo json_encode(['success' => false, 'error' => 'Aviso no encontrado']);
         exit;
     }
+    $agenciaId = (int)$avisoRow['agencia_id'];
 
-    // Verificar código de verificación (misma lógica que escort, pero con agencia_id)
+    // Validar código de verificación de la agencia dueña del aviso
     $codeStmt = $pdo->prepare("SELECT id FROM codigos_verificacion WHERE agencia_id = ? AND codigo = ? AND usado = 0 AND expira_en >= NOW()");
     $codeStmt->execute([$agenciaId, $codigoVerificacion]);
     $codeRow = $codeStmt->fetch();
     if (!$codeRow) {
         http_response_code(422);
-        echo json_encode(['success' => false, 'fieldErrors' => ['codigo_verificacion' => 'Código de verificación inválido o expirado. Genera uno nuevo en Mis Comentarios.']]);
+        echo json_encode(['success' => false, 'fieldErrors' => ['codigo_verificacion' => 'Código de verificación inválido o expirado. Pídelo a la agencia.']]);
         exit;
     }
-    $pdo->prepare("UPDATE codigos_verificacion SET usado = 1, usado_por = ?, usado_en = NOW() WHERE id = ?")->execute([$agenciaId, $codeRow['id']]);
+    $pdo->prepare("UPDATE codigos_verificacion SET usado = 1, usado_por = ?, usado_en = NOW() WHERE id = ?")->execute([$usuarioId, $codeRow['id']]);
 
-    // Insertar comentario
+    // Insertar comentario (pendiente de aprobación)
     $stmt = $pdo->prepare("INSERT INTO avisos_agencia_comentarios (aviso_id, usuario_id, comentario, puntuacion, aprobado, created_at) VALUES (?, ?, ?, ?, 0, NOW())");
-    $stmt->execute([$avisoId, $agenciaId, $comentario, $puntuacion]);
+    $stmt->execute([$avisoId, $usuarioId, $comentario, $puntuacion]);
     $id = $pdo->lastInsertId();
 
     echo json_encode([

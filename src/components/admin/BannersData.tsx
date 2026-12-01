@@ -317,6 +317,20 @@ export default function BannersData() {
   const handleUpload = async (file: File, target: 'imagen_url' | 'imagen_mobile_url') => {
     setUploading(true);
     try {
+      // Pre-check informativo (no bloquea): avisa si la imagen queda pequeña tras el recorte
+      try {
+        const info = await new Promise<{ w: number; h: number }>((res) => {
+          const i = new Image();
+          i.onload = () => res({ w: i.naturalWidth, h: i.naturalHeight });
+          i.onerror = () => res({ w: 0, h: 0 });
+          i.src = URL.createObjectURL(file);
+        });
+        URL.revokeObjectURL(file);
+        if (info.w > 0 && info.h > 0 && (info.w < 970 || info.h < 125)) {
+          showToast('La imagen es menor a 970x125 px; al recortarla puede perder nitidez. Se recomienda subirla en esa medida.', 'info');
+        }
+      } catch {}
+
       const fd = new FormData();
       fd.append('imagen', file);
       const res = await fetch('/api/admin/banners-subir-imagen.php', {
@@ -853,7 +867,8 @@ export default function BannersData() {
                   {Object.entries(PLACEMENTS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
                 </select>
                 <p className="text-xs text-gray-500 mt-1">
-                  Medida máxima: 970 x 125 px (formato horizontal). La imagen se muestra a escala real, sin deformar.
+                  Medida recomendada: 970 x 125 px (formato horizontal). La imagen se normaliza
+                  automáticamente al subir (recorte centrado); en móvil se adapta al ancho disponible.
                 </p>
                 {fieldErrors.placement && <p className="text-red-400 text-xs mt-1">{fieldErrors.placement}</p>}
               </div>
@@ -945,7 +960,7 @@ export default function BannersData() {
               </div>
 
               <div>
-                <label className="block text-sm text-gray-400 mb-1">Imagen del banner * (máx. 970x125 px)</label>
+                <label className="block text-sm text-gray-400 mb-1">Imagen del banner * (970 x 125 px)</label>
                 <div className="flex items-center gap-3">
                   <input
                     ref={fileInputRef}
@@ -966,6 +981,9 @@ export default function BannersData() {
                   )}
                 </div>
                 {fieldErrors.imagen_url && <p className="text-red-400 text-xs mt-1">{fieldErrors.imagen_url}</p>}
+                <p className="text-xs text-gray-500 mt-1">
+                  Los GIF animados deben subir ya en 970 x 125 px; los demás formatos se recortan al centro.
+                </p>
               </div>
 
               <div>

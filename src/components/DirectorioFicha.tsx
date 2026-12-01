@@ -23,7 +23,7 @@ export default function NegocioFicha() {
   useEffect(()=>{
     const parts = window.location.pathname.split('/');
     const slug = parts[parts.length-1] || '';
-    fetch(`/api/negocios/ficha.php?slug=${encodeURIComponent(slug)}`)
+    fetch(`/api/directorio/ficha.php?slug=${encodeURIComponent(slug)}`)
       .then(r=>r.json())
       .then(d=>{ if(d.success) { setNegocio(d.negocio); if(d.negocio){ document.title = d.negocio.seo_title || d.negocio.nombre; const meta = document.querySelector('meta[name="description"]'); if(meta) meta.setAttribute('content', d.negocio.seo_description || d.negocio.descripcion || ''); } } })
       .finally(()=>setLoading(false));

@@ -231,6 +231,96 @@ if (!defined('BANNERS_LIB')) {
     }
 
     /**
+     * Normaliza una imagen de banner a 970x125 px (recorte centrado "cover").
+     * Si ya mide exactamente 970x125 se guarda tal cual (conserva GIF animado).
+     * Los GIF que no cumplan la medida se rechazan para no cortar la animación.
+     * Devuelve ['url'=>..., 'width'=>..., 'height'=>..., 'format'=>...].
+     */
+    function banner_normalizar_imagen(string $tmpPath, string $destDir, string $prefijo = 'banner'): array
+    {
+        if (!is_dir($destDir)) {
+            @mkdir($destDir, 0755, true);
+        }
+        $info = @getimagesize($tmpPath);
+        if (!$info) {
+            throw new Exception('Imagen inválida');
+        }
+        $w   = (int)$info[0];
+        $h   = (int)$info[1];
+        $mime = $info['mime'] ?? '';
+        $targetW = 970;
+        $targetH = 125;
+
+        // Ya cumple la medida exacta: guardar sin tocar (conserva animación GIF)
+        if ($w === $targetW && $h === $targetH) {
+            $ext = strtolower(pathinfo($tmpPath, PATHINFO_EXTENSION));
+            if ($ext === 'jpeg') {
+                $ext = 'jpg';
+            }
+            $name = $prefijo . '_' . uniqid('', true) . '.' . $ext;
+            $dest = $destDir . $name;
+            if (!@move_uploaded_file($tmpPath, $dest)) {
+                if (!@copy($tmpPath, $dest)) {
+                    throw new Exception('No se pudo guardar la imagen');
+                }
+            }
+            @chmod($dest, 0644);
+            return ['url' => '/uploads/banners/' . $name, 'width' => $w, 'height' => $h, 'format' => $ext];
+        }
+
+        // GIF no conforme: rechazar para no destruir la animación
+        if ($mime === 'image/gif') {
+            throw new Exception('Los banners GIF deben ser exactamente 970x125 px; usa JPG/PNG/WEBP para otros tamaños');
+        }
+
+        switch ($mime) {
+            case 'image/jpeg': $src = @imagecreatefromjpeg($tmpPath); break;
+            case 'image/png':  $src = @imagecreatefrompng($tmpPath); break;
+            case 'image/webp': $src = @imagecreatefromwebp($tmpPath); break;
+            default: throw new Exception('Formato de imagen no soportado');
+        }
+        if (!$src) {
+            throw new Exception('No se pudo leer la imagen');
+        }
+
+        $srcW = imagesx($src);
+        $srcH = imagesy($src);
+        $targetRatio = $targetW / $targetH;
+        $srcRatio = $srcW / $srcH;
+        if ($srcRatio > $targetRatio) {
+            $cropW = (int)($srcH * $targetRatio);
+            $cropH = $srcH;
+            $cropX = (int)(($srcW - $cropW) / 2);
+            $cropY = 0;
+        } else {
+            $cropW = $srcW;
+            $cropH = (int)($srcW / $targetRatio);
+            $cropX = 0;
+            $cropY = (int)(($srcH - $cropH) / 2);
+        }
+
+        $dst = imagecreatetruecolor($targetW, $targetH);
+        imagecopyresampled($dst, $src, 0, 0, $cropX, $cropY, $targetW, $targetH, $cropW, $cropH);
+        imagedestroy($src);
+
+        $name = $prefijo . '_' . uniqid('', true) . '.webp';
+        $dest = $destDir . $name;
+        $ok = function_exists('imagewebp') ? @imagewebp($dst, $dest, 85) : false;
+        if (!$ok) {
+            $name = $prefijo . '_' . uniqid('', true) . '.jpg';
+            $dest = $destDir . $name;
+            $ok = @imagejpeg($dst, $dest, 85);
+        }
+        imagedestroy($dst);
+        if (!$ok) {
+            throw new Exception('No se pudo guardar la imagen');
+        }
+        @chmod($dest, 0644);
+
+        return ['url' => '/uploads/banners/' . $name, 'width' => $targetW, 'height' => $targetH, 'format' => pathinfo($name, PATHINFO_EXTENSION)];
+    }
+
+    /**
      * Markup del slot (idéntico al que genera el componente React).
      * Medida máxima del banner: 970 x 125 px.
      */
@@ -251,8 +341,8 @@ if (!defined('BANNERS_LIB')) {
         $html = '<div class="' . htmlspecialchars($clase, ENT_QUOTES, 'UTF-8') . '">';
         $html .= '<a href="' . htmlspecialchars($href, ENT_QUOTES, 'UTF-8') . '" target="_blank" rel="sponsored nofollow noopener" '
             . 'data-banner-id="' . (int)$banner['id'] . '" data-banner-placement="' . htmlspecialchars($placement, ENT_QUOTES, 'UTF-8') . '">';
-        $html .= '<img src="' . $imagen . '" alt="' . $titulo . '" loading="lazy" decoding="async" '
-            . 'class="mx-auto w-auto max-w-full max-h-[125px] object-contain rounded-xl border border-white/5" />';
+        $html .= '<img src="' . $imagen . '" alt="' . $titulo . '" loading="lazy" decoding="async" width="970" height="125" '
+            . 'class="mx-auto block w-full max-w-[970px] aspect-[970/125] object-cover rounded-xl border border-white/5" />';
         $html .= $texto;
         $html .= '<span class="block mt-1 text-[10px] uppercase tracking-wider text-gray-600">' . htmlspecialchars($etiqueta, ENT_QUOTES, 'UTF-8') . '</span>';
         $html .= '</a>';

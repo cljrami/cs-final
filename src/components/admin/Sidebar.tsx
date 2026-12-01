@@ -12,19 +12,20 @@ const menuItems = [
   { id: 'escorts-gira', label: 'Escorts en Gira', icon: 'fa-route', href: '/admin/escorts-gira', countKey: 'escortsEnGira' },
   { id: 'usuarios', label: 'Usuarios', icon: 'fa-user', href: '/admin/usuarios', countKey: null },
   { id: 'suscripciones', label: 'Suscripciones', icon: 'fa-calendar-check', href: '/admin/suscripciones', countKey: 'suscripcionesPendientes' },
-  { id: 'suscripciones-agencia', label: 'Suscripciones Agencia', icon: 'fa-building', href: '/admin/suscripciones-agencia', countKey: null },
+  { id: 'suscripciones-agencia', label: 'Suscripciones Agencia', icon: 'fa-building', href: '/admin/suscripciones-agencia', countKey: 'suscripcionesAgenciaPendientes' },
   { id: 'verificaciones', label: 'Verificaciones', icon: 'fa-id-card', href: '/admin/verificaciones', countKey: 'verificaciones' },
   { id: 'solicitudes-vip', label: 'Solicitudes VIP', icon: 'fa-crown', href: '/admin/solicitudes-vip', countKey: 'solicitudesVip' },
   { id: 'vip-activos', label: 'VIP Activos', icon: 'fa-star', href: '/admin/vip-activos', countKey: null },
   { id: 'sticky', label: 'Sticky', icon: 'fa-thumbtack', href: '/admin/sticky', countKey: null },
   { id: 'banners', label: 'Banners', icon: 'fa-image', href: '/admin/banners', countKey: 'bannersSolicitudes' },
-  { id: 'negocios', label: 'Negocios', icon: 'fa-store', href: '/admin/negocios', countKey: null },
+  { id: 'directorio', label: 'Directorio', icon: 'fa-store', href: '/admin/directorio', countKey: null },
   { id: 'solicitudes-extras', label: 'Solicitudes Extras', icon: 'fa-plus-circle', href: '/admin/solicitudes-extras', countKey: 'extrasPendientes' },
   { id: 'agencias', label: 'Agencias', icon: 'fa-building', href: '/admin/agencias', countKey: 'agenciasPendientes' },
   { id: 'avisos-agencias', label: 'Avisos Agencias', icon: 'fa-address-card', href: '/admin/avisos-agencias', countKey: 'avisosAgenciasPendientes' },
   { id: 'planes-agencia', label: 'Planes Agencia', icon: 'fa-gem', href: '/admin/planes-agencia', countKey: null },
   { id: 'pagos', label: 'Pagos', icon: 'fa-receipt', href: '/admin/pagos', countKey: 'pagosPendientes' },
   { id: 'comentarios', label: 'Comentarios', icon: 'fa-comments', href: '/admin/comentarios', countKey: 'comentariosPendientes' },
+  { id: 'comentarios-agencias', label: 'Comentarios Avisos', icon: 'fa-comments', href: '/admin/comentarios-agencias', countKey: 'comentariosAvisosAgenciasPendientes' },
   { id: 'reportes', label: 'Reportes', icon: 'fa-flag', href: '/admin/reportes', countKey: 'reportesPendientes' },
   { id: 'notificaciones', label: 'Notificaciones', icon: 'fa-bell', href: '/admin/notificaciones', countKey: null },
   { id: 'articulos', label: 'Artículos', icon: 'fa-newspaper', href: '/admin/articulos', countKey: null },
@@ -94,6 +95,7 @@ const normalizar = (value: string) =>
     if (item.id === 'escorts-gira') return true;
     if (item.id === 'verificaciones') return true;
     if (item.id === 'comentarios') return true;
+    if (item.id === 'comentarios-agencias') return true;
     if (item.id === 'reportes') return true;
     if (item.id === 'auditoria') return true;
     if (item.id === 'notificaciones') return true;

@@ -33,7 +33,7 @@ try {
     }
 
     if (!$urls) {
-        // URLs clave por defecto: home, ciudades, negocios y artículos publicados
+        // URLs clave por defecto: home, ciudades, directorio y artículos publicados
         $base = rtrim((string)getSeoConfig()['seo_url'] ?? 'https://www.consexvip.cl', '/');
         $urls[] = $base . '/';
         try {
@@ -45,7 +45,7 @@ try {
                 if ($slug !== '') $urls[] = $base . '/escorts-' . $slug;
             }
         } catch (Throwable $e) { /* no-op */ }
-        $urls[] = $base . '/negocios';
+        $urls[] = $base . '/directorio';
         try {
             $stmt = $pdo->query("SELECT slug FROM articulos WHERE estado = 'publicado' ORDER BY published_at DESC LIMIT 50");
             foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $a) {

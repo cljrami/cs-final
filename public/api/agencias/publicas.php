@@ -100,6 +100,7 @@ try {
                 'id' => (int)$a['id'],
                 'nombre' => $a['nombre'],
                 'slug' => $a['slug'],
+                'ciudad' => $a['ciudad'],
                 'logo_url' => $a['logo_url'],
                 'descripcion' => $a['descripcion'],
                 'telefono' => $a['telefono'],

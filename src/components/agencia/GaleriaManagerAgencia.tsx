@@ -170,21 +170,6 @@ export default function GaleriaManagerAgencia({
     fetchAudioPreview();
   }, [avisoId, apiBase, tokenKey, fetchFotos, fetchPlanStatus, fetchAudioPreview]);
 
-  const registrarFoto = async (url: string) => {
-    const regRes = await fetch(`${apiBase}/fotos.php`, {
-      method: 'POST',
-      headers: { ...getAuthHeaders(), 'Content-Type': 'application/json' },
-      body: JSON.stringify({ aviso_id: avisoId, url, es_portada: 0, orden: fotos.length })
-    });
-    const regData = await regRes.json();
-    if (!regData.success || !regData.id) throw new Error(regData.error || 'Error al registrar foto');
-    if (!portadaUrl) {
-      await setPortada((regData as any).id);
-    } else {
-      await fetchFotos();
-    }
-  };
-
   const uploadFile = async (file: File): Promise<void> => {
     const tempId = `upload_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
     setUploads((prev) => [...prev, { tempId, name: file.name, tipo: 'imagen', progress: 0 }]);
@@ -251,7 +236,7 @@ export default function GaleriaManagerAgencia({
         return;
       }
 
-      await registrarFoto(result.url);
+      await fetchFotos();
       setSuccessMsg('Foto subida');
       setTimeout(() => setSuccessMsg(''), 2000);
     } catch (err: any) {

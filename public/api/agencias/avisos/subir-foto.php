@@ -90,8 +90,16 @@ try {
         $countStmt->execute([$avisoId]);
         $orden = (int)$countStmt->fetchColumn();
 
-        $pdo->prepare("INSERT INTO avisos_agencia_fotos (aviso_id, url, hash, es_portada, orden, creado_en) VALUES (?, ?, ?, 0, ?, NOW())")
-        ->execute([$avisoId, $url, $hash, $orden]);
+    $esPortada = $orden === 0 ? 1 : 0;
+
+    $pdo->prepare("INSERT INTO avisos_agencia_fotos (aviso_id, url, hash, es_portada, orden, creado_en) VALUES (?, ?, ?, ?, ?, NOW())")
+        ->execute([$avisoId, $url, $hash, $esPortada, $orden]);
+
+    // Si es la primera foto, establecerla como foto_principal del aviso
+    if ($esPortada === 1) {
+        $pdo->prepare("UPDATE avisos_agencia SET foto_principal = ?, actualizado_en = NOW() WHERE id = ? AND agencia_id = ?")
+            ->execute([$url, $avisoId, $agenciaId]);
+    }
 
     jsonResponse(true, ['success' => true, 'url' => $url, 'path' => $url, 'duplicados' => 0]);
 } catch (Throwable $e) {

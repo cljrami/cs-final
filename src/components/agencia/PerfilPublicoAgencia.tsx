@@ -312,7 +312,14 @@ export default function PerfilPublicoAgencia({ slug }: { slug?: string }) {
   return (
     <div className="min-h-screen">
       <div className="max-w-6xl mx-auto px-4 py-6">
-        <nav className="text-sm text-gray-400 mb-6">Inicio / {ciudad} / {nombre}</nav>
+        <nav className="text-sm text-gray-400 mb-6">
+          <a href="/" className="hover:text-red-400 transition-colors">Inicio</a>
+          {' / '}
+          <a href="/agencias/" className="hover:text-red-400 transition-colors">Agencias</a>
+          {ciudad && (<> {' / '} <span>{ciudad}</span></>)}
+          {' / '}
+          <span className="text-gray-300">{nombre}</span>
+        </nav>
         <div className="flex flex-col md:flex-row gap-8">
           <div className="relative mx-auto md:mx-0 flex-shrink-0">
             <div className="w-48 h-48 rounded-full overflow-hidden bg-gray-800 flex items-center justify-center">

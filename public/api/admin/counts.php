@@ -98,8 +98,20 @@ $avisosPendientes = safeCount($pdo, "SELECT COUNT(*) FROM avisos_agencia WHERE e
           AND e.eliminada = 0"
     );
 
+    $suscripcionesAgenciaPendientes = safeCount($pdo, "
+        SELECT COUNT(*) FROM suscripciones_agencia s
+        JOIN agencias a ON a.id = s.agencia_id
+        WHERE s.fecha_aprobacion IS NULL
+          AND s.estado IN ('pendiente', 'pendiente_aprobacion')
+          AND a.eliminada = 0"
+    );
+
     $comentariosPendientes = safeCount($pdo, "
         SELECT COUNT(*) FROM comentarios WHERE aprobado = 0"
+    );
+
+    $comentariosAvisosAgenciasPendientes = safeCount($pdo, "
+        SELECT COUNT(*) FROM avisos_agencia_comentarios WHERE aprobado = 0"
     );
 
     $reportesPendientes = safeCount($pdo, "
@@ -133,7 +145,9 @@ $avisosPendientes = safeCount($pdo, "SELECT COUNT(*) FROM avisos_agencia WHERE e
             'idiomas' => $idiomas,
             'extras' => $extras,
             'suscripcionesPendientes' => $suscripcionesPendientes,
+            'suscripcionesAgenciaPendientes' => $suscripcionesAgenciaPendientes,
             'comentariosPendientes' => $comentariosPendientes,
+            'comentariosAvisosAgenciasPendientes' => $comentariosAvisosAgenciasPendientes,
             'reportesPendientes' => $reportesPendientes,
             'bannersSolicitudes' => $bannersSolicitudes,
             'bannersActivos' => $bannersActivos,

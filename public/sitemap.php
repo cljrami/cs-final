@@ -150,20 +150,20 @@ try {
         }
     }
 
-    // Directorio de negocios (listado + fichas)
+    // Directorio de establecimientos (listado + fichas)
     try {
         $stmtNeg = $pdo->query("SELECT slug, actualizado_en FROM negocios WHERE activo = 1 ORDER BY destacado DESC, nombre ASC");
         $negocios = $stmtNeg->fetchAll();
         if ($negocios) {
             $xml .= "  <url>\n";
-            $xml .= "    <loc>{$base}/negocios</loc>\n";
+            $xml .= "    <loc>{$base}/directorio</loc>\n";
             $xml .= "    <changefreq>weekly</changefreq>\n";
             $xml .= "    <priority>0.7</priority>\n";
             $xml .= "  </url>\n";
             foreach ($negocios as $neg) {
                 $lastmod = !empty($neg['actualizado_en']) ? date('Y-m-d', strtotime($neg['actualizado_en'])) : date('Y-m-d');
                 $xml .= "  <url>\n";
-                $xml .= "    <loc>{$base}/negocios/" . $neg['slug'] . "</loc>\n";
+                $xml .= "    <loc>{$base}/directorio/" . $neg['slug'] . "</loc>\n";
                 $xml .= "    <lastmod>{$lastmod}</lastmod>\n";
                 $xml .= "    <changefreq>monthly</changefreq>\n";
                 $xml .= "    <priority>0.6</priority>\n";

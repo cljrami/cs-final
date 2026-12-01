@@ -21,8 +21,8 @@ export default function Footer({ initialTexts = null }: Props) {
     registroEscort: texts?.footer_registro_escort || 'Registro Escort',
     entrarUsuario: texts?.footer_entrar_usuario || 'Entrar como Usuario',
     entrarEscort: texts?.footer_entrar_escort || 'Entrar como Escort',
-    negocios: texts?.footer_negocios || 'Negocios',
-    anunciaNegocio: texts?.footer_anuncia_negocio || 'Anuncia tu negocio',
+    directorio: texts?.footer_directorio || 'Directorio',
+    anunciaDirectorio: texts?.footer_anuncia_directorio || 'Anuncia tu negocio',
     contacto: texts?.footer_titulo_contacto || 'Contacto',
     email: texts?.footer_email || 'contacto@consexvip.cl',
     derechos: texts?.footer_derechos || 'Todos los derechos reservados.',
@@ -57,8 +57,8 @@ export default function Footer({ initialTexts = null }: Props) {
               <li><a href="/micuenta/registro" className="text-muted hover:text-ink text-sm transition-colors">{texts ? T.registroEscort : <Skeleton width={100} height={14} inline />}</a></li>
               <li><a href="/ingresar" className="text-muted hover:text-ink text-sm transition-colors">{texts ? T.entrarUsuario : <Skeleton width={120} height={14} inline />}</a></li>
               <li><a href="/micuenta/login" className="text-muted hover:text-ink text-sm transition-colors">{texts ? T.entrarEscort : <Skeleton width={110} height={14} inline />}</a></li>
-              <li><a href="/negocios" className="text-muted hover:text-ink text-sm transition-colors">{texts ? T.negocios : <Skeleton width={80} height={14} inline />}</a></li>
-              <li><a href="/anunciate" className="text-muted hover:text-ink text-sm transition-colors">{texts ? T.anunciaNegocio : <Skeleton width={140} height={14} inline />}</a></li>
+              <li><a href="/directorio" className="text-muted hover:text-ink text-sm transition-colors">{texts ? T.directorio : <Skeleton width={80} height={14} inline />}</a></li>
+              <li><a href="/anunciate" className="text-muted hover:text-ink text-sm transition-colors">{texts ? T.anunciaDirectorio : <Skeleton width={140} height={14} inline />}</a></li>
             </ul>
           </div>
 
