@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
-import { esAdminOSuperior } from '../../lib/adminRole';
+import { esAdminOSuperior, esModerador } from '../../lib/adminRole';
 import { adminFileUrl } from '../../lib/fileUrl';
 import ComprobanteThumb from '../ui/ComprobanteThumb';
 import StatCard from '../ui/StatCard';
@@ -206,7 +206,8 @@ export default function PagosData() {
       return acts;
     }
     const isAdminOsuperior = esAdminOSuperior();
-    if (isAdminOsuperior && item.origen === 'pago' && item.estado_pago === 'pendiente') {
+    const puedeModerar = isAdminOsuperior || esModerador();
+    if (puedeModerar && item.origen === 'pago' && item.estado_pago === 'pendiente') {
       acts.push({
         label: 'Aprobar', icon: 'fa-check',
         onClick: () => { setActionItem(item); setActionType('aprobar'); setNotas(''); },

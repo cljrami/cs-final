@@ -84,6 +84,12 @@ try {
 
     $pdo->commit();
 
+    try {
+        $pdo->prepare("DELETE FROM password_resets WHERE email = ? AND tipo = 'agencia'")->execute([$agencia['email']]);
+    } catch (Throwable $e) {
+        error_log('eliminar-cuenta.php password_resets error: ' . $e->getMessage());
+    }
+
     // Borrar archivos del servidor fuera de la transacción
     $uploadBase = __DIR__ . '/../../uploads';
     $carpetas = [
@@ -97,9 +103,12 @@ try {
     // Notificación por email (best-effort)
     try {
         require_once __DIR__ . '/../../mail.php';
-        if (function_exists('notificarAccionAgencia')) {
-            notificarAccionAgencia('cuentas', $agenciaId, 'Agencia eliminó su cuenta');
-        }
+        sendCuentaAgenciaEliminada((string)$agencia['email'], (string)$agencia['nombre']);
+        notificarAccionAgencia('agencias', $agenciaId, 'Agencia eliminó su cuenta', [
+            'Nombre' => $agencia['nombre'],
+            'Email' => $agencia['email'],
+            'Panel' => SITE_URL . '/admin/agencias',
+        ]);
     } catch (Throwable $e) {
         error_log("Error notificación eliminación agencia: " . $e->getMessage());
     }

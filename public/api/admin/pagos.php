@@ -216,7 +216,7 @@ try {
     // PUT - Aprobar o Rechazar pago  (solo admin / superadmin)
     // ============================================================
     if ($method === 'PUT') {
-        requireAdminRole($tokenData, ['admin', 'superadmin']);
+        requireAdminRole($tokenData);
         $input = json_decode(file_get_contents('php://input'), true);
         $id = isset($input['id']) ? intval($input['id']) : 0;
         $estado = isset($input['estado']) && in_array($input['estado'], ['completado', 'rechazado'])

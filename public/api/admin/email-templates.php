@@ -9,11 +9,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
 }
 
 require_once __DIR__ . '/../bootstrap.php';
+require_once __DIR__ . '/../mail.php';
 
 try {
     $tokenData = requireAuth();
 
-    requireAdminRole($tokenData);
+    requireAdminRole($tokenData, ['admin', 'superadmin']);
     $pdo = getDBConnection();
 
     // Auto-crear tabla si no existe
@@ -65,6 +66,7 @@ $pdo->exec("INSERT INTO email_templates (codigo, nombre, asunto, cuerpo_html, va
         ['cuenta_aprobada', 'Cuenta Aprobada', 'Cuenta Aprobada - ConsexVIP', '<p>Hola <strong>{{nombre}}</strong>,</p><p>Tu cuenta ha sido <strong class="text-green">aprobada</strong> por el administrador.</p><p>Ya puedes completar tu perfil, aí±adir fotos y publicar tu anuncio.</p><p>Ingresa a tu panel desde <a href="{{site_url}}/micuenta/perfil">{{site_url}}/micuenta/perfil</a></p>', '{"nombre":"Nombre de la escort","site_url":"URL del sitio"}'],
         ['cuenta_rechazada', 'Cuenta Rechazada', 'Cuenta Rechazada - ConsexVIP', '<p>Hola <strong>{{nombre}}</strong>,</p><p>Tu cuenta ha sido <strong class="text-red">rechazada</strong> por el administrador.</p><p><strong class="text-amber">Motivo:</strong> {{motivo}}</p><p>Si crees que esto es un error, contacta al soporte.</p>', '{"nombre":"Nombre de la escort","motivo":"Motivo del rechazo"}'],
     ];
+    $ensureTemplates = array_merge($ensureTemplates, getAgencyEmailTemplates());
     foreach ($ensureTemplates as $t) {
         $ensureStmt->execute($t);
     }

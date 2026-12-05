@@ -9,14 +9,100 @@ function getAuthHeaders(): Record<string, string> {
   return { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' };
 }
 
+interface InputFieldProps {
+  label: string;
+  value: string;
+  onChange: (val: string) => void;
+  type?: string;
+  placeholder?: string;
+  icon: string;
+  error?: string;
+}
+
+function InputField({ label, value, onChange, type = 'text', placeholder, icon, error }: InputFieldProps) {
+  return (
+    <div>
+      <label className="block text-gray-400 text-xs uppercase tracking-wider mb-2">{label}</label>
+      <div className="relative">
+        <i className={`fas ${icon} absolute left-4 top-1/2 -translate-y-1/2 text-gray-500`}></i>
+        <input
+          type={type}
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          placeholder={placeholder}
+          className={`w-full bg-[#1a1a24] border ${error ? 'border-red-500' : 'border-gray-700'} rounded-xl py-3 pl-11 pr-4 text-white placeholder-gray-600 focus:outline-none focus:border-red-500 focus:ring-1 focus:ring-red-500/30 transition-all`}
+        />
+      </div>
+      {error && <p className="text-red-400 text-xs mt-1.5 flex items-center gap-1"><i className="fas fa-exclamation-circle"></i>{error}</p>}
+    </div>
+  );
+}
+
+interface PassFieldProps {
+  label: string;
+  value: string;
+  onChange: (val: string) => void;
+  show: boolean;
+  onToggle: () => void;
+  placeholder: string;
+  error?: string;
+}
+
+function PassField({ label, value, onChange, show, onToggle, placeholder, error }: PassFieldProps) {
+  return (
+    <div>
+      <label className="block text-gray-400 text-xs uppercase tracking-wider mb-2">{label}</label>
+      <div className="relative">
+        <i className="fas fa-lock absolute left-4 top-1/2 -translate-y-1/2 text-gray-500"></i>
+        <input
+          type={show ? 'text' : 'password'}
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          placeholder={placeholder}
+          className={`w-full bg-[#1a1a24] border ${error ? 'border-red-500' : 'border-gray-700'} rounded-xl py-3 pl-11 pr-12 text-white placeholder-gray-600 focus:outline-none focus:border-red-500 focus:ring-1 focus:ring-red-500/30 transition-all`}
+        />
+        <button
+          type="button"
+          onClick={onToggle}
+          className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-300 transition-colors"
+        >
+          <i className={`fas ${show ? 'fa-eye-slash' : 'fa-eye'}`}></i>
+        </button>
+      </div>
+      {error && <p className="text-red-400 text-xs mt-1.5 flex items-center gap-1"><i className="fas fa-exclamation-circle"></i>{error}</p>}
+    </div>
+  );
+}
+
 export default function AgenciaDatosSeguridad() {
   const [agencia, setAgencia] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [savingPass, setSavingPass] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [showDeletePassModal, setShowDeletePassModal] = useState(false);
   const [deletePassword, setDeletePassword] = useState('');
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+
+  const [formDatos, setFormDatos] = useState({
+    email: '',
+    telefono: '',
+    whatsapp: ''
+  });
+
+  const [formPass, setFormPass] = useState({
+    actual: '',
+    nueva: '',
+    confirmar: ''
+  });
+
+  const [showPass, setShowPass] = useState({
+    actual: false,
+    nueva: false,
+    confirmar: false
+  });
 
   useEffect(() => {
     const token = localStorage.getItem('agencia_token');
@@ -24,12 +110,96 @@ export default function AgenciaDatosSeguridad() {
     fetch(`${API_BASE}/micuenta-status.php`, { headers: { 'Authorization': `Bearer ${token}` } })
       .then(r => r.json())
       .then(data => {
-        if (data.success) setAgencia(data.agencia);
-        else setError(data.error || 'Error al cargar');
+        if (data.success) {
+          setAgencia(data.agencia);
+          setFormDatos({
+            email: data.agencia.email || '',
+            telefono: data.agencia.telefono || '',
+            whatsapp: data.agencia.whatsapp || ''
+          });
+        } else {
+          setError(data.error || 'Error al cargar');
+        }
       })
       .catch(() => setError('Error de conexión'))
       .finally(() => setLoading(false));
   }, []);
+
+  const handleSaveDatos = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setFieldErrors({});
+    setSaving(true);
+    setError('');
+
+    try {
+      const res = await fetch(`${API_BASE}/datos/actualizar.php`, {
+        method: 'PUT',
+        headers: getAuthHeaders(),
+        body: JSON.stringify(formDatos)
+      });
+      const data = await res.json();
+
+      if (!data.success) {
+        if (data.fieldErrors) {
+          setFieldErrors(data.fieldErrors);
+          return;
+        }
+        throw new Error(data.error || 'Error al guardar');
+      }
+
+      setAgencia((prev: any) => prev ? { ...prev, ...formDatos } : prev);
+      showToast('Datos actualizados correctamente');
+    } catch (err: any) {
+      setError(err.message || 'Error de conexión');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleChangePass = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setFieldErrors({});
+    setSavingPass(true);
+    setError('');
+
+    const errors: Record<string, string> = {};
+    if (!formPass.actual) errors.passActual = 'Ingresa tu contraseña actual';
+    if (formPass.nueva.length < 8) errors.passNueva = 'Mínimo 8 caracteres';
+    if (formPass.nueva !== formPass.confirmar) errors.passConfirmar = 'Las contraseñas no coinciden';
+
+    if (Object.keys(errors).length > 0) {
+      setFieldErrors(errors);
+      setSavingPass(false);
+      return;
+    }
+
+    try {
+      const res = await fetch(`${API_BASE}/datos/cambiar-password.php`, {
+        method: 'PUT',
+        headers: getAuthHeaders(),
+        body: JSON.stringify({
+          actual: formPass.actual,
+          nueva: formPass.nueva
+        })
+      });
+      const data = await res.json();
+
+      if (!data.success) {
+        if (data.fieldErrors) {
+          setFieldErrors(data.fieldErrors);
+          return;
+        }
+        throw new Error(data.error || 'Error al cambiar contraseña');
+      }
+
+      setFormPass({ actual: '', nueva: '', confirmar: '' });
+      showToast('Contraseña cambiada correctamente');
+    } catch (err: any) {
+      setError(err.message || 'Error de conexión');
+    } finally {
+      setSavingPass(false);
+    }
+  };
 
   const handleEliminarCuenta = async () => {
     if (deleting) return;
@@ -85,6 +255,118 @@ export default function AgenciaDatosSeguridad() {
           <button onClick={() => setError('')} className="ml-auto text-red-400 hover:text-red-300"><i className="fas fa-times"></i></button>
         </div>
       )}
+
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        {/* Datos de contacto */}
+        <div className="bg-[#13131a] border border-gray-800 rounded-2xl p-6">
+          <div className="flex items-center gap-3 mb-6">
+            <div className="w-10 h-10 bg-blue-500/10 rounded-xl flex items-center justify-center">
+              <i className="fas fa-address-card text-blue-400"></i>
+            </div>
+            <div>
+              <h2 className="text-white font-bold">Datos de Contacto</h2>
+              <p className="text-gray-500 text-xs">Correo y teléfonos de la cuenta</p>
+            </div>
+          </div>
+
+          <form onSubmit={handleSaveDatos} className="space-y-5">
+            <InputField
+              label="Email"
+              value={formDatos.email}
+              onChange={(v) => setFormDatos({ ...formDatos, email: v })}
+              type="email"
+              placeholder="tu@email.com"
+              icon="fa-envelope"
+              error={fieldErrors.email}
+            />
+
+            <InputField
+              label="Teléfono"
+              value={formDatos.telefono}
+              onChange={(v) => setFormDatos({ ...formDatos, telefono: v })}
+              placeholder="+56 9 1234 5678"
+              icon="fa-phone"
+              error={fieldErrors.telefono}
+            />
+
+            <InputField
+              label="WhatsApp (si es diferente)"
+              value={formDatos.whatsapp}
+              onChange={(v) => setFormDatos({ ...formDatos, whatsapp: v })}
+              placeholder="+56 9 1234 5678"
+              icon="fa-brands fa-whatsapp"
+              error={fieldErrors.whatsapp}
+            />
+
+            <div className="pt-2">
+              <button
+                type="submit"
+                disabled={saving}
+                className="w-full bg-blue-500 hover:bg-blue-400 text-white font-semibold py-3 rounded-xl transition-all shadow-lg shadow-blue-500/20 disabled:opacity-50 flex items-center justify-center gap-2"
+              >
+                {saving && <i className="fas fa-circle-notch fa-spin"></i>}
+                {saving ? 'Guardando...' : 'Guardar Cambios'}
+              </button>
+            </div>
+          </form>
+        </div>
+
+        {/* Seguridad */}
+        <div className="bg-[#13131a] border border-gray-800 rounded-2xl p-6">
+          <div className="flex items-center gap-3 mb-6">
+            <div className="w-10 h-10 bg-red-500/10 rounded-xl flex items-center justify-center">
+              <i className="fas fa-shield-alt text-red-400"></i>
+            </div>
+            <div>
+              <h2 className="text-white font-bold">Seguridad</h2>
+              <p className="text-gray-500 text-xs">Cambia tu contraseña</p>
+            </div>
+          </div>
+
+          <form onSubmit={handleChangePass} className="space-y-5">
+            <PassField
+              label="Contraseña Actual"
+              value={formPass.actual}
+              onChange={(v) => setFormPass({ ...formPass, actual: v })}
+              show={showPass.actual}
+              onToggle={() => setShowPass({ ...showPass, actual: !showPass.actual })}
+              placeholder="********"
+              error={fieldErrors.passActual}
+            />
+
+            <PassField
+              label="Nueva Contraseña"
+              value={formPass.nueva}
+              onChange={(v) => setFormPass({ ...formPass, nueva: v })}
+              show={showPass.nueva}
+              onToggle={() => setShowPass({ ...showPass, nueva: !showPass.nueva })}
+              placeholder="Mínimo 8 caracteres"
+              error={fieldErrors.passNueva}
+            />
+
+            <PassField
+              label="Confirmar Nueva Contraseña"
+              value={formPass.confirmar}
+              onChange={(v) => setFormPass({ ...formPass, confirmar: v })}
+              show={showPass.confirmar}
+              onToggle={() => setShowPass({ ...showPass, confirmar: !showPass.confirmar })}
+              placeholder="Repite la nueva contraseña"
+              error={fieldErrors.passConfirmar}
+            />
+
+            <div className="pt-2">
+              <button
+                type="submit"
+                disabled={savingPass}
+                className="w-full bg-red-500 hover:bg-red-400 text-white font-semibold py-3 rounded-xl transition-all shadow-lg shadow-red-500/20 disabled:opacity-50 flex items-center justify-center gap-2"
+              >
+                {savingPass && <i className="fas fa-circle-notch fa-spin"></i>}
+                {savingPass ? 'Cambiando...' : 'Cambiar Contraseña'}
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
 
       {/* Datos de la agencia */}
       {agencia && (

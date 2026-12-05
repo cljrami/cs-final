@@ -1,7 +1,7 @@
 <?php
 require_once __DIR__ . '/../bootstrap.php';
 $tokenData = requireAuth();
-requireAdminRole($tokenData);
+requireAdminRole($tokenData, ['admin', 'superadmin']);
 header('Content-Type: application/json; charset=utf-8');
 $pdo = getDBConnection();
 $method = $_SERVER['REQUEST_METHOD'];

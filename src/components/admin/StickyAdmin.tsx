@@ -118,7 +118,12 @@ export default function StickyAdmin() {
     e.dataTransfer.dropEffect = 'move';
   };
 
-  const isStickyReal = (e: Escort) => e.tiene_sticky_extra === true;
+  // PHP devuelve 1 (number) de CAST(... AS UNSIGNED), no boolean true
+  const isStickyReal = (e: Escort) =>
+    e.tiene_sticky_extra == true ||
+    e.tiene_sticky_extra === 1 ||
+    e.sticky === true ||
+    e.sticky === 1;
   const hasStickyPosition = (e: Escort) => (e.sticky_orden || 0) > 0;
 
   const handleDrop = async (e: React.DragEvent<HTMLDivElement>, targetId: number) => {
@@ -146,7 +151,6 @@ export default function StickyAdmin() {
     setError('');
     setSuccessMsg('');
 
-    // La posición objetivo es el índice visual del target + 1 (posiciones empiezan en 1)
     const idxTo = allEscorts.findIndex(x => x.id === targetId);
     if (idxTo < 0) {
       setSavingId(null);
@@ -164,6 +168,11 @@ export default function StickyAdmin() {
         }
       } else {
         setSuccessMsg(`Posición ${newOrden} fijada`);
+        const updated = escorts.map(e => {
+          if (e.id === fromId) return { ...e, sticky_orden: newOrden };
+          return e;
+        });
+        setEscorts(updated);
       }
     } catch (err: any) {
       setError(err?.message || 'Error de conexión');
@@ -285,11 +294,11 @@ export default function StickyAdmin() {
                 return (
                   <div
                     key={e.id}
-                    draggable={hasStickyPosition(e)}
-                    onDragStart={hasStickyPosition(e) ? ev => handleDragStart(ev, e.id) : undefined}
+                    draggable={hasStickyPosition(e) || isStickyReal(e)}
+                    onDragStart={(hasStickyPosition(e) || isStickyReal(e)) ? ev => handleDragStart(ev, e.id) : undefined}
                     onDragOver={ev => handleDragOver(ev)}
                     onDrop={ev => handleDrop(ev, e.id)}
-                    className={`bg-[#1a1a2e] rounded-xl px-4 py-3 flex items-center gap-3 transition-all select-none ${hasStickyPosition(e) ? 'cursor-grab active:cursor-grabbing' : 'cursor-default'} ${cardStyle} ${isSaving ? 'opacity-50' : ''}`}
+                    className={`bg-[#1a1a2e] rounded-xl px-4 py-3 flex items-center gap-3 transition-all select-none ${(hasStickyPosition(e) || isStickyReal(e)) ? 'cursor-grab active:cursor-grabbing' : 'cursor-default'} ${cardStyle} ${isSaving ? 'opacity-50' : ''}`}
                   >
                      <div className="flex items-center gap-2 shrink-0">
                        {hasStickyPosition(e) && (

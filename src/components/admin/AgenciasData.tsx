@@ -65,6 +65,7 @@ export default function AgenciasData() {
   const [permanentDeleting, setPermanentDeleting] = useState(false);
   const [approveConfirm, setApproveConfirm] = useState<Agencia | null>(null);
   const [rejectConfirm, setRejectConfirm] = useState<Agencia | null>(null);
+  const [rejectMotivo, setRejectMotivo] = useState('');
   const [actionLoading, setActionLoading] = useState<number | null>(null);
 
   const paramsRef = useRef({ filter: 'todos', search: '', page: 1, limit: 50 });
@@ -142,8 +143,8 @@ export default function AgenciasData() {
   const handleApprove = (item: Agencia) =>
     callApi('agencia-aprobar', { id: item.id, aprobar: true }, (prev) => prev.map(e => e.id === item.id ? { ...e, cuenta_aprobada: 1 } : e), 'Agencia aprobada correctamente');
 
-  const handleReject = (item: Agencia) =>
-    callApi('agencia-aprobar', { id: item.id, aprobar: false }, (prev) => prev.map(e => e.id === item.id ? { ...e, cuenta_aprobada: 0 } : e), 'Agencia rechazada correctamente');
+  const handleReject = (item: Agencia, motivo = '') =>
+    callApi('agencia-aprobar', { id: item.id, aprobar: false, motivo }, (prev) => prev.map(e => e.id === item.id ? { ...e, cuenta_aprobada: 0 } : e), 'Agencia rechazada correctamente');
 
   const handleDelete = async () => {
     if (!deleteConfirm) return;
@@ -218,7 +219,7 @@ export default function AgenciasData() {
         { label: 'Aprobar', icon: 'fa-check', onClick: () => setApproveConfirm(item) },
       ] : []),
       ...(item.cuenta_aprobada === 1 ? [
-        { label: 'Rechazar', icon: 'fa-times', danger: true, onClick: () => setRejectConfirm(item) },
+        { label: 'Rechazar', icon: 'fa-times', danger: true, onClick: () => { setRejectMotivo(''); setRejectConfirm(item); } },
       ] : []),
       { label: 'Eliminar', icon: 'fa-trash-alt', danger: true, onClick: () => setDeleteConfirm(item) },
       { label: 'Ver perfil', icon: 'fa-eye', onClick: () => { window.open(`/agencias/${item.slug}`, '_blank'); } },
@@ -408,15 +409,71 @@ export default function AgenciasData() {
       />
 
       {/* Reject modal */}
-      <ConfirmModal
-        isOpen={rejectConfirm !== null}
-        title="Rechazar Agencia"
-        message={rejectConfirm ? `¿Rechazar la agencia "${rejectConfirm.nombre}"?` : ''}
-        confirmText="Rechazar"
-        variant="danger"
-        onConfirm={() => { if (rejectConfirm) { const item = rejectConfirm; setRejectConfirm(null); handleReject(item); } }}
-        onCancel={() => setRejectConfirm(null)}
-      />
+      {rejectConfirm !== null && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="reject-agencia-title"
+          onClick={() => { setRejectConfirm(null); setRejectMotivo(''); }}
+        >
+          <div
+            className="w-full max-w-md rounded-2xl border border-admin-border bg-admin-card p-6 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="mb-4 flex items-start gap-3">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-red-500/10">
+                <i className="fas fa-times text-red-400"></i>
+              </div>
+              <div>
+                <h3 id="reject-agencia-title" className="text-lg font-bold text-white">Rechazar agencia</h3>
+                <p className="mt-1 text-sm text-admin-muted">
+                  ¿Rechazar la agencia &quot;{rejectConfirm.nombre}&quot;?
+                </p>
+              </div>
+            </div>
+
+            <label htmlFor="reject-motivo" className="mb-2 block text-sm text-gray-300">
+              Motivo <span className="text-admin-muted">(opcional)</span>
+            </label>
+            <textarea
+              id="reject-motivo"
+              value={rejectMotivo}
+              onChange={(e) => setRejectMotivo(e.target.value)}
+              rows={4}
+              maxLength={500}
+              placeholder="Explica brevemente el motivo del rechazo..."
+              className="w-full resize-none rounded-xl border border-admin-border bg-page px-4 py-3 text-sm text-white placeholder:text-gray-500 focus:border-red-500/60 focus:outline-none"
+            />
+            <p className="mt-2 text-xs text-admin-muted">
+              Se enviará por correo a la agencia. Si lo dejas vacío, se usará un mensaje genérico.
+            </p>
+
+            <div className="mt-6 flex justify-end gap-3">
+              <button
+                type="button"
+                onClick={() => { setRejectConfirm(null); setRejectMotivo(''); }}
+                className="rounded-lg bg-admin-border px-4 py-2 font-medium text-gray-300 transition-colors hover:bg-gray-700"
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const item = rejectConfirm;
+                  const motivo = rejectMotivo;
+                  setRejectConfirm(null);
+                  setRejectMotivo('');
+                  if (item) handleReject(item, motivo);
+                }}
+                className="rounded-lg bg-red-500 px-4 py-2 font-medium text-white transition-colors hover:bg-red-600"
+              >
+                Rechazar
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Delete modal */}
       <ConfirmModal

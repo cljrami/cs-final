@@ -14,7 +14,7 @@ require_once __DIR__ . '/../mail.php';
 $tokenData = requireAuth();
 
 
-requireAdminRole($tokenData);
+requireAdminRole($tokenData, ['admin', 'superadmin']);
 
 $input = json_decode(file_get_contents('php://input'), true);
 $id = intval($input['id'] ?? 0);

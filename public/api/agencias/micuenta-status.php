@@ -67,13 +67,18 @@ try {
         $planEstado = $suscripcion['estado'];
         $pagoEstado = $suscripcion['estado'];
 
+        // Si el plan está activo pero ya venció por fecha_fin, marcar como expirada
+        if ($planEstado === 'activa' && !empty($suscripcion['fecha_fin']) && $suscripcion['fecha_fin'] < date('Y-m-d')) {
+            $planEstado = 'expirada';
+        }
+
         // Contar avisos que consumen cupo (activos, pendientes y pausados)
         $countStmt = $pdo->prepare("SELECT COUNT(*) FROM avisos_agencia WHERE agencia_id = ? AND estado IN ('pendiente_aprobacion', 'activo', 'pausado')");
         $countStmt->execute([$agenciaId]);
         $avisosUsados = (int)$countStmt->fetchColumn();
         $avisosActivos = $avisosUsados;
 
-        $puedeCrearAvisos = ($suscripcion['estado'] === 'activa') && ($maxAvisos === 0 || $avisosUsados < $maxAvisos);
+        $puedeCrearAvisos = ($planEstado === 'activa') && ($maxAvisos === 0 || $avisosUsados < $maxAvisos);
     }
 
     $estadosPlan = [
@@ -107,6 +112,7 @@ try {
         'agencia' => [
             'id' => (int)$agencia['id'],
             'nombre' => $agencia['nombre'],
+            'email' => $agencia['email'],
             'slug' => $agencia['slug'],
             'logo_url' => $agencia['logo_url'],
             'descripcion' => $agencia['descripcion'],

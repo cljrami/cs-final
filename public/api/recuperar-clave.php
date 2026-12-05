@@ -17,7 +17,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
     $token = trim($_GET['token'] ?? '');
     $tipo = trim($_GET['tipo'] ?? '');
 
-    if (empty($token) || !in_array($tipo, ['usuario', 'escort'], true)) {
+    if (empty($token) || !in_array($tipo, ['usuario', 'escort', 'agencia'], true)) {
         http_response_code(400);
         echo json_encode(['success' => false, 'error' => 'Parámetros inválidos']);
         exit;
@@ -51,7 +51,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $passwordConfirm = $input['password_confirm'] ?? '';
 
     $errors = [];
-    if (empty($token) || !in_array($tipo, ['usuario', 'escort'], true)) {
+    if (empty($token) || !in_array($tipo, ['usuario', 'escort', 'agencia'], true)) {
         $errors['general'] = 'Parámetros inválidos';
     }
     if (strlen($password) < 8) {
@@ -78,9 +78,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
 
         $hashed = password_hash($password, PASSWORD_BCRYPT);
+        $nombreCuenta = '';
 
         if ($tipo === 'escort') {
             $update = $pdo->prepare("UPDATE escorts SET password_hash = ? WHERE email = ?");
+            $update->execute([$hashed, $row['email']]);
+        } elseif ($tipo === 'agencia') {
+            $nombreStmt = $pdo->prepare("SELECT nombre FROM agencias WHERE email = ? LIMIT 1");
+            $nombreStmt->execute([$row['email']]);
+            $nombreCuenta = (string)($nombreStmt->fetchColumn() ?: 'Agencia');
+            $update = $pdo->prepare("UPDATE agencias SET password_hash = ?, token_version = token_version + 1 WHERE email = ?");
             $update->execute([$hashed, $row['email']]);
         } else {
             $update = $pdo->prepare("UPDATE usuarios SET password_hash = ? WHERE email = ?");
@@ -89,6 +96,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         $mark = $pdo->prepare("UPDATE password_resets SET usado = 1 WHERE id = ?");
         $mark->execute([$row['id']]);
+
+        if ($tipo === 'agencia') {
+            try {
+                require_once __DIR__ . '/mail.php';
+                sendPasswordChanged($row['email'], $nombreCuenta);
+            } catch (Throwable $e) {
+                error_log('recuperar-clave.php email agencia error: ' . $e->getMessage());
+            }
+        }
 
         echo json_encode(['success' => true, 'message' => 'Contraseña actualizada correctamente']);
     } catch (PDOException $e) {

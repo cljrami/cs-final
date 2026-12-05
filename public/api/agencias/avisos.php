@@ -24,7 +24,7 @@ try {
                descripcion_corta, descripcion_larga, servicios, foto_principal, precio,
                estado, creado_en, actualizado_en
         FROM avisos_agencia
-        WHERE agencia_id = ?
+        WHERE agencia_id = ? AND eliminada = 0
         ORDER BY creado_en DESC
     ");
     $stmt->execute([$agenciaId]);

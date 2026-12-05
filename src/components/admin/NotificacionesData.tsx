@@ -22,6 +22,9 @@ const EVENTOS: NotifEvent[] = [
   { key: 'notify_planes', label: 'Pausas', desc: 'Pausar o reactivar el plan' },
   { key: 'notify_disponibilidad', label: 'Disponibilidad', desc: 'Marcarse disponible / no disponible' },
   { key: 'notify_cuentas', label: 'Cuentas', desc: 'Escort eliminó su cuenta' },
+  { key: 'notify_agencias', label: 'Agencias', desc: 'Nueva agencia registrada o cuenta eliminada' },
+  { key: 'notify_avisos_agencia', label: 'Avisos de agencia', desc: 'Nuevo aviso pendiente de aprobación' },
+  { key: 'notify_pagos_agencia', label: 'Pagos de agencia', desc: 'Solicitud de plan de agencia' },
   { key: 'notify_codigos', label: 'Códigos de verificación', desc: 'Generación de código por la escort' },
 ];
 

@@ -23,20 +23,6 @@ try {
         $ciudadId = isset($_GET['ciudad_id']) ? intval($_GET['ciudad_id']) : 0;
         $params = [];
 
-        // Limpieza automática: borrar posiciones sticky de escorts que ya no son sticky
-        // (eliminadas, o sin sticky vigente ni sticky extra activo). Evita que queden
-        // fijas en el frontend ni aparezcan como "con posición" en la grilla.
-        try {
-            $pdo->prepare("DELETE sp FROM sticky_posiciones sp
-                LEFT JOIN escorts e ON e.id = sp.escort_id
-                WHERE e.id IS NULL OR e.eliminada = 1
-                   OR NOT (e.sticky = 1 AND (e.sticky_expira IS NULL OR e.sticky_expira >= CURDATE())
-                            OR EXISTS (SELECT 1 FROM suscripciones se JOIN planes pe ON pe.id = se.plan_id AND pe.extra_tipo = 'sticky'
-                                       WHERE se.escort_id = e.id AND se.estado = 'activa' AND se.fecha_fin >= CURDATE()))")->execute();
-        } catch (Throwable $ce) {
-            error_log("Error sticky.php cleanup: " . $ce->getMessage());
-        }
-
         $sql = "
             SELECT
                 e.id,

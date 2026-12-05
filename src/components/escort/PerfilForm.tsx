@@ -552,6 +552,11 @@ function soloNumerosYPlus(valor: string): string {
       if (!data.success) {
         if (data.fieldErrors) {
           setFieldErrors(data.fieldErrors);
+          const displayed = ['nombre', 'edad', 'telefono', 'ciudad'];
+          const hasHidden = Object.keys(data.fieldErrors).some(k => !displayed.includes(k));
+          if (hasHidden) {
+            setError('Revisa los datos: hay campos con formato inválido o demasiado largos.');
+          }
           setSaving(false);
           return false;
         }
@@ -912,9 +917,15 @@ function soloNumerosYPlus(valor: string): string {
                   value={form.medidas}
                   onChange={(e) => setForm({ ...form, medidas: e.target.value })}
                   placeholder="90-60-90"
+                  maxLength={20}
                   className="w-full bg-[#1a1a24] border border-gray-700 rounded-xl py-3 pl-11 pr-4 text-white placeholder-gray-600 focus:outline-none focus:border-red-500 focus:ring-1 focus:ring-red-500/30 transition-all text-sm"
                 />
               </div>
+              {fieldErrors.medidas && (
+                <p className="text-red-400 text-xs mt-1.5 flex items-center gap-1.5">
+                  <i className="fas fa-exclamation-circle"></i>{fieldErrors.medidas}
+                </p>
+              )}
             </div>
 
             {/* WHATSAPP con bandera y validación */}
@@ -1428,6 +1439,11 @@ function soloNumerosYPlus(valor: string): string {
                 className="w-full bg-[#1a1a24] border border-gray-700 rounded-xl p-4 text-white placeholder-gray-600 focus:outline-none focus:border-red-500 focus:ring-1 focus:ring-red-500/30 transition-all text-sm"
               />
               <p className="text-gray-600 text-xs mt-1 text-right">{form.descripcionCorta.length}/300</p>
+              {fieldErrors.descripcionCorta && (
+                <p className="text-red-400 text-xs mt-1.5 flex items-center gap-1.5">
+                  <i className="fas fa-exclamation-circle"></i>{fieldErrors.descripcionCorta}
+                </p>
+              )}
             </div>
 
             <div>

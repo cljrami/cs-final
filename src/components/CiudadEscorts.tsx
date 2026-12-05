@@ -9,6 +9,7 @@ import EscortCircleCard from './EscortCircleCard';
 import CiudadCarousel from './CiudadCarousel';
 import HistoriasCiudad from './HistoriasCiudad';
 import GiraEnCiudadModal from './escort/GiraEnCiudadModal';
+import AgenciasHome from './AgenciasHome';
 import { useSiteTexts } from '../hooks/useSiteTexts';
 import BannerSlot from './BannerSlot';
 import { AVISOS_CAROUSEL } from '../lib/carousel';
@@ -468,6 +469,9 @@ export default function CiudadEscorts({ ciudadInicial = '' }: Props) {
       {/* Más valoradas + Nuevas (carousel con Swiper) — solo si no se está buscando */}
       {!hasSearched && <CiudadCarousel ciudad={ciudad} modo="valoradas" />}
       {!hasSearched && <CiudadCarousel ciudad={ciudad} modo="nuevas" />}
+
+      {/* Agencias de la ciudad */}
+      {!hasSearched && ciudad && <AgenciasHome ciudad={ciudad} />}
 
       {/* Modal Escorts en Gira */}
       <GiraEnCiudadModal

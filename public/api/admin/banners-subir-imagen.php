@@ -13,7 +13,7 @@ require_once __DIR__ . '/../lib/banners.php';
 
 try {
     $tokenData = requireAuth();
-    requireAdminRole($tokenData);
+    requireAdminRole($tokenData, ['admin', 'superadmin']);
 
     if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
         http_response_code(405);

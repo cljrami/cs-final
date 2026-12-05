@@ -10,7 +10,7 @@ require_once __DIR__ . '/../bootstrap.php';
 
 try {
     $tokenData = requireAuth();
-    requireAdminRole($tokenData);
+    requireAdminRole($tokenData, ['admin', 'superadmin']);
     $pdo = getDBConnection();
 
     if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
@@ -40,6 +40,13 @@ try {
     if ($aprobar) {
         $pdo->prepare("UPDATE suscripciones_agencia SET fecha_aprobacion = NOW(), aprobado_por = ? WHERE id = ?")
             ->execute([(int)($tokenData['id'] ?? 0), $id]);
+        // Asignar fecha_fin si no existe, basada en fecha_aprobacion + duracion_dias del plan
+        $pdo->prepare("
+            UPDATE suscripciones_agencia s
+            JOIN planes_agencia p ON p.id = s.plan_agencia_id
+            SET s.fecha_fin = DATE_ADD(NOW(), INTERVAL p.duracion_dias DAY)
+            WHERE s.id = ? AND s.fecha_fin IS NULL AND p.duracion_dias > 0
+        ")->execute([$id]);
     }
 
     echo json_encode([

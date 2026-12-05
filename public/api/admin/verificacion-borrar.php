@@ -9,7 +9,7 @@ require_once __DIR__ . '/../bootstrap.php';
 try {
     $tokenData = requireAuth();
 
-    requireAdminRole($tokenData);
+    requireAdminRole($tokenData, ['admin', 'superadmin']);
 
     $input = json_decode(file_get_contents('php://input'), true);
     $id = isset($input['id']) ? intval($input['id']) : 0;

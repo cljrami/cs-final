@@ -105,7 +105,7 @@ export default function HistoriasCiudad({ ciudad }: { ciudad?: string }) {
         vistas: 0,
       }));
       setViewerStories(stories);
-      setViewerNombre(ag.nombre || ag.nombre_artistico || 'Agencia');
+      setViewerNombre(ag.nombre_artistico || 'Aviso');
     }
     setShowViewer(true);
     document.body.style.overflow = 'hidden';
@@ -155,7 +155,7 @@ export default function HistoriasCiudad({ ciudad }: { ciudad?: string }) {
                 <span className="w-20 h-20 rounded-full p-[2.5px] bg-gradient-to-tr from-blue-500 via-purple-500 to-pink-500">
                   <span className="block w-full h-full rounded-full overflow-hidden bg-surface border-2 border-page">
                     {avatar ? (
-                      <img src={avatar} alt={ag.nombre || ag.nombre_artistico} className="w-full h-full object-cover" loading="lazy" onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }} />
+                      <img src={avatar} alt={ag.nombre_artistico || 'Aviso'} className="w-full h-full object-cover" loading="lazy" onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }} />
                     ) : (
                       <div className="w-full h-full flex items-center justify-center">
                         <i className="fas fa-building text-muted text-xl"></i>
@@ -163,7 +163,7 @@ export default function HistoriasCiudad({ ciudad }: { ciudad?: string }) {
                     )}
                   </span>
                 </span>
-                <span className="text-muted text-xs truncate w-full text-center">{ag.nombre || ag.nombre_artistico}</span>
+                <span className="text-muted text-xs truncate w-full text-center">{ag.nombre_artistico || 'Aviso'}</span>
               </button>
             );
           })}

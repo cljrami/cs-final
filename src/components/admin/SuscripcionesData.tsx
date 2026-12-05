@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
-import { esAdminOSuperior } from '../../lib/adminRole';
+import { esAdminOSuperior, esModerador } from '../../lib/adminRole';
 import { adminFileUrl } from '../../lib/fileUrl';
 import ComprobanteThumb from '../ui/ComprobanteThumb';
 import { Skeleton } from '../ui/Skeleton';
@@ -528,6 +528,7 @@ export default function SuscripcionesData() {
   }
 
   const isAdminOsuperior = esAdminOSuperior();
+  const puedeModerar = isAdminOsuperior || esModerador();
 
   const getRowActions = (s: Suscripcion): ActionItem[] => {
     const acts: ActionItem[] = [];
@@ -537,7 +538,7 @@ export default function SuscripcionesData() {
     if (isAdminOsuperior && !s.sin_plan) {
       acts.push({ label: 'Editar', icon: 'fa-edit', onClick: () => setEditModal(s), disabled: actionLoading === s.suscripcion_id });
     }
-    if (isAdminOsuperior && s.estado_calculado === 'pendiente_aprobacion') {
+    if (puedeModerar && s.estado_calculado === 'pendiente_aprobacion') {
       acts.push({ label: 'Aprobar', icon: 'fa-check', onClick: () => setAprobarModal(s), disabled: actionLoading === s.suscripcion_id });
       acts.push({ label: 'Rechazar', icon: 'fa-times', danger: true, onClick: () => { setRechazarModal(s); setMotivoRechazo(''); }, disabled: actionLoading === s.suscripcion_id });
     }

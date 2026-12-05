@@ -28,6 +28,7 @@ interface Aviso {
   motivo_rechazo?: string | null;
   aprobado_en?: string | null;
   agencia_cuenta_aprobada: boolean;
+  eliminada?: boolean;
 }
 
 interface StatusData {
@@ -45,12 +46,14 @@ export default function AvisosAgenciasData() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [search, setSearch] = useState('');
-  const [filterEstado, setFilterEstado] = useState<'pendiente_aprobacion'>('pendiente_aprobacion');
+  const [filterEstado, setFilterEstado] = useState<'todos' | 'pendiente_aprobacion' | 'activo' | 'rechazada' | 'eliminada' | 'pausado'>('todos');
 
   // Modals
   const [approveId, setApproveId] = useState<number | null>(null);
   const [rejectId, setRejectId] = useState<number | null>(null);
   const [rejectMotivo, setRejectMotivo] = useState('');
+  const [deleteConfirm, setDeleteConfirm] = useState<Aviso | null>(null);
+  const [deleting, setDeleting] = useState(false);
 
   const authHeaders = useCallback((): Record<string, string> => {
     const token = localStorage.getItem('admin_token') || '';
@@ -108,6 +111,7 @@ export default function AvisosAgenciasData() {
         motivo_rechazo: a.motivo_rechazo,
         aprobado_en: a.aprobado_en,
         agencia_cuenta_aprobada: a.agencia_cuenta_aprobada === 1,
+        eliminada: a.eliminado ?? false,
       })));
     } catch (err) {
       setError('No se pudo conectar con el servidor');
@@ -155,6 +159,31 @@ export default function AvisosAgenciasData() {
       load();
     } catch {
       showToast('Error de conexión', 'error');
+    }
+  };
+
+  const verAviso = (id: number, agenciaSlug: string) => {
+    window.open(`https://www.consexvip.cl/${agenciaSlug}/escort-${id}`, '_blank');
+  };
+
+  const handleDelete = async () => {
+    if (!deleteConfirm) return;
+    setDeleting(true);
+    try {
+      const res = await fetch('/api/admin/aviso-agencia-eliminar.php', {
+        method: 'POST',
+        headers: { ...authHeaders(), 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: deleteConfirm.id, permanente: deleteConfirm.eliminada }),
+      });
+      const data = await res.json();
+      if (!data.success) throw new Error(data.error || 'Error al eliminar');
+      showToast(deleteConfirm.eliminada ? 'Aviso eliminado definitivamente' : 'Aviso enviado a la papelera');
+      setDeleteConfirm(null);
+      load();
+    } catch (err: any) {
+      setError(err.message);
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -215,10 +244,13 @@ export default function AvisosAgenciasData() {
       actions.push({ label: 'Rechazar', icon: 'fa-times', onClick: () => setRejectId(aviso.id), danger: true });
     }
     if (aviso.estado === 'activo') {
-      actions.push({ label: 'Pausar', icon: 'fa-pause', onClick: () => pausarAviso(aviso.id) });
-    }
-    if (aviso.estado === 'pausado' || aviso.estado === 'rechazada') {
+      actions.push({ label: 'Ver Aviso', icon: 'fa-eye', onClick: () => verAviso(aviso.id, aviso.agencia_slug) });
+    } else if (aviso.estado === 'pausado' || aviso.estado === 'rechazada') {
       actions.push({ label: 'Reactivar', icon: 'fa-play', onClick: () => reactivarAviso(aviso.id) });
+    }
+    actions.push({ label: 'Eliminar Aviso', icon: 'fa-trash-alt', onClick: () => setDeleteConfirm(aviso), danger: true });
+    if (aviso.eliminada) {
+      actions.push({ label: 'Eliminar definitivamente', icon: 'fa-trash-alt', onClick: () => setDeleteConfirm(aviso), danger: true });
     }
     return actions;
   };
@@ -270,22 +302,42 @@ export default function AvisosAgenciasData() {
       </div>
 
       {/* Search and filters */}
-      <div className="bg-admin-card border border-admin-border rounded-2xl p-4 mb-4">
-        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-          <SearchFilters
-            search={search}
-            onSearch={setSearch}
+      <div className="space-y-2 mb-4">
+        {/* Buscador arriba */}
+        <div className="flex items-center bg-admin-card border border-admin-border rounded-lg px-4">
+          <i className="fas fa-search text-gray-500"></i>
+          <input
+            type="text"
             placeholder="Buscar aviso o agencia..."
-            filters={[
-              { key: 'todos', label: 'Todos' },
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            className="bg-transparent border-none text-white px-3 py-2.5 outline-none text-sm min-w-[150px] placeholder-gray-600"
+          />
+        </div>
+        {/* Pestañas debajo con scroll horizontal */}
+        <div className="overflow-x-auto pb-2">
+          <div className="flex gap-2">
+            {[
+              { key: 'todos', label: 'Todo' },
               { key: 'pendiente_aprobacion', label: 'Pendientes' },
               { key: 'activo', label: 'Activos' },
-              { key: 'rechazada', label: 'Rechazadas' },
+              { key: 'rechazada', label: 'Rechazados' },
+              { key: 'eliminada', label: 'Eliminados' },
               { key: 'pausado', label: 'Pausados' },
-            ]}
-            activeFilter={filterEstado}
-            onFilterChange={(key) => setFilterEstado(key as any)}
-          />
+            ].map(f => (
+              <button
+                key={f.key}
+                onClick={() => setFilterEstado(f.key as any)}
+                className={`px-4 py-2 rounded-lg font-medium text-sm transition-all whitespace-nowrap flex-shrink-0 ${
+                  filterEstado === f.key
+                    ? 'bg-gradient-to-r from-red-500 to-red-600 text-white shadow-lg shadow-red-500/20'
+                    : 'bg-admin-card text-admin-muted hover:text-white hover:bg-[#252538]'
+                }`}
+              >
+                {f.label}
+              </button>
+            ))}
+          </div>
         </div>
       </div>
 
@@ -413,6 +465,40 @@ export default function AvisosAgenciasData() {
                   className="px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg text-sm font-medium transition-colors"
                 >
                   Rechazar
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Delete aviso modal */}
+      {deleteConfirm !== null && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70" onClick={() => setDeleteConfirm(null)}>
+          <div className="bg-[#1a1a2e] border border-[#2a2a3e] rounded-xl w-full max-w-md" onClick={(e) => e.stopPropagation()}>
+            <div className="p-6">
+              <div className="flex items-center gap-3 mb-4">
+                <div className="w-10 h-10 rounded-full bg-red-500/20 flex items-center justify-center flex-shrink-0">
+                  <i className="fas fa-exclamation-triangle text-red-400 text-lg"></i>
+                </div>
+                <div>
+                  <h3 className="text-white font-semibold text-sm">{deleteConfirm.eliminada ? 'Eliminar definitivamente' : 'Eliminar Aviso'}</h3>
+                  <p className="text-gray-400 text-sm leading-relaxed mt-0.5">{deleteConfirm.eliminada ? '¿Está seguro de eliminar este aviso permanentemente? Esta acción no se puede deshacer.' : '¿Está seguro de enviar este aviso a la papelera? Esta acción no se puede deshacer.'}</p>
+                </div>
+              </div>
+              <div className="flex justify-end gap-3">
+                <button
+                  onClick={() => setDeleteConfirm(null)}
+                  className="px-4 py-2 bg-[#2a2a3e] hover:bg-[#353550] text-gray-300 rounded-lg text-sm font-medium transition-colors"
+                >
+                  Cancelar
+                </button>
+                <button
+                  onClick={handleDelete}
+                  disabled={deleting}
+                  className={`px-4 py-2 disabled:opacity-50 bg-red-600 hover:bg-red-700 text-white rounded-lg text-sm font-medium transition-colors`}
+                >
+                  {deleting ? 'Eliminando...' : deleteConfirm.eliminada ? 'Eliminar definitivamente' : 'Eliminar Aviso'}
                 </button>
               </div>
             </div>

@@ -3,6 +3,11 @@ import { useEffect, useState } from 'react';
 import { sanitizeHtml } from '../../lib/sanitize';
 import { Skeleton } from '../ui/Skeleton';
 import QRCode from '../escort/QRCode';
+import { Swiper, SwiperSlide } from 'swiper/react';
+import { FreeMode, Navigation } from 'swiper/modules';
+import 'swiper/css';
+import 'swiper/css/navigation';
+import { AVISOS_CAROUSEL } from '../../lib/carousel';
 
 interface Aviso {
   id:number; nombre_artistico:string|null; edad:number|null; ciudad:string|null;
@@ -19,13 +24,10 @@ interface Redes {
   instagram?:string; facebook?:string; tiktok?:string; x?:string; twitter?:string;
 }
 
-const AVISOS_VISIBLES = 8;
-
 export default function PerfilPublicoAgencia({ slug }: { slug?: string }) {
   const [agencia,setAgencia]=useState<Agencia|null>(null);
   const [avisos,setAvisos]=useState<Aviso[]>([]);
   const [loading,setLoading]=useState(true);
-  const [showAllAvisos,setShowAllAvisos]=useState(false);
   const [shareConfig,setShareConfig]=useState({siteName:'ConsexVIP',waTemplate:'Te recomiendo el perfil de {nombre} en {site_name}',twTemplate:'Te recomiendo el perfil de {nombre} en {site_name}',tgTemplate:'Te recomiendo el perfil de {nombre} en {site_name}',chatTemplate:'Hola, vi tu perfil en {site_name}. Me interesa conocer más sobre {nombre}.'});
   const [showQR,setShowQR]=useState(false);
   const [showShare,setShowShare]=useState(false);
@@ -278,7 +280,6 @@ export default function PerfilPublicoAgencia({ slug }: { slug?: string }) {
   const waHref = waDigits ? 'https://api.whatsapp.com/send?phone=' + waDigits + '&text=' + encodeURIComponent(chatMsg) : '';
   const telHref = telDigits ? 'tel:+' + telDigits : '';
   const shareUrl = 'https://www.consexvip.cl/agencias/' + agencia.slug;
-  const avisosVisibles = showAllAvisos ? avisos : avisos.slice(0, AVISOS_VISIBLES);
 
   let redes: Redes = {};
   if(agencia.redes_sociales){
@@ -437,34 +438,62 @@ export default function PerfilPublicoAgencia({ slug }: { slug?: string }) {
         {avisos.length === 0 ? (
           <div className="bg-gray-900/40 rounded-xl p-6 text-gray-400">Esta agencia aún no tiene avisos publicados.</div>
         ) : (
-          <>
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-              {avisosVisibles.map(a=>(
-                <a key={a.id} href={'/' + agencia.slug + '/escort-' + a.id} className="aspect-[3/4] overflow-hidden rounded-lg bg-gray-800 relative group block">
-                  {a.foto_principal
-                    ? <img src={a.foto_principal} className="w-full h-full object-cover hover:scale-105 transition" alt={a.nombre_artistico || 'Aviso'}/>
-                    : <div className="w-full h-full flex items-center justify-center"><i className="fas fa-user text-gray-500 text-4xl"></i></div>}
-                  <div className="absolute inset-0 bg-black/40 flex items-end p-3 group-hover:bg-black/60 transition-colors">
-                    <div className="min-w-0 w-full">
-                      <span className="text-white text-sm font-semibold truncate block">{a.nombre_artistico || 'Aviso'}</span>
-                      {(a.edad || a.ciudad) && (
-                        <span className="text-gray-300 text-xs truncate block">
-                          {[a.edad ? a.edad + ' años' : '', a.ciudad || ''].filter(Boolean).join(' · ')}
-                        </span>
-                      )}
+          <div className="relative">
+            <Swiper
+              modules={[FreeMode, Navigation]}
+              freeMode={true}
+              slidesPerView={AVISOS_CAROUSEL.slidesPerView}
+              spaceBetween={8}
+              grabCursor={true}
+              navigation={true}
+              className="pb-2 agencia-avisos-swiper"
+              breakpoints={AVISOS_CAROUSEL.breakpoints}
+            >
+              {avisos.map(a=>(
+                <SwiperSlide key={a.id}>
+                  <a href={'/' + agencia.slug + '/escort-' + a.id} className="aspect-[3/4] overflow-hidden rounded-lg bg-gray-800 relative group block">
+                    {a.foto_principal
+                      ? <img src={a.foto_principal} className="w-full h-full object-cover hover:scale-105 transition" alt={a.nombre_artistico || 'Aviso'}/>
+                      : <div className="w-full h-full flex items-center justify-center"><i className="fas fa-user text-gray-500 text-4xl"></i></div>}
+                    <div className="absolute inset-0 bg-black/40 flex items-end p-3 group-hover:bg-black/60 transition-colors">
+                      <div className="min-w-0 w-full">
+                        <span className="text-white text-sm font-semibold truncate block">{a.nombre_artistico || 'Aviso'}</span>
+                        {(a.edad || a.ciudad) && (
+                          <span className="text-gray-300 text-xs truncate block">
+                            {[a.edad ? a.edad + ' años' : '', a.ciudad || ''].filter(Boolean).join(' · ')}
+                          </span>
+                        )}
+                      </div>
                     </div>
-                  </div>
-                </a>
+                  </a>
+                </SwiperSlide>
               ))}
-            </div>
-            {avisos.length > AVISOS_VISIBLES && (
-              <div className="mt-6 text-center">
-                <button onClick={()=>setShowAllAvisos(v=>!v)} className="px-6 py-2.5 bg-red-600 hover:bg-red-700 text-white text-sm font-semibold rounded-lg transition-all">
-                  {showAllAvisos ? 'Mostrar menos' : 'Ver todos los avisos (' + avisos.length + ')'}
-                </button>
-              </div>
-            )}
-          </>
+            </Swiper>
+            <style>{`
+              .agencia-avisos-swiper .swiper-button-next,
+              .agencia-avisos-swiper .swiper-button-prev {
+                width: 36px;
+                height: 36px;
+                background: rgba(20, 20, 30, 0.92);
+                border: 1px solid rgba(255, 255, 255, 0.15);
+                border-radius: 50%;
+                color: #ef4444;
+                box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+              }
+              .agencia-avisos-swiper .swiper-button-next:hover,
+              .agencia-avisos-swiper .swiper-button-prev:hover {
+                background: rgba(30, 30, 45, 0.95);
+                border-color: rgba(239, 68, 68, 0.5);
+              }
+              .agencia-avisos-swiper .swiper-button-next::after,
+              .agencia-avisos-swiper .swiper-button-prev::after {
+                font-size: 14px;
+                font-weight: 700;
+              }
+              .agencia-avisos-swiper .swiper-button-prev { left: 4px; }
+              .agencia-avisos-swiper .swiper-button-next { right: 4px; }
+            `}</style>
+          </div>
         )}
       </div>
 

@@ -10,7 +10,7 @@ const menuItems = [
   { id: 'dashboard', label: 'Dashboard', icon: 'fa-chart-line', href: '/admin', countKey: null },
    { id: 'escorts', label: 'Escorts', icon: 'fa-users', href: '/admin/escorts', countKey: 'escortsPendientes' },
   { id: 'escorts-gira', label: 'Escorts en Gira', icon: 'fa-route', href: '/admin/escorts-gira', countKey: 'escortsEnGira' },
-  { id: 'usuarios', label: 'Usuarios', icon: 'fa-user', href: '/admin/usuarios', countKey: null },
+  { id: 'usuarios', label: 'Usuarios', icon: 'fa-user', href: '/admin/usuarios', countKey: 'usuarios' },
   { id: 'suscripciones', label: 'Suscripciones', icon: 'fa-calendar-check', href: '/admin/suscripciones', countKey: 'suscripcionesPendientes' },
   { id: 'suscripciones-agencia', label: 'Suscripciones Agencia', icon: 'fa-building', href: '/admin/suscripciones-agencia', countKey: 'suscripcionesAgenciaPendientes' },
   { id: 'verificaciones', label: 'Verificaciones', icon: 'fa-id-card', href: '/admin/verificaciones', countKey: 'verificaciones' },
@@ -88,25 +88,27 @@ const normalizar = (value: string) =>
   const isAdminOsuperior = esAdminOSuperior();
   const esModerador = rol === 'moderador';
 
+  // Módulos que el moderador puede listar y aprobar/rechazar (sin editar ni eliminar)
+  const moderadorPermitidos = new Set([
+    'escorts',
+    'suscripciones',
+    'suscripciones-agencia',
+    'pagos',
+    'agencias',
+    'avisos-agencias',
+    'solicitudes-extras',
+    'solicitudes-vip',
+  ]);
+
   // Menús visibles según rol
   const visibleMenuItems = ordenarItems(menuItems.filter(item => {
     if (item.id === 'dashboard') return true;
-    if (item.id === 'escorts') return true;
-    if (item.id === 'escorts-gira') return true;
-    if (item.id === 'verificaciones') return true;
-    if (item.id === 'comentarios') return true;
-    if (item.id === 'comentarios-agencias') return true;
-    if (item.id === 'reportes') return true;
-    if (item.id === 'auditoria') return true;
-    if (item.id === 'notificaciones') return true;
-    if (item.id === 'avisos-agencias') return true;
-    // Moderador: solo lectura
-    if (item.id === 'suscripciones' || item.id === 'pagos') return true;
-    return isAdminOsuperior;
+    if (esModerador) return moderadorPermitidos.has(item.id);
+    return isAdminOsuperior || moderadorPermitidos.has(item.id);
   }));
 
   const visibleConfigItems = ordenarItems(configItems.filter(item => {
-    if (item.id === 'auditoria') return true;
+    if (esModerador) return false;
     return isAdminOsuperior;
   }));
 

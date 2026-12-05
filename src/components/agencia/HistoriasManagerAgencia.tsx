@@ -60,6 +60,7 @@ export default function HistoriasManagerAgencia({ avisoId }: { avisoId?: number 
   const [permiteHistorias, setPermiteHistorias] = useState<boolean | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [fotoPrincipal, setFotoPrincipal] = useState('');
+  const [nombreArtista, setNombreArtista] = useState<string>('');
 
   const fetchHistorias = async () => {
     if (!avisoId) {
@@ -104,6 +105,7 @@ export default function HistoriasManagerAgencia({ avisoId }: { avisoId?: number 
       if (data.success && data.aviso) {
         const portada = data.aviso.fotos?.find((f: any) => f.es_portada === 1) || data.aviso.fotos?.[0];
         setFotoPrincipal(data.aviso.foto_principal || portada?.url || '');
+        setNombreArtista(data.aviso.nombre_artistico || '');
       }
     } catch {}
   };
@@ -313,7 +315,7 @@ export default function HistoriasManagerAgencia({ avisoId }: { avisoId?: number 
                   )}
                 </div>
               </div>
-              <span className="text-[10px] text-gray-500 whitespace-nowrap">Tu perfil</span>
+                <span className="text-[10px] text-gray-500 whitespace-nowrap">{nombreArtista || 'Sin nombre'}</span>
             </div>
 
             <button

@@ -22,7 +22,7 @@ try {
     $offset = ($page - 1) * $limit;
 
     // Estados permitidos
-    $estadosValidos = ['pendiente_aprobacion', 'activo', 'rechazada', 'pausado', 'todos'];
+    $estadosValidos = ['pendiente_aprobacion', 'activo', 'rechazada', 'pausado', 'todos', 'eliminada'];
 
     if (!in_array($estado, $estadosValidos)) {
         http_response_code(422);
@@ -33,8 +33,12 @@ try {
     $where = '';
     $params = [];
 
-    if ($estado !== 'todos') {
-        $where = 'av.estado = :estado';
+    if ($estado === 'todos') {
+        $where = 'av.eliminada = 0';
+    } elseif ($estado === 'eliminada') {
+        $where = 'av.eliminada = 1';
+    } else {
+        $where = 'av.estado = :estado AND av.eliminada = 0';
         $params[':estado'] = $estado;
     }
 
@@ -57,7 +61,7 @@ try {
     $sql = "
         SELECT av.*, a.nombre, a.slug, a.logo_url, a.telefono, a.whatsapp,
                a.descripcion AS agencia_descripcion, a.logo_url as agencia_logo_url,
-               a.cuenta_aprobada, a.activa, a.eliminada, a.creado_en AS agencia_creado_en
+                a.cuenta_aprobada, a.activa, av.eliminada, a.creado_en AS agencia_creado_en
         FROM avisos_agencia av
         LEFT JOIN agencias a ON av.agencia_id = a.id
     WHERE $countWhere

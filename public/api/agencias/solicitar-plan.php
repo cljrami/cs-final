@@ -60,11 +60,12 @@ try {
     $pdo->beginTransaction();
 
     $estadoNueva = 'pendiente_aprobacion';
+    $duracionDias = (int)($plan['duracion_dias'] ?? 0);
     $insertStmt = $pdo->prepare("
-        INSERT INTO suscripciones_agencia (agencia_id, plan_agencia_id, fecha_inicio, estado, creado_en, actualizado_en)
-        VALUES (?, ?, NOW(), ?, NOW(), NOW())
+        INSERT INTO suscripciones_agencia (agencia_id, plan_agencia_id, fecha_inicio, fecha_fin, estado, creado_en, actualizado_en)
+        VALUES (?, ?, NOW(), DATE_ADD(NOW(), INTERVAL ? DAY), ?, NOW(), NOW())
     ");
-    $insertStmt->execute([$agenciaId, $planId, $estadoNueva]);
+    $insertStmt->execute([$agenciaId, $planId, $duracionDias, $estadoNueva]);
     $newId = (int)$pdo->lastInsertId();
 
     $comprobantePath = '';
@@ -100,6 +101,30 @@ try {
     ]);
 
     $pdo->commit();
+
+    try {
+        require_once __DIR__ . '/../mail.php';
+        $agenciaInfo = [];
+        try {
+            $infoStmt = $pdo->prepare("SELECT nombre, email FROM agencias WHERE id = ? LIMIT 1");
+            $infoStmt->execute([$agenciaId]);
+            $agenciaInfo = $infoStmt->fetch(PDO::FETCH_ASSOC) ?: [];
+        } catch (Throwable $e) {
+            error_log('solicitar-plan.php info agencia error: ' . $e->getMessage());
+        }
+        notificarAccionAgencia('pagos_agencia', $agenciaId, 'Nueva solicitud de plan de agencia', [
+            'Agencia' => $agenciaInfo['nombre'] ?? ('ID ' . $agenciaId),
+            'Email' => $agenciaInfo['email'] ?? 'No disponible',
+            'Plan' => $plan['nombre'],
+            'Monto' => number_format((float)$plan['precio'], 0, ',', '.') . ' ' . ($plan['moneda'] ?: 'CLP'),
+            'Método de pago' => $metodoPago !== '' ? $metodoPago : 'No informado',
+            'Comprobante' => $comprobantePath !== '' ? 'Sí' : 'No',
+            'Notas' => $notas !== '' ? $notas : 'Sin notas',
+            'Panel' => SITE_URL . '/admin/suscripciones-agencia',
+        ]);
+    } catch (Throwable $e) {
+        error_log('solicitar-plan.php email admin error: ' . $e->getMessage());
+    }
 
     echo json_encode([
         'success' => true,

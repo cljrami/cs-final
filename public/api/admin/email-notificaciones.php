@@ -6,7 +6,7 @@ require_once __DIR__ . '/../bootstrap.php';
 
 try {
     $tokenData = requireAuth();
-    requireAdminRole($tokenData);
+    requireAdminRole($tokenData, ['admin', 'superadmin']);
     $pdo = getDBConnection();
     $method = $_SERVER['REQUEST_METHOD'];
 
@@ -28,6 +28,9 @@ try {
         'notify_codigos',
         'notify_usuarios',
         'notify_favoritos',
+        'notify_agencias',
+        'notify_avisos_agencia',
+        'notify_pagos_agencia',
     ];
 
     if ($method === 'GET') {

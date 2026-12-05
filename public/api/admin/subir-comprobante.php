@@ -9,7 +9,7 @@ require_once __DIR__ . '/../bootstrap.php';
 try {
     $tokenData = requireAuth();
 
-    requireAdminRole($tokenData);
+    requireAdminRole($tokenData, ['admin', 'superadmin']);
     $pdo = getDBConnection();
 
     if (!isset($_FILES['comprobante']) || $_FILES['comprobante']['error'] !== UPLOAD_ERR_OK) {

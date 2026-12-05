@@ -16,7 +16,7 @@ try {
     require_once __DIR__ . '/../bootstrap.php';
 
     $tokenData = requireAuth();
-    requireAdminRole($tokenData);
+    requireAdminRole($tokenData, ['admin', 'superadmin']);
     $pdo = getDBConnection();
 
     $files = $_FILES['imagen'] ?? [];

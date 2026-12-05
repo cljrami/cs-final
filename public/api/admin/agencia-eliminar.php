@@ -10,7 +10,7 @@ require_once __DIR__ . '/../bootstrap.php';
 
 try {
     $tokenData = requireAuth();
-    requireAdminRole($tokenData);
+    requireAdminRole($tokenData, ['admin', 'superadmin']);
     $pdo = getDBConnection();
 
     if ($_SERVER['REQUEST_METHOD'] !== 'POST') {

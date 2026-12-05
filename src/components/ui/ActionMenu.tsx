@@ -103,10 +103,8 @@ export default function ActionMenu({ actions }: ActionMenuProps) {
             <button
               key={i}
               onClick={() => {
+                a.onClick();
                 setOpen(false);
-                setTimeout(() => {
-                  a.onClick();
-                }, 0);
               }}
               disabled={a.disabled}
               className={`w-full text-left px-4 py-2.5 text-sm flex items-center gap-2 transition-colors disabled:opacity-40 ${

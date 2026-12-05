@@ -126,6 +126,19 @@ try {
     ]);
     $newId = (int)$pdo->lastInsertId();
 
+    try {
+        require_once __DIR__ . '/../../mail.php';
+        notificarAccionAgencia('avisos_agencia', $agenciaId, 'Nuevo aviso de agencia pendiente', [
+            'Agencia ID' => $agenciaId,
+            'Aviso' => $nombreArtistico,
+            'Ciudad' => $ciudad,
+            'ID aviso' => $newId,
+            'Panel' => SITE_URL . '/admin/avisos-agencias',
+        ]);
+    } catch (Throwable $e) {
+        error_log('avisos/crear.php email admin error: ' . $e->getMessage());
+    }
+
     echo json_encode([
         'success' => true,
         'message' => 'Aviso creado. Queda pendiente de aprobación por el administrador.',

@@ -52,6 +52,10 @@ try {
     $countStmt->execute($params);
     $total = (int)$countStmt->fetchColumn();
 
+    $activas = (int)$pdo->query("SELECT COUNT(*) FROM agencias WHERE cuenta_aprobada = 1 AND eliminada = 0")->fetchColumn();
+    $pendientes = (int)$pdo->query("SELECT COUNT(*) FROM agencias WHERE cuenta_aprobada = 0 AND eliminada = 0")->fetchColumn();
+    $rechazadas = (int)$pdo->query("SELECT COUNT(*) FROM agencias WHERE cuenta_aprobada = 0 AND eliminada = 1")->fetchColumn();
+
     $sql = "
         SELECT id, nombre, slug, email, telefono, whatsapp, descripcion, logo_url, sitio_web,
                redes_sociales, activa, eliminada, cuenta_aprobada, creado_en, actualizado_en
@@ -72,6 +76,12 @@ try {
 
     echo json_encode([
         'success' => true,
+        'stats' => [
+            'total' => $total,
+            'activas' => $activas,
+            'pendientes' => $pendientes,
+            'rechazadas' => $rechazadas,
+        ],
         'agencias' => array_map(function($a) {
             return [
                 'id' => (int)$a['id'],

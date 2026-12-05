@@ -9,7 +9,7 @@ require_once __DIR__ . '/../bootstrap.php';
 try {
     $tokenData = requireAuth();
 
-    if (!in_array($tokenData['rol'] ?? '', ['admin', 'superadmin', 'moderador'], true)) {
+    if (!in_array($tokenData['rol'] ?? '', ['admin', 'superadmin'], true)) {
         jsonError('No tienes permisos para realizar esta accion', 403);
     }
 

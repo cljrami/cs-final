@@ -21,7 +21,7 @@ require_once __DIR__ . '/../bootstrap.php';
 
 $tokenData = requireAuth();
 
-if (!isset($tokenData['rol']) || !in_array($tokenData['rol'], ['superadmin', 'admin', 'moderador'], true)) {
+if (!isset($tokenData['rol']) || !in_array($tokenData['rol'], ['superadmin', 'admin'], true)) {
     http_response_code(403);
     echo json_encode(['success' => false, 'error' => 'No tienes permisos']);
     exit;

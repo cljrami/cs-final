@@ -87,6 +87,48 @@ try {
         $fieldErrors['servicios'] = 'Selecciona al menos un servicio';
     }
 
+    // Validar largos de campos varchar (evita error SQL "Data too long")
+    $descripcionCortaInput = isset($input['descripcionCorta']) ? trim((string)$input['descripcionCorta']) : '';
+    if (mb_strlen($descripcionCortaInput) > 300) {
+        $fieldErrors['descripcionCorta'] = 'Máximo 300 caracteres';
+    }
+
+    $medidasInput = isset($input['medidas']) ? trim((string)$input['medidas']) : '';
+    if (mb_strlen($medidasInput) > 20) {
+        $fieldErrors['medidas'] = 'Máximo 20 caracteres';
+    }
+
+    foreach (['nacionalidad', 'etnia', 'color_ojos', 'color_pelo', 'orientacion', 'estilo'] as $campo) {
+        $valorCampo = isset($input[$campo]) ? trim((string)$input[$campo]) : '';
+        if (mb_strlen($valorCampo) > 100) {
+            $fieldErrors[$campo] = 'Máximo 100 caracteres';
+        }
+    }
+
+    foreach (['whatsapp', 'telefono'] as $campo) {
+        $valorCampo = isset($input[$campo]) ? trim((string)$input[$campo]) : '';
+        if (mb_strlen($valorCampo) > 20) {
+            $fieldErrors[$campo] = 'Máximo 20 caracteres';
+        }
+    }
+
+    // Validar que los servicios enviados existan (hay FK hacia servicios)
+    $servicioIds = [];
+    foreach ($servicios as $servicioItem) {
+        $servicioIdTmp = is_array($servicioItem) ? (int)($servicioItem['id'] ?? 0) : (int)$servicioItem;
+        if ($servicioIdTmp > 0) $servicioIds[] = $servicioIdTmp;
+    }
+    $servicioIds = array_values(array_unique($servicioIds));
+    if (!empty($servicioIds)) {
+        $inServicios = implode(',', array_fill(0, count($servicioIds), '?'));
+        $checkServiciosStmt = $pdo->prepare("SELECT id FROM servicios WHERE id IN ($inServicios)");
+        $checkServiciosStmt->execute($servicioIds);
+        $serviciosExistentes = array_map('intval', $checkServiciosStmt->fetchAll(PDO::FETCH_COLUMN));
+        if (count($serviciosExistentes) !== count($servicioIds)) {
+            $fieldErrors['servicios'] = 'Uno o más servicios seleccionados no son válidos';
+        }
+    }
+
     if (!empty($fieldErrors)) {
         http_response_code(422);
         echo json_encode(['success' => false, 'fieldErrors' => $fieldErrors]);
@@ -116,7 +158,19 @@ try {
         if (!$giraFechaInicio || !$giraFechaFin) {
             $fieldErrors['giraFechas'] = 'Debes seleccionar fechas de inicio y fin para la gira';
         }
-        if (!$fieldErrors['giraFechas']) {
+
+        // Validar formato estricto antes de parsear (evita excepción de DateTime)
+        if (empty($fieldErrors['giraFechas'])) {
+            $fechaInicioDt = DateTime::createFromFormat('!Y-m-d', (string)$giraFechaInicio);
+            $fechaFinDt = DateTime::createFromFormat('!Y-m-d', (string)$giraFechaFin);
+            if (!$fechaInicioDt || !$fechaFinDt
+                || $fechaInicioDt->format('Y-m-d') !== (string)$giraFechaInicio
+                || $fechaFinDt->format('Y-m-d') !== (string)$giraFechaFin) {
+                $fieldErrors['giraFechas'] = 'Las fechas de la gira no son válidas';
+            }
+        }
+
+        if (empty($fieldErrors['giraFechas'])) {
             $fechaInicioDt = new DateTime($giraFechaInicio);
             $fechaFinDt = new DateTime($giraFechaFin);
             $hoy = new DateTime('today');
@@ -141,7 +195,7 @@ try {
         }
 
         // Validar solapamiento con giras previas
-        if (!$fieldErrors['giraFechas']) {
+        if (empty($fieldErrors['giraFechas'])) {
             $conflictoStmt = $pdo->prepare("
                 SELECT COUNT(*) FROM escorts
                 WHERE id = ? AND id != ?
@@ -162,6 +216,13 @@ try {
             // but actually we want to check THIS escort's existing gira conflicts
             // This is a placeholder - real implementation would check the escort's own history
         }
+    }
+
+    // Devolver errores de gira (antes se ignoraban y se guardaba igual)
+    if (!empty($fieldErrors)) {
+        http_response_code(422);
+        echo json_encode(['success' => false, 'fieldErrors' => $fieldErrors]);
+        exit;
     }
 
     // Obtener nombre de ciudad
@@ -335,11 +396,14 @@ try {
     $tieneSticky = (bool)$escortActual['sticky']
         && ($escortActual['sticky_expira'] === null || $escortActual['sticky_expira'] >= date('Y-m-d'));
 
-    // Determinar ciudades efectivas antes y después del guardado
-    $ciudadIdBase = 0;
+    // Ciudad base ANTERIOR (solo para limpiar la posición sticky vieja si cambia de ciudad)
+    $ciudadIdBaseAnterior = 0;
     $ciudadBaseRow = $pdo->prepare("SELECT id FROM ciudades WHERE nombre = ? LIMIT 1");
     $ciudadBaseRow->execute([$escortActual['ciudad_base']]);
-    $ciudadIdBase = (int)$ciudadBaseRow->fetchColumn();
+    $ciudadIdBaseAnterior = (int)$ciudadBaseRow->fetchColumn();
+
+    // Ciudad base NUEVA: ya validada arriba contra `ciudades` (activa)
+    $ciudadIdBase = (int)$ciudadId;
 
     $oldGiraActiva = gira_activa();
     $oldEnGira = (int)$escortActual['en_gira'];
@@ -364,6 +428,11 @@ try {
         if ($ciudadEfectivaNueva != $ciudadIdBase && $ciudadIdBase > 0) {
             $ciudadesLimpiar[] = $ciudadIdBase;
         }
+        // Si cambió la ciudad base, mover el sticky: limpiar la ciudad anterior
+        if ($ciudadIdBaseAnterior > 0 && $ciudadIdBaseAnterior != $ciudadEfectivaNueva) {
+            $ciudadesLimpiar[] = $ciudadIdBaseAnterior;
+        }
+        $ciudadesLimpiar = array_values(array_unique($ciudadesLimpiar));
         // Eliminar sticky_posiciones de ciudades que ya no son efectivas
         foreach ($ciudadesLimpiar as $oldCityId) {
             $pdo->prepare("DELETE FROM sticky_posiciones WHERE escort_id = ? AND ciudad_id = ?")
@@ -371,19 +440,22 @@ try {
         }
 
         // Crear/asegurar sticky_posiciones en la ciudad efectiva actual
-        $existing = $pdo->prepare("SELECT orden FROM sticky_posiciones WHERE escort_id = ? AND ciudad_id = ?");
-        $existing->execute([$escortId, $ciudadEfectivaNueva]);
-        $currentOrden = (int)$existing->fetchColumn();
+        // (guard defensivo: nunca insertar con ciudad_id = 0, violaría la FK)
+        if ($ciudadEfectivaNueva > 0) {
+            $existing = $pdo->prepare("SELECT orden FROM sticky_posiciones WHERE escort_id = ? AND ciudad_id = ?");
+            $existing->execute([$escortId, $ciudadEfectivaNueva]);
+            $currentOrden = (int)$existing->fetchColumn();
 
-        if ($currentOrden > 0) {
-            // Ya existe posición, la conservamos
-        } else {
-            // No existe en la nueva ciudad efectiva: asignar al final
-            $nextOrdenStmt = $pdo->prepare("SELECT COALESCE(MAX(orden), 0) + 1 FROM sticky_posiciones WHERE ciudad_id = ?");
-            $nextOrdenStmt->execute([$ciudadEfectivaNueva]);
-            $nextOrden = (int)$nextOrdenStmt->fetchColumn();
-            $pdo->prepare("INSERT INTO sticky_posiciones (escort_id, ciudad_id, orden) VALUES (?, ?, ?)")
-                ->execute([$escortId, $ciudadEfectivaNueva, $nextOrden]);
+            if ($currentOrden > 0) {
+                // Ya existe posición, la conservamos
+            } else {
+                // No existe en la nueva ciudad efectiva: asignar al final
+                $nextOrdenStmt = $pdo->prepare("SELECT COALESCE(MAX(orden), 0) + 1 FROM sticky_posiciones WHERE ciudad_id = ?");
+                $nextOrdenStmt->execute([$ciudadEfectivaNueva]);
+                $nextOrden = (int)$nextOrdenStmt->fetchColumn();
+                $pdo->prepare("INSERT INTO sticky_posiciones (escort_id, ciudad_id, orden) VALUES (?, ?, ?)")
+                    ->execute([$escortId, $ciudadEfectivaNueva, $nextOrden]);
+            }
         }
     } else {
         // Sin sticky vigente: limpiar sticky_posiciones de todas las ciudades

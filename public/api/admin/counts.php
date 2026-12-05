@@ -121,9 +121,17 @@ $avisosPendientes = safeCount($pdo, "SELECT COUNT(*) FROM avisos_agencia WHERE e
     $bannersSolicitudes = safeCount($pdo, "SELECT COUNT(*) FROM banners WHERE estado = 'solicitud'");
     $bannersActivos = safeCount($pdo, "SELECT COUNT(*) FROM banners WHERE estado = 'activo'");
 
+    $usuarios = safeCount($pdo, "SELECT COUNT(*) FROM usuarios WHERE activo = 1");
+
+    $avisosTotales = safeCount($pdo, "SELECT COUNT(*) FROM avisos_agencia");
+    $avisosActivos = safeCount($pdo, "SELECT COUNT(*) FROM avisos_agencia WHERE estado = 'activo'");
+    $avisosRechazados = safeCount($pdo, "SELECT COUNT(*) FROM avisos_agencia WHERE estado = 'rechazada'");
+    $avisosPausados = safeCount($pdo, "SELECT COUNT(*) FROM avisos_agencia WHERE estado = 'pausado'");
+
     echo json_encode([
         'success' => true,
         'counts' => [
+            'usuarios' => $usuarios,
             'escorts' => $escorts,
             'escortsPendientes' => $escortsPendientes,
             'escortsEnGira' => $escortsEnGira,
@@ -152,6 +160,11 @@ $avisosPendientes = safeCount($pdo, "SELECT COUNT(*) FROM avisos_agencia WHERE e
             'bannersSolicitudes' => $bannersSolicitudes,
             'bannersActivos' => $bannersActivos,
             'avisosAgenciasPendientes' => $avisosPendientes,
+            'avisos_pendientes' => $avisosPendientes,
+            'avisos_totales' => $avisosTotales,
+            'avisos_activos' => $avisosActivos,
+            'avisos_rechazados' => $avisosRechazados,
+            'avisos_pausados' => $avisosPausados,
         ]
     ]);
 } catch (PDOException $e) {

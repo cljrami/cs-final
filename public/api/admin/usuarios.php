@@ -7,7 +7,7 @@ try {
     $tokenData = requireAuth();
     $adminId = intval($tokenData['id'] ?? 0);
     $adminRol = $tokenData['rol'] ?? '';
-    if ($adminId <= 0 || !in_array($adminRol, ['superadmin', 'admin', 'moderador'])) {
+    if ($adminId <= 0 || !in_array($adminRol, ['superadmin', 'admin'])) {
         http_response_code(403);
         echo json_encode(['success' => false, 'error' => 'Acceso denegado']);
         exit;

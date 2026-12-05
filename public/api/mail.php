@@ -429,3 +429,217 @@ function sendCuentaRechazada(int $escortId, string $motivo): bool
         return false;
     }
 }
+
+/**
+ * Datos de la agencia por id (email y nombre) o null si no existe.
+ */
+function mailAgenciaById(int $agenciaId): ?array
+{
+    try {
+        $pdo = getDBConnection();
+        $stmt = $pdo->prepare("SELECT id, email, nombre, slug FROM agencias WHERE id = ? AND eliminada = 0 LIMIT 1");
+        $stmt->execute([$agenciaId]);
+        $row = $stmt->fetch(PDO::FETCH_ASSOC);
+        return $row ?: null;
+    } catch (Throwable $e) {
+        error_log('mail.php mailAgenciaById error: ' . $e->getMessage());
+        return null;
+    }
+}
+
+/**
+ * Envía una plantilla editable a una agencia. Nunca lanza excepciones.
+ */
+function sendAgenciaTemplate(string $email, string $nombre, string $codigo, array $vars, string $fallbackHtml, string $fallbackAsunto): bool
+{
+    try {
+        if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            error_log("mail.php sendAgenciaTemplate: email destino inválido: {$email}");
+            return false;
+        }
+        $vars = array_merge([
+            'nombre' => htmlspecialchars($nombre, ENT_QUOTES, 'UTF-8'),
+            'email' => htmlspecialchars($email, ENT_QUOTES, 'UTF-8'),
+            'site_url' => SITE_URL,
+        ], $vars);
+        $tpl = applyMailTemplate($codigo, $vars, $fallbackHtml, ['asunto' => $fallbackAsunto, 'nombre' => $codigo]);
+        $full = mailHeader($tpl['asunto']) . $tpl['html'] . mailFooter();
+        return sendMail($email, $tpl['asunto'], $full);
+    } catch (Throwable $e) {
+        error_log('mail.php sendAgenciaTemplate error: ' . $e->getMessage());
+        return false;
+    }
+}
+
+/**
+ * Bienvenida a nueva agencia.
+ */
+function sendWelcomeAgencia(int $agenciaId): bool
+{
+    try {
+        $agencia = mailAgenciaById($agenciaId);
+        if (!$agencia || empty($agencia['email'])) return false;
+        $nombre = $agencia['nombre'] ?: 'Agencia';
+        $fallback = '<p>Hola <strong style="color:#ffffff">' . htmlspecialchars($nombre, ENT_QUOTES, 'UTF-8') . '</strong>,</p>'
+            . '<p>Tu cuenta de agencia ha sido creada correctamente y está pendiente de aprobación.</p>'
+            . '<table class="info"><tr><td>Email:</td><td>' . htmlspecialchars($agencia['email'], ENT_QUOTES, 'UTF-8') . '</td></tr></table>'
+            . '<p>Ya puedes ingresar a tu panel para completar el perfil de la agencia. La cuenta queda pendiente de aprobación.</p>'
+            . '<p style="text-align:center;margin:32px 0"><a href="' . SITE_URL . '/login-agencia" class="btn">Ir al panel de agencia</a></p>';
+        return sendAgenciaTemplate($agencia['email'], $nombre, 'agencia_bienvenida', [], $fallback, 'Bienvenida a ConsexVIP - Panel de Agencia');
+    } catch (Throwable $e) {
+        error_log('mail.php sendWelcomeAgencia error: ' . $e->getMessage());
+        return false;
+    }
+}
+
+/**
+ * Cuenta de agencia aprobada.
+ */
+function sendCuentaAgenciaAprobada(int $agenciaId): bool
+{
+    try {
+        $agencia = mailAgenciaById($agenciaId);
+        if (!$agencia || empty($agencia['email'])) return false;
+        $nombre = $agencia['nombre'] ?: 'Agencia';
+        $fallback = '<p>Hola <strong style="color:#ffffff">' . htmlspecialchars($nombre, ENT_QUOTES, 'UTF-8') . '</strong>,</p>'
+            . '<p>Tu cuenta de agencia ha sido <strong class="text-green">aprobada</strong>.</p>'
+            . '<p>Ya puedes ingresar a tu panel y comenzar a publicar avisos.</p>'
+            . '<p style="text-align:center;margin:32px 0"><a href="' . SITE_URL . '/login-agencia" class="btn">Ingresar al panel</a></p>';
+        return sendAgenciaTemplate($agencia['email'], $nombre, 'agencia_aprobada', [], $fallback, 'Cuenta de Agencia Aprobada - ConsexVIP');
+    } catch (Throwable $e) {
+        error_log('mail.php sendCuentaAgenciaAprobada error: ' . $e->getMessage());
+        return false;
+    }
+}
+
+/**
+ * Cuenta de agencia rechazada.
+ */
+function sendCuentaAgenciaRechazada(int $agenciaId, string $motivo = ''): bool
+{
+    try {
+        $agencia = mailAgenciaById($agenciaId);
+        if (!$agencia || empty($agencia['email'])) return false;
+        $nombre = $agencia['nombre'] ?: 'Agencia';
+        $motivoFinal = $motivo !== '' ? $motivo : 'No especificado';
+        $fallback = '<p>Hola <strong style="color:#ffffff">' . htmlspecialchars($nombre, ENT_QUOTES, 'UTF-8') . '</strong>,</p>'
+            . '<p>Lamentamos informarte que tu cuenta de agencia ha sido rechazada.</p>'
+            . '<p><strong style="color:#fbbf24">Motivo:</strong> ' . htmlspecialchars($motivoFinal, ENT_QUOTES, 'UTF-8') . '</p>'
+            . '<p>Si crees que esto es un error, contacta al soporte.</p>';
+        return sendAgenciaTemplate($agencia['email'], $nombre, 'agencia_rechazada', [
+            'motivo' => htmlspecialchars($motivoFinal, ENT_QUOTES, 'UTF-8'),
+        ], $fallback, 'Cuenta de Agencia Rechazada - ConsexVIP');
+    } catch (Throwable $e) {
+        error_log('mail.php sendCuentaAgenciaRechazada error: ' . $e->getMessage());
+        return false;
+    }
+}
+
+/**
+ * Confirmación de cuenta de agencia eliminada.
+ */
+function sendCuentaAgenciaEliminada(string $email, string $nombre): bool
+{
+    try {
+        $nombreFinal = $nombre !== '' ? $nombre : 'Agencia';
+        $fallback = '<p>Hola <strong style="color:#ffffff">' . htmlspecialchars($nombreFinal, ENT_QUOTES, 'UTF-8') . '</strong>,</p>'
+            . '<p>Tu cuenta de agencia y sus datos fueron eliminados.</p>'
+            . '<p>Si no realizaste esta acción, contacta al soporte.</p>';
+        return sendAgenciaTemplate($email, $nombreFinal, 'agencia_cuenta_eliminada', [], $fallback, 'Cuenta de Agencia Eliminada - ConsexVIP');
+    } catch (Throwable $e) {
+        error_log('mail.php sendCuentaAgenciaEliminada error: ' . $e->getMessage());
+        return false;
+    }
+}
+
+/**
+ * Enlace de recuperación de contraseña para agencia.
+ */
+function sendRecoveryAgencia(int $agenciaId, string $resetToken): bool
+{
+    try {
+        $agencia = mailAgenciaById($agenciaId);
+        if (!$agencia || empty($agencia['email'])) return false;
+        $nombre = $agencia['nombre'] ?: 'Agencia';
+        $resetUrl = SITE_URL . '/recuperar-clave?token=' . urlencode($resetToken) . '&tipo=agencia';
+        $fallback = '<p>Recibimos una solicitud para restablecer la contraseña de tu cuenta de agencia.</p>'
+            . '<p style="text-align:center;margin:32px 0"><a href="' . htmlspecialchars($resetUrl, ENT_QUOTES, 'UTF-8') . '" class="btn">Restablecer Contraseña</a></p>'
+            . '<p class="warning">Este enlace expira en 1 hora. Si no solicitaste este cambio, ignora este correo.</p>'
+            . '<p class="warning">Si el botón no funciona, copia y pega este enlace en tu navegador:</p>'
+            . '<p class="fallback">' . htmlspecialchars($resetUrl, ENT_QUOTES, 'UTF-8') . '</p>';
+        return sendAgenciaTemplate($agencia['email'], $nombre, 'agencia_recovery', [
+            'reset_url' => htmlspecialchars($resetUrl, ENT_QUOTES, 'UTF-8'),
+        ], $fallback, 'Recuperación de Contraseña - Agencia');
+    } catch (Throwable $e) {
+        error_log('mail.php sendRecoveryAgencia error: ' . $e->getMessage());
+        return false;
+    }
+}
+
+/**
+ * Notificación al equipo de administración sobre una acción de agencia.
+ */
+function notificarAccionAgencia(string $tipo, ?int $agenciaId, string $titulo, array $datos = []): bool
+{
+    try {
+        $body = '<p>Acción: <strong style="color:#ffffff">' . htmlspecialchars($titulo, ENT_QUOTES, 'UTF-8') . '</strong></p>';
+        if (!empty($datos)) {
+            $body .= '<table class="info"><tr><td style="width:140px">Detalle</td><td style="font-weight:normal"></td></tr>';
+            foreach ($datos as $etiqueta => $valor) {
+                $body .= '<tr><td>' . htmlspecialchars((string)$etiqueta, ENT_QUOTES, 'UTF-8') . '</td><td>' . htmlspecialchars((string)$valor, ENT_QUOTES, 'UTF-8') . '</td></tr>';
+            }
+            $body .= '</table>';
+        }
+        if ($agenciaId !== null) {
+            $body .= '<p class="fallback">Agencia ID: ' . (int)$agenciaId . '</p>';
+        }
+        return sendAdminNotification($tipo, $titulo, $body);
+    } catch (Throwable $e) {
+        error_log('mail.php notificarAccionAgencia error: ' . $e->getMessage());
+        return false;
+    }
+}
+
+/**
+ * Plantillas editables de las agencias.
+ */
+function getAgencyEmailTemplates(): array
+{
+    return [
+        [
+            'agencia_bienvenida',
+            'Bienvenida Agencia',
+            'Bienvenida a ConsexVIP - Panel de Agencia',
+            '<p>Hola <strong>{{nombre}}</strong>,</p><p>Tu cuenta de agencia ha sido creada correctamente y está pendiente de aprobación.</p><table class="info"><tr><td>Email:</td><td>{{email}}</td></tr></table><p>Ya puedes ingresar a tu panel para completar el perfil de la agencia. La cuenta queda pendiente de aprobación.</p><p><a href="{{site_url}}/login-agencia" class="btn">Ir al panel de agencia</a></p>',
+            '{"nombre":"Nombre de la agencia","email":"Correo electrónico","site_url":"URL del sitio"}',
+        ],
+        [
+            'agencia_aprobada',
+            'Cuenta de Agencia Aprobada',
+            'Cuenta de Agencia Aprobada - ConsexVIP',
+            '<p>Hola <strong>{{nombre}}</strong>,</p><p>Tu cuenta de agencia ha sido <strong class="text-green">aprobada</strong>.</p><p>Ya puedes ingresar a tu panel y comenzar a publicar avisos.</p><p><a href="{{site_url}}/login-agencia" class="btn">Ingresar al panel</a></p>',
+            '{"nombre":"Nombre de la agencia","site_url":"URL del sitio"}',
+        ],
+        [
+            'agencia_rechazada',
+            'Cuenta de Agencia Rechazada',
+            'Cuenta de Agencia Rechazada - ConsexVIP',
+            '<p>Hola <strong>{{nombre}}</strong>,</p><p>Lamentamos informarte que tu cuenta de agencia ha sido rechazada.</p><p><strong class="text-amber">Motivo:</strong> {{motivo}}</p><p>Si crees que esto es un error, contacta al soporte.</p>',
+            '{"nombre":"Nombre de la agencia","motivo":"Motivo del rechazo"}',
+        ],
+        [
+            'agencia_cuenta_eliminada',
+            'Cuenta de Agencia Eliminada',
+            'Cuenta de Agencia Eliminada - ConsexVIP',
+            '<p>Hola <strong>{{nombre}}</strong>,</p><p>Tu cuenta de agencia y sus datos fueron eliminados.</p><p>Si no realizaste esta acción, contacta al soporte.</p>',
+            '{"nombre":"Nombre de la agencia"}',
+        ],
+        [
+            'agencia_recovery',
+            'Recuperación de Contraseña Agencia',
+            'Recuperación de Contraseña - Agencia',
+            '<p>Recibimos una solicitud para restablecer la contraseña de tu cuenta de agencia.</p><p class="text-center"><a href="{{reset_url}}" class="btn">Restablecer Contraseña</a></p><p>Este enlace expira en 1 hora. Si no solicitaste este cambio, ignora este correo.</p><p class="fallback">{{reset_url}}</p>',
+            '{"reset_url":"Enlace para restablecer","site_url":"URL del sitio"}',
+        ],
+    ];
+}

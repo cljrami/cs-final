@@ -62,6 +62,20 @@ try {
     $stmt->execute([$nombre, $slug, $email, $hashedPassword, $telefono ?: null, $whatsapp ?: null]);
     $newId = (int)$pdo->lastInsertId();
 
+    require_once __DIR__ . '/../mail.php';
+    try {
+        sendWelcomeAgencia($newId);
+        notificarAccionAgencia('agencias', $newId, 'Nueva agencia registrada', [
+            'Nombre' => $nombre,
+            'Email' => $email,
+            'WhatsApp' => $whatsapp !== '' ? $whatsapp : 'No informado',
+            'Teléfono' => $telefono !== '' ? $telefono : 'No informado',
+            'Panel' => SITE_URL . '/admin/agencias',
+        ]);
+    } catch (Throwable $e) {
+        error_log('agencias/registro.php notificaciones error: ' . $e->getMessage());
+    }
+
     // Generar token de agencia
     require_once __DIR__ . '/../bootstrap.php';
     $tokenData = [

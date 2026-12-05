@@ -25,7 +25,7 @@ require_once __DIR__ . '/../bootstrap.php';
 try {
     $tokenData = requireAuth();
 
-    requireAdminRole($tokenData);
+    requireAdminRole($tokenData, ['admin', 'superadmin']);
     $pdo = getDBConnection();
 
     $method = $_SERVER['REQUEST_METHOD'];

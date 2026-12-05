@@ -130,7 +130,7 @@ $tipos = [
 
 try {
     $tokenData = requireAuth();
-    requireAdminRole($tokenData);
+    requireAdminRole($tokenData, ['admin', 'superadmin']);
     $pdo = getDBConnection();
 
     $method = $_SERVER['REQUEST_METHOD'];

@@ -14,7 +14,7 @@ require_once __DIR__ . '/../lib/gira.php';
 
 try {
     $tokenData = requireAuth();
-    requireAdminRole($tokenData);
+    requireAdminRole($tokenData, ['admin', 'superadmin']);
 
     $pdo = getDBConnection();
 

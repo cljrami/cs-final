@@ -13,7 +13,7 @@ require_once __DIR__ . '/../../bootstrap.php';
 $tokenData = requireAuth();
 
 
-requireAdminRole($tokenData);
+requireAdminRole($tokenData, ['admin', 'superadmin']);
 
 try {
     $data = json_decode(file_get_contents('php://input'), true);

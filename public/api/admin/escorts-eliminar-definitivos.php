@@ -11,7 +11,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
 require_once __DIR__ . '/../bootstrap.php';
 
 $tokenData = requireAuth();
-requireAdminRole($tokenData);
+requireAdminRole($tokenData, ['admin', 'superadmin']);
 
 $input = json_decode(file_get_contents('php://input'), true);
 $ids = $input['ids'] ?? [];
