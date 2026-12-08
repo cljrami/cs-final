@@ -148,7 +148,6 @@ export default function Navbar({ initialConfig = null }: Props) {
             <a href="/directorio" className="flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium text-muted hover:text-ink hover:bg-white/5 transition-all">Directorio</a>
             <a href="/publicidad" className="flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium text-muted hover:text-ink hover:bg-white/5 transition-all">Publicidad</a>
             <a href="/blog" className="flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium text-muted hover:text-ink hover:bg-white/5 transition-all">Blog</a>
-
           </div>
 
           {/* Desktop Actions */}
@@ -226,12 +225,20 @@ export default function Navbar({ initialConfig = null }: Props) {
                         </div>
                       </a>
                       <div className="border-t border-white/5"></div>
-                      <a href="/login-agencia" onClick={() => setLoginOpen(false)}
-                         className="flex items-center gap-3 px-4 py-3 text-sm text-muted hover:text-ink hover:bg-white/5 transition-colors">
+<a href="/login-agencia" onClick={() => setLoginOpen(false)}
+                          className="flex items-center gap-3 px-4 py-3 text-sm text-muted hover:text-ink hover:bg-white/5">
                         <i className="fas fa-building text-amber-400 w-5"></i>
                         <div>
                           <div className="font-medium">Ingresar como Agencia</div>
                           <div className="text-xs text-muted">Administra tus agencias</div>
+                        </div>
+                      </a>
+                      <a href="/negocio/login" onClick={() => setLoginOpen(false)}
+                         className="flex items-center gap-3 px-4 py-3 text-sm text-muted hover:text-ink hover:bg-white/5">
+                        <i className="fas fa-building text-amber-400 w-5"></i>
+                        <div>
+                          <div className="font-medium">Ingresar como Negocio</div>
+                          <div className="text-xs text-muted">Administra tus avisos</div>
                         </div>
                       </a>
                     </div>
@@ -268,12 +275,20 @@ export default function Navbar({ initialConfig = null }: Props) {
                         </div>
                       </a>
                       <div className="border-t border-white/5"></div>
-                      <a href="/registro-agencia" onClick={() => setRegistroOpen(false)}
-                         className="flex items-center gap-3 px-4 py-3 text-sm text-muted hover:text-ink hover:bg-white/5 transition-colors">
+<a href="/registro-agencia" onClick={() => setRegistroOpen(false)}
+                         className="flex items-center gap-3 px-4 py-3 text-sm text-muted hover:text-ink hover:bg-white/5">
                         <i className="fas fa-building text-amber-400 w-5"></i>
                         <div>
                           <div className="font-medium">Registrarse como Agencia</div>
                           <div className="text-xs text-muted">Administra tus agencias</div>
+                        </div>
+                      </a>
+                      <a href="/negocio/registro" onClick={() => setRegistroOpen(false)}
+                         className="flex items-center gap-3 px-4 py-3 text-sm text-muted hover:text-ink hover:bg-white/5">
+                        <i className="fas fa-building text-amber-400 w-5"></i>
+                        <div>
+                          <div className="font-medium">Registrarse como Negocio</div>
+                          <div className="text-xs text-muted">Crea tu anuncio</div>
                         </div>
                       </a>
                     </div>
@@ -362,12 +377,18 @@ export default function Navbar({ initialConfig = null }: Props) {
                 <a href="/login-agencia" className="flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium text-muted hover:text-ink hover:bg-white/5">
                   <i className="fas fa-building w-5 text-amber-400"></i>Ingresar como Agencia
                 </a>
+                <a href="/negocio/login" className="flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium text-muted hover:text-ink hover:bg-white/5">
+                  <i className="fas fa-building text-amber-400 w-5"></i>Ingresar como Negocio
+                </a>
                 <div className="px-4 py-2 text-xs uppercase tracking-wide text-muted">Registro</div>
                 <a href="/unirse" className="flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium text-muted hover:text-ink hover:bg-white/5">
                   <i className="fas fa-user-plus w-5 text-red-400"></i>Registrarse como Usuario
                 </a>
                 <a href="/registro-agencia" className="flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium text-muted hover:text-ink hover:bg-white/5">
                   <i className="fas fa-building w-5 text-amber-400"></i>Registrarse como Agencia
+                </a>
+                <a href="/negocio/registro" className="flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium text-muted hover:text-ink hover:bg-white/5">
+                  <i className="fas fa-building w-5 text-amber-400"></i>Registrarse como Negocio
                 </a>
                 <a href="/micuenta/registro" className="flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-bold bg-red-500 text-white justify-center">
                   <i className="fas fa-plus"></i>Publicate como Escort

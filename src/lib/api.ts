@@ -1,6 +1,6 @@
-import type { Escort, Ciudad, ApiResponse, Pagination, SearchFilters, Filters } from '../types/escort';
+﻿import type { Escort, Ciudad, ApiResponse, Pagination, SearchFilters, Filters } from '../types/escort';
 
-const API_BASE = '/api';
+export const API_BASE = '/api';
 
 async function fetchJson<T>(url: string): Promise<T> {
   const res = await fetch(url, { credentials: 'include' });

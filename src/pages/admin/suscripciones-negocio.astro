@@ -1,0 +1,15 @@
+---
+import AdminLayout from "../../layouts/AdminLayout.astro";
+import Sidebar from "../../components/admin/Sidebar";
+import AuthGuard from "../../components/admin/AuthGuard";
+import SuscripcionesNegocioData from "../../components/admin/SuscripcionesNegocioData";
+
+---
+
+<AdminLayout title="Suscripciones Negocio" activePage="suscripciones-negocio">
+  <Sidebar slot="sidebar" activePage="suscripciones-negocio" client:load />
+
+  <AuthGuard client:load>
+    <SuscripcionesNegocioData client:load />
+  </AuthGuard>
+</AdminLayout>

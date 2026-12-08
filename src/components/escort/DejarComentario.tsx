@@ -7,12 +7,14 @@ export default function DejarComentario({
   targetNombre,
   endpoint = '/api/comentarios/crear.php',
   idField = 'escort_id',
+  requireCodigo = true,
   onEnviado,
 }: {
   targetId: number;
   targetNombre: string;
   endpoint?: string;
   idField?: 'escort_id' | 'aviso_id';
+  requireCodigo?: boolean;
   onEnviado?: () => void;
 }) {
   const [comentarioTexto, setComentarioTexto] = useState('');
@@ -27,14 +29,14 @@ export default function DejarComentario({
     setModalMsg(null); setShowModal(false);
     if (!getUsuarioToken()) { window.location.href = '/ingresar'; return; }
     if (!comentarioTexto.trim() || comentarioTexto.trim().length < 10) { setModalMsg('El comentario debe tener al menos 10 caracteres'); setModalType('error'); setShowModal(true); return; }
-    if (!codigo.trim()) { setModalMsg('Código de verificación requerido'); setModalType('error'); setShowModal(true); return; }
+    if (requireCodigo && !codigo.trim()) { setModalMsg('Código de verificación requerido'); setModalType('error'); setShowModal(true); return; }
     if (!puntuacion || puntuacion < 1 || puntuacion > 5) { setModalMsg('Selecciona una puntuación de 1 a 5 estrellas'); setModalType('error'); setShowModal(true); return; }
     setEnviando(true);
     try {
       const res = await fetch(endpoint, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getUsuarioToken() },
-        body: JSON.stringify({ [idField]: targetId, comentario: comentarioTexto.trim(), puntuacion, codigo_verificacion: codigo.trim().toUpperCase() })
+        body: JSON.stringify({ [idField]: targetId, comentario: comentarioTexto.trim(), puntuacion, ...(requireCodigo ? { codigo_verificacion: codigo.trim().toUpperCase() } : {}) })
       });
       const data = await res.json();
       if (data.success) {
@@ -69,7 +71,9 @@ export default function DejarComentario({
               <button key={n} onClick={() => setPuntuacion(n)} className={`text-sm ${n <= puntuacion ? 'text-yellow-400' : 'text-gray-600'}`}><i className="fas fa-star" /></button>
             ))}</div>
           </div>
-          <input value={codigo} onChange={e => setCodigo(e.target.value.toUpperCase())} maxLength={6} placeholder="Código de verificación" className="w-full bg-gray-800 border border-white/10 rounded-lg px-4 py-2.5 text-white text-sm uppercase tracking-widest mb-3" />
+          {requireCodigo && (
+            <input value={codigo} onChange={e => setCodigo(e.target.value.toUpperCase())} maxLength={6} placeholder="Código de verificación" className="w-full bg-gray-800 border border-white/10 rounded-lg px-4 py-2.5 text-white text-sm uppercase tracking-widest mb-3" />
+          )}
           <button onClick={enviarComentario} disabled={enviando} className="px-4 py-2 bg-red-600 rounded-lg text-sm disabled:opacity-50">{enviando ? 'Enviando...' : 'Enviar comentario'}</button>
         </div>
       ) : (

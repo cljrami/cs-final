@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { showToast } from '../ui/Toast';
 import ActionMenu, { type ActionItem } from '../ui/ActionMenu';
 import StatCard from '../ui/StatCard';
@@ -47,6 +47,13 @@ export default function AvisosAgenciasData() {
   const [error, setError] = useState('');
   const [search, setSearch] = useState('');
   const [filterEstado, setFilterEstado] = useState<'todos' | 'pendiente_aprobacion' | 'activo' | 'rechazada' | 'eliminada' | 'pausado'>('todos');
+  const filterRef = useRef(filterEstado);
+  const searchRef = useRef(search);
+
+  useEffect(() => {
+    filterRef.current = filterEstado;
+    searchRef.current = search;
+  }, [filterEstado, search]);
 
   // Modals
   const [approveId, setApproveId] = useState<number | null>(null);
@@ -120,9 +127,55 @@ export default function AvisosAgenciasData() {
     }
   }, [filterEstado, search, authHeaders]);
 
+  // Búsqueda por debounce: solo avisos, sin stats, sin overlay de pantalla
+  const loadAvisosOnly = useCallback(async () => {
+    setError('');
+    try {
+      const resAvisos = await fetch(`/api/admin/avisos-agencias.php?estado=${filterRef.current}&search=${searchRef.current}`, {
+        headers: authHeaders(),
+      });
+      const avisosJson = await resAvisos.json();
+      if (!avisosJson.success) {
+        setError(avisosJson.error || 'No se pudieron cargar los avisos');
+        return;
+      }
+      setAvisos((avisosJson.avisos || []).map((a: any) => ({
+        id: Number(a.id),
+        agencia_nombre: a.agencia_nombre || '',
+        agencia_slug: a.agencia_slug || '',
+        agencia_logo_url: a.agencia_logo_url || null,
+        nombre_artistico: a.nombre_artistico || '',
+        ciudad: a.agencia_ciudad || '',
+        edad: a.edad != null ? Number(a.edad) : null,
+        precio: a.precio != null ? Number(a.precio) : null,
+        estado: a.estado || 'pendiente_aprobacion',
+        foto_principal: a.foto_principal || null,
+        creado_en: a.creado_en || '',
+        motivo_rechazo: a.motivo_rechazo,
+        aprobado_en: a.aprobado_en,
+        agencia_cuenta_aprobada: a.agencia_cuenta_aprobada === 1,
+        eliminada: a.eliminado ?? false,
+      })));
+    } catch (err) {
+      setError('No se pudo conectar con el servidor');
+    }
+  }, [authHeaders]);
+
+  // Cambio de estado/filtro: carga inmediata + stats
   useEffect(() => {
+    filterRef.current = filterEstado;
+    searchRef.current = search;
     load();
-  }, [load]);
+  }, [filterEstado]);
+
+  // Debounce de búsqueda (no recarga stats, no desmonta vista)
+  useEffect(() => {
+    searchRef.current = search;
+    const timer = setTimeout(() => {
+      loadAvisosOnly();
+    }, 400);
+    return () => clearTimeout(timer);
+  }, [search]);
 
   const pausarAviso = async (id: number) => {
     try {
@@ -261,24 +314,6 @@ export default function AvisosAgenciasData() {
     a.ciudad.toLowerCase().includes(search.toLowerCase())
   );
 
-  if (loading) {
-    return (
-      <div className="space-y-4">
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-          {Array.from({ length: 4 }).map((_, i) => (
-            <div key={i} className="bg-admin-card border border-admin-border rounded-2xl p-5">
-              <Skeleton height={20} width="60%" className="mb-2" />
-              <Skeleton height={32} width="40%" />
-            </div>
-          ))}
-        </div>
-        <div className="bg-admin-card border border-admin-border rounded-2xl p-4">
-          <Skeleton height={400} />
-        </div>
-      </div>
-    );
-  }
-
   if (error) {
     return (
       <div className="bg-red-500/10 border border-red-500/30 rounded-2xl p-6 text-red-400">
@@ -291,8 +326,18 @@ export default function AvisosAgenciasData() {
     );
   }
 
-  return (
+    return (
     <div className="w-full">
+      {/* Título de sección */}
+      <div className="flex items-center justify-between mb-6">
+        <div>
+          <h1 className="text-2xl font-bold text-white flex items-center gap-2">
+            <i className="fas fa-bullhorn text-amber-400"></i> Avisos de Agencias
+          </h1>
+          <p className="text-gray-400 text-sm mt-1">Administra los avisos de agencias registradas en la plataforma</p>
+        </div>
+      </div>
+
       {/* Stats cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
         <StatCard icon="fa-file-alt" value={status?.avisos_totales ?? avisos.length} label="Total avisos" color="#f59e0b" loading={loading} />

@@ -1,0 +1,10 @@
+﻿---
+import Layout from '../../../layouts/Layout.astro';
+import DirectorioFicha from '../../../components/DirectorioFicha';
+---
+
+<Layout title="Negocio - Directorio" showNavFooter={true}>
+  <div class="min-h-screen bg-page">
+    <DirectorioFicha client:load />
+  </div>
+</Layout>

@@ -32,6 +32,7 @@ export interface Escort {
   audio_preview?: string | null;
   created_at?: string;
   fecha_aprobacion?: string;
+  es_nueva?: number;
   sticky?: number;
   sticky_orden?: number;
   disponible_ahora?: number;

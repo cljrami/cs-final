@@ -1,0 +1,12 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import DirectorioHub from '../../components/directorio/DirectorioHub';
+import DirectorioFicha from '../../components/DirectorioFicha';
+---
+
+<Layout title="Directorio de Negocios" description="Directorio de negocios y servicios en tu ciudad">
+  <div class="min-h-screen bg-[#0f0f23] text-white">
+    <DirectorioHub client:load />
+    <DirectorioFicha client:load />
+  </div>
+</Layout>

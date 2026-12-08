@@ -124,6 +124,8 @@ const GROUPS: Grupo[] = [
       { key: 'seo_pausado_description', label: 'Descripción perfil pausado' },
       { key: 'seo_perfil_titulo', label: 'Título perfil (genérico)', placeholder: 'Perfil de Escort | {site}' },
       { key: 'seo_perfil_description', label: 'Descripción perfil (genérico)', textarea: true, maxLength: 160 },
+      { key: 'seo_agencia_titulo', label: 'Título agencia', placeholder: '{nombre} - Agencia de Escorts en {ciudad} | {site}' },
+      { key: 'seo_agencia_description', label: 'Descripción agencia', textarea: true, maxLength: 160 },
     ],
   },
   {
@@ -266,6 +268,8 @@ const DEFAULTS: Record<string, string> = {
   seo_pausado_description: 'Este perfil está temporalmente pausado',
   seo_perfil_titulo: 'Perfil de Escort | Consexvip',
   seo_perfil_description: 'Perfil de escort en {ciudad}. {descripcion}',
+  seo_agencia_titulo: '{nombre} - Agencia de Escorts en {ciudad} | Consexvip',
+  seo_agencia_description: 'Agencia {nombre} en {ciudad}. Perfiles verificadas y contacto directo.',
 };
 
 function SitemapPreview() {

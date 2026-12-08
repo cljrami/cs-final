@@ -1,0 +1,13 @@
+---
+import NegocioLayout from '../../layouts/NegocioLayout.astro';
+import NegocioAuthGuard from '../../components/directorio/NegocioAuthGuard';
+import MiPlanNegocio from '../../components/directorio/MiPlanNegocio';
+---
+
+<NegocioLayout title="Mi Plan - Panel de Negocio" activePage="mi-plan">
+  <NegocioAuthGuard client:load>
+    <div class="max-w-6xl mx-auto">
+      <MiPlanNegocio client:load />
+    </div>
+  </NegocioAuthGuard>
+</NegocioLayout>

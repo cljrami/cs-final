@@ -1,62 +1,325 @@
 <?php
+ini_set('display_errors', 0);
+error_reporting(E_ALL);
+
+header('Content-Type: application/json');
+if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
+    http_response_code(200);
+    exit;
+}
+
+function generarSlugDirectorio($str)
+{
+    $str = strtolower(trim($str));
+    $str = str_replace(
+        ['á', 'é', 'í', 'ó', 'ú', 'ñ', 'ü', 'Á', 'É', 'Í', 'Ó', 'Ú', 'Ñ', 'Ü', 'à', 'è', 'ì', 'ò', 'ù'],
+        ['a', 'e', 'i', 'o', 'u', 'n', 'u', 'a', 'e', 'i', 'o', 'u', 'n', 'u', 'a', 'e', 'i', 'o', 'u'],
+        $str
+    );
+    $str = preg_replace('/[^a-z0-9]+/', '-', $str);
+    return trim($str, '-');
+}
+
 require_once __DIR__ . '/../bootstrap.php';
-$tokenData = requireAuth();
-requireAdminRole($tokenData, ['admin', 'superadmin']);
-header('Content-Type: application/json; charset=utf-8');
-$pdo = getDBConnection();
-$method = $_SERVER['REQUEST_METHOD'];
 
 try {
+    $tokenData = requireAuth();
+
+    requireAdminRole($tokenData, ['admin', 'superadmin']);
+    $pdo = getDBConnection();
+
+    $method = $_SERVER['REQUEST_METHOD'];
+
+    // === GET ===
     if ($method === 'GET') {
-        $stmt = $pdo->query("SELECT id, nombre, slug, icono, color, activa, orden FROM negocios_categorias ORDER BY orden ASC, nombre ASC");
-        $cats = $stmt->fetchAll();
-        jsonResponse(true, ['categorias' => $cats]);
-        return;
-    }
-    $input = json_decode(file_get_contents('php://input'), true) ?: [];
-    if ($method === 'POST') {
-        $nombre = trim($input['nombre'] ?? '');
-        $slug = strtolower(preg_replace('/[^a-z0-9]+/i','-', $nombre));
-        $icono = $input['icono'] ?? 'fa-store';
-        $color = $input['color'] ?? '#64748b';
-        $activa = intval($input['activa'] ?? 1);
-        $orden = intval($input['orden'] ?? 0);
-        if ($nombre === '') { jsonResponse(false, ['error'=>'Nombre requerido']); return; }
-        $chk = $pdo->prepare("SELECT id FROM negocios_categorias WHERE slug = ? OR LOWER(nombre) = LOWER(?) LIMIT 1");
-        $chk->execute([$slug, $nombre]);
-        if ($chk->fetch()) {
-            jsonResponse(false, ['error'=>'La categoría ya existe']);
-            return;
+        $search = isset($_GET['search']) ? trim($_GET['search']) : '';
+        $estado = isset($_GET['estado']) ? $_GET['estado'] : 'todos';
+        $page = isset($_GET['page']) ? max(1, intval($_GET['page'])) : 1;
+        $limit = isset($_GET['limit']) ? max(1, min(100, intval($_GET['limit']))) : 50;
+        $offset = ($page - 1) * $limit;
+
+        $stats = [
+            'total' => (int)$pdo->query("SELECT COUNT(*) FROM directorio_categorias")->fetchColumn(),
+            'activas' => (int)$pdo->query("SELECT COUNT(*) FROM directorio_categorias WHERE activa = 1")->fetchColumn(),
+            'inactivas' => (int)$pdo->query("SELECT COUNT(*) FROM directorio_categorias WHERE activa = 0")->fetchColumn(),
+        ];
+
+        $where = [];
+        $params = [];
+
+        if ($estado === 'activas') {
+            $where[] = 'activa = 1';
+        } elseif ($estado === 'inactivas') {
+            $where[] = 'activa = 0';
         }
-        $stmt = $pdo->prepare("INSERT INTO negocios_categorias (nombre, slug, icono, color, activa, orden) VALUES (?,?,?,?,?,?)");
-        $stmt->execute([$nombre,$slug,$icono,$color,$activa,$orden]);
-        jsonResponse(true, ['message'=>'Categoría creada']);
-        return;
+
+        if ($search !== '') {
+            $where[] = '(nombre LIKE ? OR slug LIKE ?)';
+            $params[] = '%' . $search . '%';
+            $params[] = '%' . $search . '%';
+        }
+
+        $whereClause = $where ? 'WHERE ' . implode(' AND ', $where) : '';
+
+        $countSql = "SELECT COUNT(*) FROM directorio_categorias $whereClause";
+        $countStmt = $pdo->prepare($countSql);
+        $countStmt->execute($params);
+        $totalFiltered = (int)$countStmt->fetchColumn();
+
+        $sql = "
+            SELECT 
+                id,
+                nombre,
+                slug,
+                descripcion,
+                icono,
+                color,
+                orden,
+                activa,
+                created_at
+            FROM directorio_categorias
+            $whereClause
+            ORDER BY orden ASC, nombre ASC
+            LIMIT ? OFFSET ?
+        ";
+
+        $stmt = $pdo->prepare($sql);
+        $allParams = array_merge($params, [$limit, $offset]);
+        $stmt->execute($allParams);
+
+        $categorias = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+        echo json_encode([
+            'success' => true,
+            'stats' => $stats,
+            'categorias' => $categorias,
+            'pagination' => [
+                'page' => $page,
+                'limit' => $limit,
+                'total' => $totalFiltered,
+                'pages' => ceil($totalFiltered / $limit),
+                'hasMore' => ($page * $limit) < $totalFiltered
+            ]
+        ]);
+        exit;
     }
+
+    // === POST ===
+    if ($method === 'POST') {
+        $input = json_decode(file_get_contents('php://input'), true);
+
+        $nombre = isset($input['nombre']) ? trim($input['nombre']) : '';
+        $slug = isset($input['slug']) ? trim($input['slug']) : '';
+        $descripcion = isset($input['descripcion']) ? trim($input['descripcion']) : '';
+        $icono = isset($input['icono']) ? trim($input['icono']) : 'fa-tag';
+        $color = isset($input['color']) ? trim($input['color']) : '#6366f1';
+        $orden = isset($input['orden']) ? intval($input['orden']) : 0;
+        $activa = isset($input['activa']) ? (int)$input['activa'] : 1;
+
+        if (empty($slug) && !empty($nombre)) {
+            $slug = generarSlugDirectorio($nombre);
+        }
+
+        $fieldErrors = [];
+
+        if (empty($nombre)) {
+            $fieldErrors['nombre'] = 'El nombre es obligatorio';
+        } elseif (strlen($nombre) < 2) {
+            $fieldErrors['nombre'] = 'Mínimo 2 caracteres';
+        } elseif (strlen($nombre) > 100) {
+            $fieldErrors['nombre'] = 'Máximo 100 caracteres';
+        }
+
+        if (empty($fieldErrors['nombre'])) {
+            $checkStmt = $pdo->prepare("SELECT id, nombre FROM directorio_categorias WHERE LOWER(nombre) = LOWER(?)");
+            $checkStmt->execute([$nombre]);
+            if ($checkStmt->fetch()) {
+                $fieldErrors['nombre'] = 'Ya existe una categoría con ese nombre';
+            }
+        }
+
+        if (!empty($slug)) {
+            $slugCheck = $pdo->prepare("SELECT id FROM directorio_categorias WHERE slug = ?");
+            $slugCheck->execute([$slug]);
+            if ($slugCheck->fetch()) {
+                $fieldErrors['slug'] = 'Ya existe ese slug';
+            }
+        }
+
+        if (!empty($fieldErrors)) {
+            http_response_code(422);
+            echo json_encode(['success' => false, 'fieldErrors' => $fieldErrors]);
+            exit;
+        }
+
+        $stmt = $pdo->prepare("
+            INSERT INTO directorio_categorias (nombre, slug, descripcion, icono, color, orden, activa)
+            VALUES (?, ?, ?, ?, ?, ?, ?)
+        ");
+        $stmt->execute([$nombre, $slug, $descripcion, $icono, $color, $orden, $activa]);
+        $newId = $pdo->lastInsertId();
+
+        echo json_encode([
+            'success' => true,
+            'message' => 'Categoría creada',
+            'categoria' => [
+                'id' => (int)$newId,
+                'nombre' => $nombre,
+                'slug' => $slug,
+                'descripcion' => $descripcion,
+                'icono' => $icono,
+                'color' => $color,
+                'orden' => $orden,
+                'activa' => $activa,
+            ]
+        ]);
+        exit;
+    }
+
+    // === PUT ===
     if ($method === 'PUT') {
-        $id = intval($input['id'] ?? 0);
-        if (!$id) { jsonResponse(false, ['error'=>'ID requerido']); return; }
-        $nombre = trim($input['nombre'] ?? '');
-        $slug = strtolower(preg_replace('/[^a-z0-9]+/i','-', $nombre ?: ''));
-        $icono = $input['icono'] ?? 'fa-store';
-        $color = $input['color'] ?? '#64748b';
-        $activa = intval($input['activa'] ?? 1);
-        $orden = intval($input['orden'] ?? 0);
-        $stmt = $pdo->prepare("UPDATE negocios_categorias SET nombre=?, slug=?, icono=?, color=?, activa=?, orden=? WHERE id=?");
-        $stmt->execute([$nombre,$slug,$icono,$color,$activa,$orden,$id]);
-        jsonResponse(true, ['message'=>'Categoría actualizada']);
-        return;
+        $input = json_decode(file_get_contents('php://input'), true);
+        $id = isset($input['id']) ? intval($input['id']) : 0;
+
+        if ($id <= 0) {
+            http_response_code(400);
+            echo json_encode(['success' => false, 'error' => 'ID no válido']);
+            exit;
+        }
+
+        $checkStmt = $pdo->prepare("SELECT id FROM directorio_categorias WHERE id = ?");
+        $checkStmt->execute([$id]);
+        if (!$checkStmt->fetch()) {
+            http_response_code(404);
+            echo json_encode(['success' => false, 'error' => 'No encontrada']);
+            exit;
+        }
+
+        $updates = [];
+        $values = [];
+        $fieldErrors = [];
+
+        if (isset($input['nombre'])) {
+            $nombre = trim($input['nombre']);
+            if (empty($nombre)) {
+                $fieldErrors['nombre'] = 'El nombre no puede estar vacío';
+            } elseif (strlen($nombre) > 100) {
+                $fieldErrors['nombre'] = 'Máximo 100 caracteres';
+            } else {
+                $dupStmt = $pdo->prepare("SELECT id FROM directorio_categorias WHERE LOWER(nombre) = LOWER(?) AND id != ?");
+                $dupStmt->execute([$nombre, $id]);
+                if ($dupStmt->fetch()) {
+                    $fieldErrors['nombre'] = 'Ya existe otra categoría con ese nombre';
+                } else {
+                    $updates[] = 'nombre = ?';
+                    $values[] = $nombre;
+                }
+            }
+        }
+
+        if (isset($input['slug'])) {
+            $slug = trim($input['slug']);
+            if (!empty($slug)) {
+                $dupSlug = $pdo->prepare("SELECT id FROM directorio_categorias WHERE slug = ? AND id != ?");
+                $dupSlug->execute([$slug, $id]);
+                if ($dupSlug->fetch()) {
+                    $fieldErrors['slug'] = 'Slug duplicado';
+                } else {
+                    $updates[] = 'slug = ?';
+                    $values[] = $slug;
+                }
+            }
+        }
+
+        if (isset($input['descripcion'])) {
+            $updates[] = 'descripcion = ?';
+            $values[] = trim($input['descripcion']);
+        }
+
+        if (isset($input['icono'])) {
+            $updates[] = 'icono = ?';
+            $values[] = trim($input['icono']);
+        }
+
+        if (isset($input['color'])) {
+            $updates[] = 'color = ?';
+            $values[] = trim($input['color']);
+        }
+
+        if (isset($input['orden'])) {
+            $updates[] = 'orden = ?';
+            $values[] = intval($input['orden']);
+        }
+
+        if (isset($input['activa'])) {
+            $updates[] = 'activa = ?';
+            $values[] = (int)$input['activa'];
+        }
+
+        if (!empty($fieldErrors)) {
+            http_response_code(422);
+            echo json_encode(['success' => false, 'fieldErrors' => $fieldErrors]);
+            exit;
+        }
+
+        if (empty($updates)) {
+            http_response_code(400);
+            echo json_encode(['success' => false, 'error' => 'Sin cambios']);
+            exit;
+        }
+
+        $values[] = $id;
+        $sql = "UPDATE directorio_categorias SET " . implode(', ', $updates) . " WHERE id = ?";
+        $stmt = $pdo->prepare($sql);
+        $stmt->execute($values);
+
+        $getStmt = $pdo->prepare("SELECT * FROM directorio_categorias WHERE id = ?");
+        $getStmt->execute([$id]);
+        $categoria = $getStmt->fetch(PDO::FETCH_ASSOC);
+
+        echo json_encode([
+            'success' => true,
+            'message' => 'Actualizada',
+            'categoria' => $categoria
+        ]);
+        exit;
     }
+
+    // === DELETE ===
     if ($method === 'DELETE') {
-        $id = intval($_GET['id'] ?? 0);
-        if (!$id) { jsonResponse(false, ['error'=>'ID requerido']); return; }
-        $stmt = $pdo->prepare("DELETE FROM negocios_categorias WHERE id=?");
+        $id = isset($_GET['id']) ? intval($_GET['id']) : 0;
+
+        if ($id <= 0) {
+            http_response_code(400);
+            echo json_encode(['success' => false, 'error' => 'ID no válido']);
+            exit;
+        }
+
+        $checkStmt = $pdo->prepare("SELECT nombre FROM directorio_categorias WHERE id = ?");
+        $checkStmt->execute([$id]);
+        $categoria = $checkStmt->fetch(PDO::FETCH_ASSOC);
+
+        if (!$categoria) {
+            http_response_code(404);
+            echo json_encode(['success' => false, 'error' => 'No encontrada']);
+            exit;
+        }
+
+        $stmt = $pdo->prepare("DELETE FROM directorio_categorias WHERE id = ?");
         $stmt->execute([$id]);
-        jsonResponse(true, ['message'=>'Categoría eliminada']);
-        return;
+
+        echo json_encode(['success' => true, 'message' => 'Eliminada']);
+        exit;
     }
-    jsonResponse(false, ['error'=>'Método no soportado']);
-} catch (Throwable $e) {
+
+    http_response_code(405);
+    echo json_encode(['success' => false, 'error' => 'Método no permitido']);
+} catch (PDOException $e) {
+    error_log("Error directorio-categorias.php PDO: " . $e->getMessage());
     http_response_code(500);
-    jsonResponse(false, ['error'=>$e->getMessage()]);
+    echo json_encode(['success' => false, 'error' => 'Error de base de datos']);
+} catch (Throwable $e) {
+    error_log("Error directorio-categorias.php: " . $e->getMessage());
+    http_response_code(500);
+    echo json_encode(['success' => false, 'error' => 'Error del servidor']);
 }

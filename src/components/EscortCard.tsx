@@ -125,7 +125,7 @@ export default function EscortCard({ escort, skeleton = false, priority = false 
           </span>
         )}
 
-        {isNueva(escort.fecha_aprobacion) && (
+        {(escort.es_nueva === 1 || isNueva(escort.fecha_aprobacion)) && (
           <span
             className="absolute top-2 right-2 z-10
               bg-gradient-to-r from-amber-400 via-amber-500 to-orange-500

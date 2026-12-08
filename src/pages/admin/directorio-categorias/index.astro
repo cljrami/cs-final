@@ -1,0 +1,14 @@
+---
+import AdminLayout from "../../../layouts/AdminLayout.astro";
+import Sidebar from "../../../components/admin/Sidebar";
+import AuthGuard from "../../../components/admin/AuthGuard";
+import DirectorioCategoriasData from "../../../components/admin/DirectorioCategoriasData";
+
+---
+<AdminLayout title="Categorías Directorio" activePage="directorio-categorias">
+  <Sidebar slot="sidebar" activePage="directorio-categorias" client:load />
+
+  <AuthGuard client:only="react">
+    <DirectorioCategoriasData client:only="react" />
+  </AuthGuard>
+</AdminLayout>

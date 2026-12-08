@@ -9,6 +9,10 @@ export function fileUrl(url: string | null | undefined, token: string | null | u
   if (!url) return '';
   let u = url.trim();
 
+  // Comprobantes del directorio: viven bajo /api/directorio/uploads/ y se
+  // sirven directo (no pasan por serve-upload.php ni llevan token).
+  if (u.includes('/api/directorio/uploads/')) return u;
+
   // Normalizar rutas legacy guardadas con o sin slash inicial.
   if (!u.startsWith('/api/serve-upload.php')) {
     const privatePath = u.match(/(?:^|\/)(uploads\/(?:comprobantes|verificaciones)\/.*)$/);

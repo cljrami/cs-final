@@ -134,3 +134,8 @@ Header always set Strict-Transport-Security "max-age=31536000"
     Header set Cache-Control "public, max-age=0, must-revalidate"
   </IfModule>
 </FilesMatch>
+
+# Directorio negocio (ficha publica por slug)
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule ^directorio/negocio/([a-z0-9-]+)/?$ /directorio/negocio/index.html [L,QSA]

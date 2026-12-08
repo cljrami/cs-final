@@ -2,8 +2,48 @@
 // src/pages/agencias.astro
 import Layout from "../layouts/Layout.astro";
 import AgenciasPublicPage from "../components/AgenciasPublicPage";
+
+// Extraer el slug de la URL (/agencias/afroditas -> afroditas)
+const slugFromPath = () => {
+  if (typeof window === 'undefined') return '';
+  const path = window.location.pathname;
+  const match = path.match(/^\/agencias\/([^/]+)\/?$/);
+  return match ? decodeURIComponent(match[1]) : '';
+};
+
+const slug = slugFromPath();
+
+async function fetchAgenciaData() {
+  try {
+    const res = await fetch(`/api/agencias/publicas.php?slug=${slug}`, { cache: 'no-store' });
+    const data = await res.json();
+    if (data.success && data.agencia) {
+      return {
+        nombre: data.agencia.nombre || '',
+        ciudad: data.agencia.ciudad || '',
+        descripcion: data.agencia.descripcion || '',
+        logo_url: data.agencia.logo_url || '',
+      };
+    }
+    return null;
+  } catch (e) {
+    console.error('Error fetching agencia data:', e);
+    return null;
+  }
+}
+
+const agencia = await fetchAgenciaData();
 ---
 
-<Layout title="Agencias | ConsexVIP" page="directorio">
+<Layout
+  title={agencia ? agencia.nombre : 'Agencias | ConsexVIP'}
+  page="agencia"
+  vars={{
+    nombre: agencia ? agencia.nombre : '',
+    ciudad: agencia ? agencia.ciudad : '',
+    descripcion: agencia ? agencia.descripcion : '',
+  }}
+>
   <AgenciasPublicPage client:load />
 </Layout>
+---

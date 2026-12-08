@@ -10,6 +10,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
 }
 
 require_once __DIR__ . '/../bootstrap.php';
+require_once __DIR__ . '/../lib/crear-pagina-ciudad.php';
 
 try {
     $tokenData = requireAuth();
@@ -112,6 +113,12 @@ try {
         $orden = isset($input['orden']) ? intval($input['orden']) : 0;
         $activa = isset($input['activa']) ? (int)$input['activa'] : 1;
 
+        // Generar slug a partir del nombre
+        $slug = strtolower($nombre);
+        $slug = preg_replace('/[^a-z0-9]+/', '-', $slug);
+        $slug = trim($slug, '-');
+        $slug = preg_replace('/-+/', '-', $slug);
+
         // === VALIDACIÓN CON ERRORES POR CAMPO ===
         $fieldErrors = [];
 
@@ -149,6 +156,9 @@ try {
         ");
         $stmt->execute([$nombre, $orden, $activa]);
         $newId = $pdo->lastInsertId();
+
+        // Crear página estática automáticamente
+        crearPaginaEstaticaCiudad($slug, $nombre);
 
         echo json_encode([
             'success' => true,

@@ -1,0 +1,11 @@
+﻿---
+import AdminLayout from '../../../layouts/AdminLayout.astro';
+import AuthGuard from '../../../components/admin/AuthGuard';
+import DirectorioAdminEditar from '../../../components/directorio/DirectorioAdminEditar';
+---
+
+<AdminLayout title="Editar anuncio" activePage="directorio">
+  <AuthGuard client:load>
+    <DirectorioAdminEditar client:load />
+  </AuthGuard>
+</AdminLayout>

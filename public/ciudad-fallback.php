@@ -7,15 +7,10 @@ if (!$slug) {
     exit;
 }
 
-// Cargar ciudades desde API interno
-$apiUrl = 'http://localhost/api/ciudades/listado.php';
+// Cargar ciudades desde API (dominio público - HTTPS)
+$apiUrl = 'https://www.consexvip.cl/api/ciudades/listado.php';
 $context = stream_context_create(['http' => ['timeout' => 5]]);
 $raw = @file_get_contents($apiUrl, false, $context);
-if ($raw === false) {
-    // Intentar con dominio público
-    $apiUrl = 'https://www.consexvip.cl/api/ciudades/listado.php';
-    $raw = @file_get_contents($apiUrl, false, $context);
-}
 $data = json_decode($raw ?: '', true);
 $ciudadNombre = null;
 if (isset($data['success']) && $data['success'] && is_array($data['data'])) {

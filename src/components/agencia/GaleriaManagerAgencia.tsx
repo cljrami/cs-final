@@ -55,7 +55,6 @@ export default function GaleriaManagerAgencia({
   const [permiteAudio, setPermiteAudio] = useState(false);
   const [currentAudioUrl, setCurrentAudioUrl] = useState<string | null>(null);
   const [planError, setPlanError] = useState('');
-  const fileInputRef = useRef<HTMLInputElement>(null);
   const gridRef = useRef<HTMLDivElement>(null);
   const tokenRef = useRef<string>('');
 
@@ -99,8 +98,10 @@ export default function GaleriaManagerAgencia({
       const data = await res.json();
       if (!data.success) throw new Error(data.error || 'Error al cargar plan');
       setPermiteAudio(Boolean(data.permite_audio));
-      if (data.max_fotos_por_aviso !== undefined) setMaxFotosState(data.max_fotos_por_aviso);
-      if (data.max_videos_por_aviso !== undefined) setMaxVideosState(data.max_videos_por_aviso);
+      const maxFotosApi = Number(data.max_fotos_por_aviso);
+      if (Number.isFinite(maxFotosApi) && maxFotosApi >= 0) setMaxFotosState(maxFotosApi);
+      const maxVideosApi = Number(data.max_videos_por_aviso);
+      if (Number.isFinite(maxVideosApi) && maxVideosApi >= 0) setMaxVideosState(maxVideosApi);
     } catch (err: any) {
       setPlanError(err.message || 'Error al cargar plan');
     }
@@ -226,12 +227,15 @@ export default function GaleriaManagerAgencia({
       setUploads((prev) => prev.filter((u) => u.tempId !== tempId));
 
       if (!result.success) {
-        setError(result.error || 'Error al subir');
+        const msg = result.error || 'Error al subir';
+        setError(msg);
+        showToast(msg, 'error');
         return;
       }
 
       if (result.duplicados > 0) {
         setError('Foto duplicada ignorada');
+        showToast('Foto duplicada ignorada', 'info');
         setTimeout(() => setError(''), 3000);
         return;
       }
@@ -241,7 +245,9 @@ export default function GaleriaManagerAgencia({
       setTimeout(() => setSuccessMsg(''), 2000);
     } catch (err: any) {
       setUploads((prev) => prev.filter((u) => u.tempId !== tempId));
-      setError(err.message || 'Error al subir');
+      const msg = err.message || 'Error al subir';
+      setError(msg);
+      showToast(msg, 'error');
     }
   };
 
@@ -385,7 +391,16 @@ export default function GaleriaManagerAgencia({
       {error && (
         <div className="bg-red-500/10 border border-red-500/30 text-red-400 px-4 py-3 rounded-xl flex items-center gap-2">
           <i className="fas fa-exclamation-triangle"></i>{error}
-          <button onClick={() => setError('')} className="ml-auto text-red-400/70 hover:text-red-400">
+          <button type="button" onClick={() => setError('')} className="ml-auto text-red-400/70 hover:text-red-400">
+            <i className="fas fa-times"></i>
+          </button>
+        </div>
+      )}
+
+      {planError && (
+        <div className="bg-red-500/10 border border-red-500/30 text-red-400 px-4 py-3 rounded-xl flex items-center gap-2">
+          <i className="fas fa-exclamation-triangle"></i>{planError}
+          <button type="button" onClick={() => setPlanError('')} className="ml-auto text-red-400/70 hover:text-red-400">
             <i className="fas fa-times"></i>
           </button>
         </div>
@@ -423,19 +438,6 @@ export default function GaleriaManagerAgencia({
               </span>
             </div>
           </div>
-
-          <input
-            ref={fileInputRef}
-            type="file"
-            multiple
-            accept="image/jpeg,image/png,image/webp,image/avif,image/gif"
-            onChange={(e) => {
-              if (e.target.files?.length) handleFiles(e.target.files);
-              e.target.value = '';
-            }}
-            className="hidden"
-            disabled={!avisoId}
-          />
 
           <div ref={gridRef} className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
             {uploads.map((u) => (
@@ -506,6 +508,7 @@ export default function GaleriaManagerAgencia({
                 }`}>
                   <div className="absolute bottom-0 left-0 right-0 p-3 flex items-center justify-between">
                     <button
+                      type="button"
                       onClick={(e) => { e.stopPropagation(); setPortada(foto.id); }}
                       className={`w-9 h-9 rounded-full flex items-center justify-center transition-all ${
                         foto.esPortada
@@ -517,6 +520,7 @@ export default function GaleriaManagerAgencia({
                       <i className={`fas ${foto.esPortada ? 'fa-star' : 'fa-regular fa-star'}`}></i>
                     </button>
                     <button
+                      type="button"
                       onClick={(e) => { e.stopPropagation(); confirmEliminar(foto.id); }}
                       className="w-9 h-9 rounded-full bg-red-500/80 hover:bg-red-500 text-white flex items-center justify-center transition-all"
                       title="Eliminar"
@@ -538,18 +542,28 @@ export default function GaleriaManagerAgencia({
             ))}
 
             {libreFotos > 0 && avisoId && (
-              <button
-                onClick={() => fileInputRef.current?.click()}
-                className="relative aspect-3/4 rounded-2xl border-2 border-dashed border-gray-700 hover:border-red-500/60 hover:bg-red-500/5 transition-all duration-300 flex flex-col items-center justify-center gap-2 group"
+              <label
+                className="relative aspect-3/4 rounded-2xl border-2 border-dashed border-gray-700 hover:border-red-500/60 hover:bg-red-500/5 transition-all duration-300 flex flex-col items-center justify-center gap-2 group cursor-pointer"
+                aria-label="Agregar fotos"
               >
-                <div className="w-14 h-14 rounded-full bg-gray-800 group-hover:bg-red-500/20 flex items-center justify-center group-hover:scale-110 transition-all">
+                <input
+                  type="file"
+                  multiple
+                  accept="image/jpeg,image/png,image/webp,image/avif,image/gif"
+                  onChange={(e) => {
+                    if (e.target.files?.length) handleFiles(e.target.files);
+                    e.target.value = '';
+                  }}
+                  className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
+                />
+                <div className="w-14 h-14 rounded-full bg-gray-800 group-hover:bg-red-500/20 flex items-center justify-center group-hover:scale-110 transition-all pointer-events-none">
                   <i className="fas fa-plus text-gray-500 group-hover:text-red-400 text-2xl transition-colors"></i>
                 </div>
-                <span className="text-gray-500 group-hover:text-gray-300 text-sm font-medium transition-colors">Agregar</span>
-                <span className="text-gray-600 text-xs">
+                <span className="text-gray-500 group-hover:text-gray-300 text-sm font-medium transition-colors pointer-events-none">Agregar</span>
+                <span className="text-gray-600 text-xs pointer-events-none">
                   {libreFotos} foto{libreFotos === 1 ? '' : 's'} · {maxVideosState > 0 ? `${libreVideos} video${libreVideos === 1 ? '' : 's'}` : 'sin videos'}
                 </span>
-              </button>
+              </label>
             )}
           </div>
 

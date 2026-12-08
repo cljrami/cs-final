@@ -362,6 +362,35 @@ function requireEscortAuth(): array
 }
 
 /**
+ * Requiere autenticación de usuario negocio (directorio).
+ * El token debe ser de tipo 'negocio' y la cuenta debe estar activa.
+ */
+function requireNegocioAuth(): array
+{
+    $payload = requireAuth();
+
+    if (($payload['tipo'] ?? '') !== 'negocio') {
+        jsonError('Se requiere autenticación de negocio', 401);
+    }
+
+    try {
+        $pdo = getDBConnection();
+        $stmt = $pdo->prepare("SELECT estado FROM usuarios_negocios WHERE id = ?");
+        $stmt->execute([$payload['id']]);
+        $usuario = $stmt->fetch(PDO::FETCH_ASSOC);
+
+        if (!$usuario || ($usuario['estado'] ?? '') !== 'activo') {
+            jsonError('Cuenta no disponible', 401);
+        }
+    } catch (Throwable $e) {
+        error_log("Error en requireNegocioAuth: " . $e->getMessage());
+        jsonError('Error del servidor', 500);
+    }
+
+    return $payload;
+}
+
+/**
  * Verificación estricta de un token de escort, para endpoints que autentican
  * con `verifyToken()` en lugar de `requireAuth()`.
  *

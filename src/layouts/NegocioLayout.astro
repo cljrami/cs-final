@@ -1,0 +1,128 @@
+---
+// src/layouts/NegocioLayout.astro
+import "../styles/global.css";
+import "@fortawesome/fontawesome-free/css/fontawesome.min.css";
+import "../styles/fa-fontfaces.css";
+import NegocioSidebar from "../components/directorio/NegocioSidebar";
+
+interface Props {
+  title: string;
+  activePage?: string;
+}
+
+const { title, activePage = "panel" } = Astro.props;
+---
+
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" sizes="any" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
+    <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
+    <meta name="theme-color" content="#0a0a0f" />
+    <title>{title} | Panel de Negocio</title>
+    <meta name="robots" content="noindex, follow" />
+    <link rel="preload" href="/fonts/inter-latin-variable.woff2" as="font" type="font/woff2" crossorigin />
+  </head>
+  <body class="bg-negocio-bg text-negocio-text antialiased overflow-x-hidden">
+    <NegocioSidebar client:load activePage={activePage} />
+
+    <main class="lg:ml-[260px] min-h-screen flex flex-col transition-all duration-300">
+      <header class="bg-negocio-card border-b border-negocio-border px-4 sm:px-6 py-4 flex justify-between items-center sticky top-0 z-40 backdrop-blur-sm bg-opacity-95">
+        <div class="text-sm text-negocio-muted flex items-center min-w-0 flex-1 pr-4">
+          <span class="lg:hidden w-10 flex-shrink-0"></span>
+          <div class="flex items-center min-w-0">
+            <i class="fas fa-store mr-2 text-red-500 flex-shrink-0"></i>
+            <span class="hidden sm:inline flex-shrink-0">Negocio</span>
+            <span class="hidden sm:inline mx-2 text-negocio-border flex-shrink-0">/</span>
+            <span class="text-negocio-text font-medium truncate">{title}</span>
+          </div>
+        </div>
+
+        <div class="flex gap-2 sm:gap-3 items-center flex-shrink-0">
+          <a
+            href="/directorio"
+            class="bg-transparent border border-negocio-border text-negocio-muted h-9 px-3 rounded-lg hover:text-negocio-text hover:border-negocio-muted transition-all duration-200 flex items-center justify-center gap-2 text-sm"
+            aria-label="Ver directorio"
+          >
+            <i class="fas fa-globe"></i>
+            <span class="hidden sm:inline">Directorio</span>
+          </a>
+          <a
+            href="/"
+            target="_blank"
+            class="bg-transparent border border-negocio-border text-negocio-muted w-9 h-9 sm:w-10 sm:h-10 rounded-lg hover:text-negocio-text hover:border-negocio-muted transition-all duration-200 flex items-center justify-center"
+            aria-label="Ver sitio"
+          >
+            <i class="fas fa-external-link-alt text-sm sm:text-base"></i>
+          </a>
+        </div>
+      </header>
+
+      <div class="p-4 sm:p-6 lg:p-8 flex-1 animate-fadeIn">
+        <slot />
+      </div>
+    </main>
+  </body>
+</html>
+
+<style is:global>
+  @import "tailwindcss";
+
+  @theme {
+    --color-black: #000000;
+    --color-white: #ffffff;
+    --color-negocio-bg: #0a0a0f;
+    --color-negocio-card: #13131a;
+    --color-negocio-border: #2d2d44;
+    --color-negocio-text: #ffffff;
+    --color-negocio-muted: #9ca3af;
+    --color-negocio-accent: #ef4444;
+  }
+
+  body {
+    font-family: "Inter", system-ui, -apple-system, sans-serif;
+    background-color: #0a0a0f;
+    color: #ffffff;
+  }
+  @font-face {
+    font-family: 'Inter';
+    font-style: normal;
+    font-weight: 300 800;
+    font-display: swap;
+    src: url('/fonts/inter-latin-variable.woff2') format('woff2');
+  }
+
+  @keyframes fadeIn {
+    from {
+      opacity: 0;
+      transform: translateY(10px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+  .animate-fadeIn {
+    animation: fadeIn 0.4s ease-out;
+  }
+
+  ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  ::-webkit-scrollbar-track {
+    background: #0a0a0f;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: #2d2d44;
+    border-radius: 3px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: #3d3d5c;
+  }
+</style>

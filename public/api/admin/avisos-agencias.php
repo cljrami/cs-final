@@ -45,8 +45,9 @@ try {
     // Búsqueda por nombre artístico o agencia
     if ($search !== '') {
         if ($where !== '') $where .= ' AND ';
-        $where .= '(av.nombre_artistico LIKE :search OR a.nombre LIKE :search)';
-        $params[':search'] = '%' . $search . '%';
+        $where .= '(av.nombre_artistico LIKE :search1 OR a.nombre LIKE :search2)';
+        $params[':search1'] = '%' . $search . '%';
+        $params[':search2'] = '%' . $search . '%';
     }
 
     $countWhere = $where !== '' ? $where : '1';

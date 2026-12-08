@@ -1,0 +1,11 @@
+---
+import NegocioLayout from '../../layouts/NegocioLayout.astro';
+import NegocioAuthGuard from '../../components/directorio/NegocioAuthGuard';
+import NegocioMisDatos from '../../components/directorio/NegocioMisDatos';
+---
+
+<NegocioLayout title="Mis Datos - Panel de Negocio" activePage="datos">
+  <NegocioAuthGuard client:load>
+    <NegocioMisDatos client:load />
+  </NegocioAuthGuard>
+</NegocioLayout>

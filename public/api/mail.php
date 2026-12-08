@@ -643,3 +643,157 @@ function getAgencyEmailTemplates(): array
         ],
     ];
 }
+
+/**
+ * Datos del anuncio y su dueño para los correos del directorio de negocios.
+ */
+function mailNegocioAnuncioById(int $anuncioId): ?array
+{
+    try {
+        $pdo = getDBConnection();
+        $stmt = $pdo->prepare("
+            SELECT a.id, a.nombre_negocio, a.slug, a.estado,
+                   u.nombre AS usuario_nombre, u.email AS usuario_email
+            FROM directorio_anuncios a
+            INNER JOIN usuarios_negocios u ON u.id = a.usuario_negocio_id
+            WHERE a.id = ?
+            LIMIT 1
+        ");
+        $stmt->execute([$anuncioId]);
+        $row = $stmt->fetch(PDO::FETCH_ASSOC);
+        return $row ?: null;
+    } catch (Throwable $e) {
+        error_log('mail.php mailNegocioAnuncioById error: ' . $e->getMessage());
+        return null;
+    }
+}
+
+/**
+ * Render + envío de una plantilla de negocio.
+ */
+function sendNegocioTemplate(string $email, string $nombre, string $codigo, array $vars, string $fallbackHtml, string $fallbackSubject): bool
+{
+    try {
+        if (!filter_var($email, FILTER_VALIDATE_EMAIL)) return false;
+        $vars['nombre'] = htmlspecialchars($nombre, ENT_QUOTES, 'UTF-8');
+        $vars['site_url'] = SITE_URL;
+        $tpl = applyMailTemplate($codigo, $vars, $fallbackHtml, ['asunto' => $fallbackSubject, 'nombre' => $codigo]);
+        return sendMail($email, $tpl['asunto'], mailHeader($tpl['asunto']) . $tpl['html'] . mailFooter());
+    } catch (Throwable $e) {
+        error_log('mail.php sendNegocioTemplate error: ' . $e->getMessage());
+        return false;
+    }
+}
+
+/**
+ * Bienvenida a un nuevo usuario de negocio del directorio.
+ */
+function sendWelcomeNegocio(string $email, string $nombre): bool
+{
+    try {
+        $nombreFinal = $nombre !== '' ? $nombre : 'Negocio';
+        $nombreSafe = htmlspecialchars($nombreFinal, ENT_QUOTES, 'UTF-8');
+        $emailSafe = htmlspecialchars($email, ENT_QUOTES, 'UTF-8');
+        $loginUrl = SITE_URL . '/negocio/login';
+        $fallback = '<p>Hola <strong style="color:#ffffff">' . $nombreSafe . '</strong>,</p>'
+            . '<p>Tu cuenta de negocio fue creada correctamente y ya forma parte del directorio de ConsexVIP.</p>'
+            . '<table class="info"><tr><td>Email:</td><td>' . $emailSafe . '</td></tr></table>'
+            . '<p>Desde tu panel podrás crear tu anuncio, gestionar tus datos y revisar el estado de publicación.</p>'
+            . '<p style="text-align:center;margin:32px 0"><a href="' . $loginUrl . '" class="btn">Ingresar a mi panel</a></p>'
+            . '<p class="warning">Si el botón no funciona, copia y pega este enlace en tu navegador:</p>'
+            . '<p class="fallback">' . $loginUrl . '</p>';
+        return sendNegocioTemplate($email, $nombreFinal, 'welcome_negocio', [
+            'email' => $emailSafe,
+        ], $fallback, 'Bienvenido a ConsexVIP - Panel de Negocio');
+    } catch (Throwable $e) {
+        error_log('mail.php sendWelcomeNegocio error: ' . $e->getMessage());
+        return false;
+    }
+}
+
+/**
+ * Anuncio de negocio aprobado.
+ */
+function sendNegocioAprobado(int $anuncioId): bool
+{
+    try {
+        $anuncio = mailNegocioAnuncioById($anuncioId);
+        if (!$anuncio || empty($anuncio['usuario_email'])) return false;
+        $nombre = $anuncio['usuario_nombre'] ?: 'Negocio';
+        $nombreNegocio = $anuncio['nombre_negocio'] ?: $nombre;
+        $nombreSafe = htmlspecialchars($nombreNegocio, ENT_QUOTES, 'UTF-8');
+        $urlPublica = SITE_URL . '/directorio/negocio/' . rawurlencode($anuncio['slug']);
+        $panelUrl = SITE_URL . '/directorio/panel';
+        $fallback = '<p>Hola <strong style="color:#ffffff">' . htmlspecialchars($nombre, ENT_QUOTES, 'UTF-8') . '</strong>,</p>'
+            . '<p>Tu anuncio <strong class="text-green">' . $nombreSafe . '</strong> fue <strong class="text-green">aprobado</strong> y ya está visible en el directorio de negocios.</p>'
+            . '<p style="text-align:center;margin:32px 0"><a href="' . $urlPublica . '" class="btn">Ver mi anuncio</a></p>'
+            . '<p><a href="' . $panelUrl . '">Ir a mi panel de negocio</a></p>'
+            . '<p class="fallback">' . $urlPublica . '</p>';
+        return sendNegocioTemplate($anuncio['usuario_email'], $nombre, 'negocio_aprobado', [
+            'nombre_negocio' => $nombreSafe,
+            'url_publica' => $urlPublica,
+            'panel_url' => $panelUrl,
+        ], $fallback, 'Tu negocio fue aprobado - ConsexVIP');
+    } catch (Throwable $e) {
+        error_log('mail.php sendNegocioAprobado error: ' . $e->getMessage());
+        return false;
+    }
+}
+
+/**
+ * Anuncio de negocio rechazado.
+ */
+function sendNegocioRechazado(int $anuncioId, string $motivo = ''): bool
+{
+    try {
+        $anuncio = mailNegocioAnuncioById($anuncioId);
+        if (!$anuncio || empty($anuncio['usuario_email'])) return false;
+        $nombre = $anuncio['usuario_nombre'] ?: 'Negocio';
+        $nombreNegocio = $anuncio['nombre_negocio'] ?: $nombre;
+        $motivoFinal = $motivo !== '' ? $motivo : 'No especificado';
+        $panelUrl = SITE_URL . '/directorio/panel';
+        $fallback = '<p>Hola <strong style="color:#ffffff">' . htmlspecialchars($nombre, ENT_QUOTES, 'UTF-8') . '</strong>,</p>'
+            . '<p>Lamentamos informarte que tu anuncio <strong>' . htmlspecialchars($nombreNegocio, ENT_QUOTES, 'UTF-8') . '</strong> fue rechazado.</p>'
+            . '<p><strong class="text-amber">Motivo:</strong> ' . htmlspecialchars($motivoFinal, ENT_QUOTES, 'UTF-8') . '</p>'
+            . '<p>Puedes corregir los datos desde tu panel y volver a enviarlo a revisión.</p>'
+            . '<p style="text-align:center;margin:32px 0"><a href="' . $panelUrl . '" class="btn">Ir a mi panel</a></p>';
+        return sendNegocioTemplate($anuncio['usuario_email'], $nombre, 'negocio_rechazado', [
+            'nombre_negocio' => htmlspecialchars($nombreNegocio, ENT_QUOTES, 'UTF-8'),
+            'motivo' => htmlspecialchars($motivoFinal, ENT_QUOTES, 'UTF-8'),
+            'panel_url' => $panelUrl,
+        ], $fallback, 'Tu anuncio de negocio fue rechazado - ConsexVIP');
+    } catch (Throwable $e) {
+        error_log('mail.php sendNegocioRechazado error: ' . $e->getMessage());
+        return false;
+    }
+}
+
+/**
+ * Plantillas editables de los negocios del directorio.
+ */
+function getNegocioEmailTemplates(): array
+{
+    return [
+        [
+            'welcome_negocio',
+            'Bienvenida Negocio',
+            'Bienvenido a ConsexVIP - Panel de Negocio',
+            '<p>Hola <strong>{{nombre}}</strong>,</p><p>Tu cuenta de negocio fue creada correctamente y ya forma parte del directorio de ConsexVIP.</p><table class="info"><tr><td>Email:</td><td>{{email}}</td></tr></table><p>Desde tu panel podrás crear tu anuncio, gestionar tus datos y revisar el estado de publicación.</p><p style="text-align:center;margin:32px 0"><a href="{{site_url}}/negocio/login" class="btn">Ingresar a mi panel</a></p>',
+            '{"nombre":"Nombre del negocio","email":"Correo electrónico","site_url":"URL del sitio"}',
+        ],
+        [
+            'negocio_aprobado',
+            'Anuncio de Negocio Aprobado',
+            'Tu negocio fue aprobado - ConsexVIP',
+            '<p>Hola <strong>{{nombre}}</strong>,</p><p>Tu anuncio <strong class="text-green">{{nombre_negocio}}</strong> fue <strong class="text-green">aprobado</strong> y ya está visible en el directorio de negocios.</p><p style="text-align:center;margin:32px 0"><a href="{{url_publica}}" class="btn">Ver mi anuncio</a></p><p><a href="{{panel_url}}">Ir a mi panel de negocio</a></p><p class="fallback">{{url_publica}}</p>',
+            '{"nombre":"Nombre del dueño","nombre_negocio":"Nombre del negocio","url_publica":"URL pública del anuncio","panel_url":"URL del panel","site_url":"URL del sitio"}',
+        ],
+        [
+            'negocio_rechazado',
+            'Anuncio de Negocio Rechazado',
+            'Tu anuncio de negocio fue rechazado - ConsexVIP',
+            '<p>Hola <strong>{{nombre}}</strong>,</p><p>Lamentamos informarte que tu anuncio <strong>{{nombre_negocio}}</strong> fue rechazado.</p><p><strong class="text-amber">Motivo:</strong> {{motivo}}</p><p>Puedes corregir los datos desde tu panel y volver a enviarlo a revisión.</p><p style="text-align:center;margin:32px 0"><a href="{{panel_url}}" class="btn">Ir a mi panel</a></p>',
+            '{"nombre":"Nombre del dueño","nombre_negocio":"Nombre del negocio","motivo":"Motivo del rechazo","panel_url":"URL del panel","site_url":"URL del sitio"}',
+        ],
+    ];
+}

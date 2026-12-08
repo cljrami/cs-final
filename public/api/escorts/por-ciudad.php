@@ -107,6 +107,7 @@ try {
         CASE WHEN e.vip = 1 AND (e.fecha_vip_expira IS NULL OR e.fecha_vip_expira >= NOW()) THEN 1 ELSE 0 END AS vip_vigente,
         e.visitas_perfil, e.rating, e.total_valoraciones, e.created_at,
         (SELECT MIN(s2.fecha_aprobacion) FROM suscripciones s2 JOIN planes p2 ON p2.id = s2.plan_id WHERE s2.escort_id = e.id AND p2.tipo = 'base' AND s2.fecha_aprobacion IS NOT NULL) as fecha_aprobacion,
+        (CASE WHEN (SELECT MIN(s2.fecha_aprobacion) FROM suscripciones s2 JOIN planes p2 ON p2.id = s2.plan_id WHERE s2.escort_id = e.id AND p2.tipo = 'base' AND s2.fecha_aprobacion IS NOT NULL) >= (CURDATE() - INTERVAL 5 DAY) THEN 1 ELSE 0 END) as es_nueva,
         COALESCE(sp.orden, 0) as sticky_orden, e.disponible_ahora, e.en_gira, gc.nombre AS gira_ciudad,
         e.gira_fecha_inicio, e.gira_fecha_fin,
         " . gira_activa() . " as gira_activa,
@@ -142,24 +143,6 @@ try {
         ");
         $stmt->execute(array_merge([$ciudadId], $paramsBase, [$limit, $offset]));
         $escorts = $stmt->fetchAll(PDO::FETCH_ASSOC);
-
-        // Fallback: si no hay aprobaciones en los últimos 5 días, mostrar recién creadas
-        if (empty($escorts)) {
-            $stmt = $pdo->prepare("
-                SELECT $selectFields,
-                       (SELECT COUNT(*) FROM favoritos f WHERE f.escort_id = e.id) as likes
-                FROM escorts e
-                $joinCategorias
-                $joinGira
-                LEFT JOIN escort_fotos pf ON pf.escort_id = e.id AND pf.es_portada = 1
-                LEFT JOIN sticky_posiciones sp ON sp.escort_id = e.id AND sp.ciudad_id = ?
-                WHERE $baseWhere
-                ORDER BY e.created_at DESC
-                LIMIT ? OFFSET ?
-            ");
-            $stmt->execute(array_merge([$ciudadId], $paramsBase, [$limit, $offset]));
-            $escorts = $stmt->fetchAll(PDO::FETCH_ASSOC);
-        }
         } elseif ($sort === 'rating') {
         // === Sort por valoración (sección "Más valoradas") ===
         $stmt = $pdo->prepare("
