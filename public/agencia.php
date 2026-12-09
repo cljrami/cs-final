@@ -43,6 +43,15 @@ function seoTplAgencia($tpl, $vars) {
 $baseURL = rtrim(normalizeUrlAgencia($cfg['seo_url'] ?? 'https://www.consexvip.cl/'), '/');
 if ($baseURL === '') $baseURL = 'https://www.consexvip.cl';
 $siteNombreSEO = $cfg['site_nombre'] ?? 'Consexvip';
+$nav = [
+    'logo1'    => $cfg['nav_logo_1'] ?? 'CS',
+    'logo2'    => $cfg['nav_logo_2'] ?? 'Escorts',
+    'inicio'   => $cfg['nav_inicio'] ?? 'Inicio',
+    'ciudades' => $cfg['nav_ciudades'] ?? 'Ciudades',
+    'ingresar' => $cfg['nav_ingresar'] ?? 'Ingresar',
+    'publicar' => $cfg['nav_publicar'] ?? 'Publicar',
+];
+
 
 $stmt = $pdo->prepare("
     SELECT * FROM agencias
@@ -190,7 +199,63 @@ $detalles = array_values(array_filter([
 <?php endif; ?>
 </head>
 <body class="min-h-screen">
-<div class="max-w-6xl mx-auto px-4 py-6">
+    <!-- NAVBAR -->
+    <nav class="fixed top-0 left-0 right-0 z-50 bg-page/95 backdrop-blur-sm border-b border-white/5">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-16">
+                <a href="/" class="flex items-center gap-1 shrink-0">
+                    <span class="text-red-500 font-bold text-xl"><?= e($nav['logo1']) ?></span>
+                    <span class="text-ink font-semibold text-xl"><?= e($nav['logo2']) ?></span>
+                </a>
+                <div class="hidden md:flex items-center gap-2">
+                    <a href="/" class="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium bg-red-500/10 text-red-400 border border-red-500/20">
+                        <i class="fas fa-home"></i> <?= e($nav['inicio']) ?>
+                    </a>
+                    <a href="/ciudades/" class="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium text-muted hover:text-ink hover:bg-white/5 transition-all">
+                        <i class="fas fa-map-marker-alt"></i> <?= e($nav['ciudades']) ?>
+                    </a>
+                    <a href="/agencias/" class="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium text-muted hover:text-ink hover:bg-white/5 transition-all">
+                        <i class="fas fa-building"></i> Agencias
+                    </a>
+                    <a href="/publicidad" class="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium text-muted hover:text-ink hover:bg-white/5 transition-all">Publicidad</a>
+                </div>
+                <div class="hidden md:flex items-center gap-3">
+                    <a href="/ingresar" class="px-4 py-2 rounded-lg text-sm font-medium text-muted hover:text-ink hover:bg-white/5 transition-all"><?= e($nav['ingresar']) ?></a>
+                    <a href="/unirse" class="px-4 py-2 rounded-lg text-sm font-medium bg-red-600 hover:bg-red-500 text-white transition-colors"><?= e($nav['publicar']) ?></a>
+                </div>
+                <button id="menu-toggle-mobile" aria-label="Abrir menú" class="md:hidden p-2 rounded-lg text-muted hover:text-ink hover:bg-white/5">
+                    <i class="fas fa-bars"></i>
+                </button>
+            </div>
+        </div>
+        <div id="mobile-menu" class="md:hidden hidden bg-page border-t border-white/5 px-4 py-4 space-y-2">
+            <a href="/" class="flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium bg-red-500/10 text-red-400">
+                <i class="fas fa-home w-5"></i> <?= e($nav['inicio']) ?>
+            </a>
+            <a href="/ciudades/" class="flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium text-muted hover:text-ink hover:bg-white/5">
+                <i class="fas fa-map-marker-alt w-5"></i> <?= e($nav['ciudades']) ?>
+            </a>
+            <a href="/agencias/" class="flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium text-muted hover:text-ink hover:bg-white/5">
+                <i class="fas fa-building w-5"></i> Agencias
+            </a>
+            <a href="/publicidad" class="flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium text-muted hover:text-ink hover:bg-white/5">
+                <i class="fas fa-bullhorn w-5"></i> Publicidad
+            </a>
+            <a href="/ingresar" class="flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium text-muted hover:text-ink hover:bg-white/5">
+                <i class="fas fa-sign-in-alt w-5"></i> <?= e($nav['ingresar']) ?>
+            </a>
+            <a href="/unirse" class="flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium text-muted hover:text-ink hover:bg-white/5">
+                <i class="fas fa-user-plus w-5"></i> <?= e($nav['publicar']) ?>
+            </a>
+        </div>
+    </nav>
+    <script>
+    document.getElementById('menu-toggle-mobile')?.addEventListener('click', function () {
+        document.getElementById('mobile-menu')?.classList.toggle('hidden');
+    });
+    </script>
+
+<div class="max-w-6xl mx-auto px-4 pt-24 pb-6">
   <nav class="text-sm text-gray-400 mb-6">
     <a href="/" class="hover:text-red-400 transition-colors">Inicio</a>
     /
@@ -380,5 +445,17 @@ function compartirAgencia() {
   }
 }
 </script>
+
+    <!-- FOOTER -->
+    <footer class="bg-page border-t border-white/5 mt-12">
+        <div class="max-w-7xl mx-auto px-4 py-8 text-center">
+            <div class="flex items-center justify-center gap-1 mb-2">
+                <span class="text-red-500 font-bold"><?= e($cfg['footer_logo_1'] ?? 'CS') ?></span>
+                <span class="text-ink font-semibold"><?= e($cfg['footer_logo_2'] ?? 'ESCORTS') ?></span>
+            </div>
+            <p class="text-muted text-xs"><?= e($cfg['footer_copy'] ?? ('© ' . date('Y') . ' ' . $siteNombreSEO . ' - Todos los derechos reservados.')) ?></p>
+            <p class="text-muted text-xs mt-1"><?= e($cfg['footer_mayores18'] ?? 'Solo para mayores de 18 años.') ?></p>
+        </div>
+    </footer>
 </body>
 </html>
