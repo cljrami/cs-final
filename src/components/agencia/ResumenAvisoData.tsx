@@ -220,7 +220,7 @@ export default function ResumenAvisoData() {
   }
 
   const estadoMeta = aviso ? (ESTADO_META[aviso.estado] || ESTADO_META.pendiente_aprobacion) : null;
-  const verAvisoHref = aviso ? `/${aviso.agencia.slug}/escort-${aviso.id}` : '#';
+  const verAvisoHref = aviso ? `/agencias/${aviso.agencia.slug}/escort-${aviso.id}` : '#';
   const editarHref = aviso ? `/mi-agencia/avisos/editar/${aviso.id}` : '#';
 
   return (
@@ -597,7 +597,7 @@ export default function ResumenAvisoData() {
           ) : aviso && aviso.otros_avisos.length > 0 ? (
             <div className="space-y-2">
               {aviso.otros_avisos.map(o => (
-                <a key={o.id} href={`/${aviso.agencia.slug}/escort-${o.id}`} className="flex items-center gap-3 p-2 rounded-lg hover:bg-[#1a1a24] transition-colors">
+                <a key={o.id} href={`/agencias/${aviso.agencia.slug}/escort-${o.id}`} className="flex items-center gap-3 p-2 rounded-lg hover:bg-[#1a1a24] transition-colors">
                   <div className="w-10 h-10 rounded-lg overflow-hidden bg-[#1a1a24] flex-shrink-0 flex items-center justify-center">
                     {o.foto_principal
                       ? <img src={o.foto_principal} alt={o.nombre_artistico} className="w-full h-full object-cover" />

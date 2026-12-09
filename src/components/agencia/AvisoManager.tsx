@@ -271,7 +271,7 @@ const [agenciaSlug, setAgenciaSlug] = useState<string>('');
                 {/* Overlay con iconos de accion sobre la imagen */}
                 <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-center justify-center gap-4">
                   <a
-                    href={agenciaSlug ? `/${agenciaSlug}/escort-${aviso.id}` : `/agencia-aviso/${aviso.id}`}
+                    href={agenciaSlug ? `/agencias/${agenciaSlug}/escort-${aviso.id}` : `/agencia-aviso/${aviso.id}`}
                     className="w-11 h-11 rounded-full bg-white/20 hover:bg-amber-500/80 text-white flex items-center justify-center transition-all"
                     title="Ver"
                   >

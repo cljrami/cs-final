@@ -1,6 +1,6 @@
 ---
 // src/pages/agencia-aviso.astro
-// URL pública de un aviso de agencia: /{slug}/escort-{id} o /agencia-aviso/{id}
+// URL pública de un aviso de agencia: /agencias/{slug}/escort-{id} o /agencia-aviso/{id}
 import Layout from "../layouts/Layout.astro";
 import PerfilPublicoAviso from "../components/agencia/PerfilPublicoAviso";
 
@@ -18,7 +18,7 @@ async function fetchAvisoData() {
         ciudad: data.aviso.ciudad || '',
         descripcion: data.aviso.descripcion_corta || '',
         foto_principal: data.aviso.foto_principal || '',
-        url: `/${params.escortId || ''}/escort-${escortId}`,
+        url: `/agencia-aviso/${escortId}`,
         escortId: escortId,
       };
     }

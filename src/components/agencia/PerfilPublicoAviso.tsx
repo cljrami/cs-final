@@ -231,7 +231,7 @@ export default function PerfilPublicoAviso({ avisoId }: { avisoId?: string }) {
     const portada = aviso.fotos?.find(f => f.es_portada === 1) || aviso.fotos?.[0];
     const foto = aviso.foto_principal || portada?.url || '';
     const agenciaSlug = aviso.agencia?.slug || '';
-    const shareUrl = `https://www.consexvip.cl/${agenciaSlug}/escort-${aviso.id}`;
+    const shareUrl = `https://www.consexvip.cl/agencias/${agenciaSlug}/escort-${aviso.id}`;
 
     fetch('/api/config/site.php', { cache: 'no-store' })
       .then(r => r.json())
@@ -406,7 +406,7 @@ export default function PerfilPublicoAviso({ avisoId }: { avisoId?: string }) {
   const telDigits = normalizePhone(aviso.telefono);
   const waHref = waDigits ? `https://api.whatsapp.com/send?phone=${waDigits}&text=${encodeURIComponent(chatMsg)}` : '';
   const telHref = telDigits ? `tel:+${telDigits}` : '';
-  const shareUrl = `https://www.consexvip.cl/${agenciaSlug}/escort-${aviso.id}`;
+  const shareUrl = `https://www.consexvip.cl/agencias/${agenciaSlug}/escort-${aviso.id}`;
 
   const servicios = (aviso.servicios || [])
     .map(ref => {
@@ -606,7 +606,7 @@ export default function PerfilPublicoAviso({ avisoId }: { avisoId?: string }) {
         ) : (
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
             {aviso.otros_avisos.map(o => (
-              <a key={o.id} href={`/${agenciaSlug}/escort-${o.id}`} className="aspect-[3/4] overflow-hidden rounded-lg bg-gray-800 relative group block">
+              <a key={o.id} href={`/agencias/${agenciaSlug}/escort-${o.id}`} className="aspect-[3/4] overflow-hidden rounded-lg bg-gray-800 relative group block">
                 {o.foto_principal
                   ? <img src={o.foto_principal} className="w-full h-full object-cover hover:scale-105 transition" alt={o.nombre_artistico || 'Aviso'} />
                   : <div className="w-full h-full flex items-center justify-center"><i className="fas fa-user text-gray-500 text-4xl"></i></div>}

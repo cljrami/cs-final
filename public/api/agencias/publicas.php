@@ -75,7 +75,7 @@ try {
                     'precio' => $a['precio'],
                     'estado' => $a['estado'],
                     'tipo' => 'agencia',
-                    'url' => '/' . $agencia['slug'] . '/escort-' . $a['id']
+                    'url' => '/agencias/' . $agencia['slug'] . '/escort-' . $a['id']
                 ];
             }, $avisos)
         ]);

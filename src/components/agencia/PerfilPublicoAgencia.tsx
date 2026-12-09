@@ -451,7 +451,7 @@ export default function PerfilPublicoAgencia({ slug }: { slug?: string }) {
             >
               {avisos.map(a=>(
                 <SwiperSlide key={a.id}>
-                  <a href={'/' + agencia.slug + '/escort-' + a.id} className="aspect-[3/4] overflow-hidden rounded-lg bg-gray-800 relative group block">
+                  <a href={'/agencias/' + agencia.slug + '/escort-' + a.id} className="aspect-[3/4] overflow-hidden rounded-lg bg-gray-800 relative group block">
                     {a.foto_principal
                       ? <img src={a.foto_principal} className="w-full h-full object-cover hover:scale-105 transition" alt={a.nombre_artistico || 'Aviso'}/>
                       : <div className="w-full h-full flex items-center justify-center"><i className="fas fa-user text-gray-500 text-4xl"></i></div>}

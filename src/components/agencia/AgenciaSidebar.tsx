@@ -121,12 +121,12 @@ const [avisoSlug, setAvisoSlug] = useState<string | undefined>(undefined);
     { id: 'estadisticas', label: 'Estadísticas', icon: 'fa-chart-simple', href: avisoId ? `/mi-agencia/avisos/estadisticas/${avisoId}` : '/mi-agencia/' },
     { id: 'datos', label: 'Mis Datos', icon: 'fa-id-card', href: avisoId ? `/mi-agencia/avisos/datos/${avisoId}` : '/mi-agencia/perfil' },
   ] : sidebarMode === 'aviso' ? [
-    { id: 'resumen', label: 'Resumen', icon: 'fa-chart-line', href: avisoId ? (avisoSlug ? `/${avisoSlug}/escort-${avisoId}` : `/agencia-aviso/${avisoId}`) : '/mi-agencia/avisos/' },
+    { id: 'resumen', label: 'Resumen', icon: 'fa-chart-line', href: avisoId ? (avisoSlug ? `/agencias/${avisoSlug}/escort-${avisoId}` : `/agencia-aviso/${avisoId}`) : '/mi-agencia/avisos/' },
     { id: 'perfil', label: 'Editar Perfil', icon: 'fa-user-edit', href: avisoId ? `/mi-agencia/avisos/editar/${avisoId}` : '/mi-agencia/avisos/' },
     { id: 'fotos', label: 'Gestionar Fotos', icon: 'fa-images', href: avisoId ? `/mi-agencia/avisos/editar/${avisoId}` : '/mi-agencia/avisos/' },
     { id: 'historias', label: 'Mis Historias', icon: 'fa-history', href: avisoId ? `/mi-agencia/avisos/editar/${avisoId}` : '/mi-agencia/avisos/' },
-    { id: 'comentarios', label: 'Mis Comentarios', icon: 'fa-comments', href: avisoId ? (avisoSlug ? `/${avisoSlug}/escort-${avisoId}` : `/agencia-aviso/${avisoId}`) : '/mi-agencia/avisos/' },
-    { id: 'estadisticas', label: 'Estadísticas', icon: 'fa-chart-simple', href: avisoId ? (avisoSlug ? `/${avisoSlug}/escort-${avisoId}` : `/agencia-aviso/${avisoId}`) : '/mi-agencia/avisos/' },
+    { id: 'comentarios', label: 'Mis Comentarios', icon: 'fa-comments', href: avisoId ? (avisoSlug ? `/agencias/${avisoSlug}/escort-${avisoId}` : `/agencia-aviso/${avisoId}`) : '/mi-agencia/avisos/' },
+    { id: 'estadisticas', label: 'Estadísticas', icon: 'fa-chart-simple', href: avisoId ? (avisoSlug ? `/agencias/${avisoSlug}/escort-${avisoId}` : `/agencia-aviso/${avisoId}`) : '/mi-agencia/avisos/' },
   ] : [
     { id: 'dashboard', label: 'Resumen', icon: 'fa-chart-line', href: '/mi-agencia/' },
     { id: 'perfil', label: 'Perfil', icon: 'fa-user', href: '/mi-agencia/perfil' },

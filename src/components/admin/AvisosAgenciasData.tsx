@@ -216,7 +216,7 @@ export default function AvisosAgenciasData() {
   };
 
   const verAviso = (id: number, agenciaSlug: string) => {
-    window.open(`https://www.consexvip.cl/${agenciaSlug}/escort-${id}`, '_blank');
+    window.open(`https://www.consexvip.cl/agencias/${agenciaSlug}/escort-${id}`, '_blank');
   };
 
   const handleDelete = async () => {
