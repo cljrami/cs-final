@@ -158,6 +158,16 @@ $schemaHabilitado = ($cfg['schema_habilitado'] ?? '1') != '0';
     </script>
     <link rel="stylesheet" href="/_astro/escort-profile.css?v=<?= @filemtime(__DIR__ . '/_astro/escort-profile.css') ?: time() ?>">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fancyapps/ui@5.0/dist/fancybox/fancybox.css">
+<style>
+/* Overrides Fancybox identicos a src/styles/global.css (pagina publica de escort) */
+html.fancybox-active, html.fancybox-active body { overflow: hidden !important; }
+.fancybox__container, .fancybox-container { overflow: hidden !important; max-width: 100vw !important; max-height: 100vh !important; }
+.fancybox__stage { max-width: 100vw !important; max-height: 100vh !important; display: flex !important; align-items: center !important; justify-content: center !important; }
+.fancybox__content, .fancybox__slide { max-width: 100vw !important; max-height: 100vh !important; padding: 0 !important; display: flex !important; align-items: center !important; justify-content: center !important; }
+.fancybox__content img, .fancybox__slide img, .fancybox__image, .fancybox__content iframe, .fancybox__slide iframe { max-height: 100vh !important; max-width: 100vw !important; width: auto !important; height: auto !important; object-fit: contain !important; object-position: center !important; display: block !important; margin: auto !important; }
+html.fancybox-active, html.fancybox-active body, body:has(.fancybox__container) { overflow: hidden !important; }
+.fancybox__toolbar, .fancybox__infobar, .fancybox__thumbs, .fancybox__carousel__thumbs { display: none !important; }
+</style>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 <?php if ($schemaHabilitado): ?>

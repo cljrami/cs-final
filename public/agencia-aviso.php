@@ -157,6 +157,23 @@ try {
 } catch (Throwable $e) {}
 
 // Teléfonos normalizados (igual que el perfil React)
+
+// Comentarios aprobados del aviso (igual que listar-publico.php)
+$comentariosAviso = [];
+try {
+    $comStmt = $pdo->prepare("
+        SELECT c.comentario, c.puntuacion, c.created_at,
+               COALESCE(u.nombre, '(usuario eliminado)') AS usuario_nombre
+        FROM avisos_agencia_comentarios c
+        LEFT JOIN usuarios u ON u.id = c.usuario_id
+        WHERE c.aviso_id = ? AND c.aprobado = 1
+        ORDER BY c.created_at DESC LIMIT 200
+    ");
+    $comStmt->execute([$id]);
+    $comentariosAviso = $comStmt->fetchAll(PDO::FETCH_ASSOC);
+} catch (Throwable $e) {}
+$mesesLargos = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+
 $normPhone = static function ($raw): string {
     if (!$raw) return '';
     $digits = preg_replace('/\D/', '', (string)$raw) ?? '';
@@ -259,6 +276,16 @@ if (!$galeria && $fotoRel !== '') {
     </script>
     <link rel="stylesheet" href="/_astro/escort-profile.css?v=<?= $escortCssV ?>">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fancyapps/ui@5.0/dist/fancybox/fancybox.css">
+<style>
+/* Overrides Fancybox identicos a src/styles/global.css (pagina publica de escort) */
+html.fancybox-active, html.fancybox-active body { overflow: hidden !important; }
+.fancybox__container, .fancybox-container { overflow: hidden !important; max-width: 100vw !important; max-height: 100vh !important; }
+.fancybox__stage { max-width: 100vw !important; max-height: 100vh !important; display: flex !important; align-items: center !important; justify-content: center !important; }
+.fancybox__content, .fancybox__slide { max-width: 100vw !important; max-height: 100vh !important; padding: 0 !important; display: flex !important; align-items: center !important; justify-content: center !important; }
+.fancybox__content img, .fancybox__slide img, .fancybox__image, .fancybox__content iframe, .fancybox__slide iframe { max-height: 100vh !important; max-width: 100vw !important; width: auto !important; height: auto !important; object-fit: contain !important; object-position: center !important; display: block !important; margin: auto !important; }
+html.fancybox-active, html.fancybox-active body, body:has(.fancybox__container) { overflow: hidden !important; }
+.fancybox__toolbar, .fancybox__infobar, .fancybox__thumbs, .fancybox__carousel__thumbs { display: none !important; }
+</style>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 <?php if ($schemaHabilitado): ?>
@@ -597,13 +624,13 @@ if (!$galeria && $fotoRel !== '') {
         </div>
         <?php endif; ?>
         <div class="relative group">
-          <button type="button" onclick="compartirAviso()" class="w-10 h-10 rounded-lg bg-red-600 flex items-center justify-center cursor-pointer" aria-label="Compartir perfil">
+          <button type="button" onclick="openShareModal()" class="w-10 h-10 rounded-lg bg-red-600 flex items-center justify-center cursor-pointer" aria-label="Compartir perfil">
             <i class="fas fa-share-alt"></i>
           </button>
           <span class="absolute left-1/2 -translate-x-1/2 bottom-full mb-2 whitespace-nowrap px-2 py-1 text-xs rounded-md bg-gray-900/90 text-white opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-10">Compartir perfil</span>
         </div>
         <div class="relative group">
-          <button type="button" onclick="document.getElementById('qr-aviso').classList.toggle('hidden')" class="w-10 h-10 rounded-lg bg-purple-600 flex items-center justify-center cursor-pointer" aria-label="Mostrar código QR">
+          <button type="button" onclick="openQR()" class="w-10 h-10 rounded-lg bg-purple-600 flex items-center justify-center cursor-pointer" aria-label="Mostrar código QR">
             <i class="fas fa-qrcode"></i>
           </button>
           <span class="absolute left-1/2 -translate-x-1/2 bottom-full mb-2 whitespace-nowrap px-2 py-1 text-xs rounded-md bg-gray-900/90 text-white opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-10">Mostrar código QR</span>
@@ -615,12 +642,7 @@ if (!$galeria && $fotoRel !== '') {
           <span class="absolute left-1/2 -translate-x-1/2 bottom-full mb-2 whitespace-nowrap px-2 py-1 text-xs rounded-md bg-gray-900/90 text-white opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-10">Ver todos los avisos de la agencia</span>
         </div>
       </div>
-
-      <div id="qr-aviso" class="hidden mt-4">
-        <p class="text-white font-semibold mb-2">Código QR del perfil</p>
-        <img src="https://api.qrserver.com/v1/create-qr-code/?size=260x260&amp;data=<?= urlencode($canonical) ?>" alt="Código QR de <?= e($nombre) ?>" class="rounded-lg bg-white p-2">
-      </div>
-    </div>
+</div>
   </div>
 
   <?php if ($descCortaBody !== ''): ?>
@@ -677,6 +699,93 @@ if (!$galeria && $fotoRel !== '') {
   </div>
   <?php endif; ?>
 
+
+  <h2 class="mt-10 mb-4 font-bold">Comentarios<?php if ($comentariosAviso): ?> (<?= count($comentariosAviso) ?>)<?php endif; ?></h2>
+  <div class="space-y-4">
+    <?php if (!$comentariosAviso): ?>
+    <div class="bg-gray-900/40 rounded-xl p-6 text-gray-400">No hay comentarios aún.</div>
+    <?php else: foreach ($comentariosAviso as $c): ?>
+    <div class="bg-gray-900/40 border border-white/10 rounded-xl p-4">
+      <div class="flex items-center gap-2 mb-1">
+        <div class="w-7 h-7 rounded-full bg-red-500/10 flex items-center justify-center text-red-400 text-xs font-bold"><?= e(strtoupper(mb_substr((string)($c['usuario_nombre'] ?? '?'), 0, 1))) ?></div>
+        <span class="text-gray-300 text-sm font-medium"><?= e($c['usuario_nombre']) ?></span>
+      </div>
+      <div class="flex items-center gap-2 mb-2 pl-9">
+        <?php if (!empty($c['puntuacion'])): ?><span class="text-yellow-400"><?php for ($k = 0; $k < (int)$c['puntuacion']; $k++): ?><i class="fas fa-star text-[10px]"></i><?php endfor; ?></span><?php endif; ?>
+        <?php $tsC = strtotime((string)$c['created_at']); if ($tsC): ?><span class="text-gray-500 text-xs"><?= date('d', $tsC) ?> de <?= $mesesLargos[(int)date('n', $tsC) - 1] ?> de <?= date('Y', $tsC) ?></span><?php endif; ?>
+      </div>
+      <p class="text-gray-300 text-sm"><?= e($c['comentario']) ?></p>
+    </div>
+    <?php endforeach; endif; ?>
+  </div>
+
+  <div class="mt-6">
+    <div id="com-aviso-login" class="bg-gray-900/40 border border-white/10 rounded-xl p-6 mb-6 text-center hidden">
+      <p class="text-gray-400 text-sm mb-3">Inicia sesión para dejar un comentario</p>
+      <a href="/ingresar" class="px-4 py-2 bg-red-600 rounded-lg text-sm inline-block">Ingresar</a>
+    </div>
+    <div id="com-aviso-form" class="bg-gray-900/40 border border-white/10 rounded-xl p-5 mb-6 hidden">
+      <h3 class="text-white text-sm font-semibold mb-3">Deja tu comentario</h3>
+      <textarea id="com-aviso-texto" rows="3" placeholder="Escribe tu experiencia con <?= e($nombre) ?>..." class="w-full bg-gray-800 border border-white/10 rounded-lg px-4 py-3 text-white text-sm outline-none focus:border-red-500/50 mb-3"></textarea>
+      <div class="flex items-center gap-2 mb-3">
+        <span class="text-gray-400 text-xs">Puntuación:</span>
+        <div class="flex gap-1" id="com-aviso-stars">
+          <?php for ($n = 1; $n <= 5; $n++): ?><button type="button" data-n="<?= $n ?>" onclick="setPuntuacionAviso(<?= $n ?>)" class="text-sm text-gray-600"><i class="fas fa-star"></i></button><?php endfor; ?>
+        </div>
+      </div>
+      <input id="com-aviso-codigo" maxlength="6" placeholder="Código de verificación" class="w-full bg-gray-800 border border-white/10 rounded-lg px-4 py-2.5 text-white text-sm uppercase tracking-widest mb-3" oninput="this.value=this.value.toUpperCase()">
+      <button type="button" id="com-aviso-btn" onclick="enviarComentarioAviso()" class="px-4 py-2 bg-red-600 rounded-lg text-sm">Enviar comentario</button>
+      <p id="com-aviso-msg" class="text-sm mt-3 hidden"></p>
+    </div>
+  </div>
+  <script>
+  var puntuacionAviso = 0;
+  function setPuntuacionAviso(n) {
+    puntuacionAviso = n;
+    document.querySelectorAll('#com-aviso-stars button').forEach(function(b) {
+      b.className = 'text-sm ' + ((+b.dataset.n) <= n ? 'text-yellow-400' : 'text-gray-600');
+    });
+  }
+  function avisoComMsg(txt, ok) {
+    var m = document.getElementById('com-aviso-msg');
+    m.textContent = txt;
+    m.className = 'text-sm mt-3 ' + (ok ? 'text-green-400' : 'text-red-400');
+  }
+  function enviarComentarioAviso() {
+    var token = localStorage.getItem('usuario_token');
+    if (!token) { window.location.href = '/ingresar'; return; }
+    var texto = document.getElementById('com-aviso-texto').value.trim();
+    var codigo = document.getElementById('com-aviso-codigo').value.trim().toUpperCase();
+    if (texto.length < 10) { avisoComMsg('El comentario debe tener al menos 10 caracteres', false); return; }
+    if (!codigo) { avisoComMsg('Código de verificación requerido', false); return; }
+    if (!puntuacionAviso) { avisoComMsg('Selecciona una puntuación de 1 a 5 estrellas', false); return; }
+    var btn = document.getElementById('com-aviso-btn');
+    btn.disabled = true; btn.textContent = 'Enviando...';
+    fetch('/api/agencias/avisos/comentarios/crear.php', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+      body: JSON.stringify({ aviso_id: <?= $id ?>, comentario: texto, puntuacion: puntuacionAviso, codigo_verificacion: codigo })
+    }).then(function(r) { return r.json(); }).then(function(d) {
+      if (d.success) {
+        document.getElementById('com-aviso-texto').value = '';
+        document.getElementById('com-aviso-codigo').value = '';
+        setPuntuacionAviso(5);
+        avisoComMsg('¡Gracias por dejar tu comentario! Será revisado antes de publicarse.', true);
+      } else {
+        avisoComMsg((d.fieldErrors && d.fieldErrors.codigo_verificacion) || d.error || 'Error al enviar el comentario', false);
+      }
+    }).catch(function() { avisoComMsg('Error de conexión', false); })
+    .finally(function() { btn.disabled = false; btn.textContent = 'Enviar comentario'; });
+  }
+  (function() {
+    if (localStorage.getItem('usuario_token')) {
+      document.getElementById('com-aviso-form')?.classList.remove('hidden');
+    } else {
+      document.getElementById('com-aviso-login')?.classList.remove('hidden');
+    }
+  })();
+  </script>
+
   <?php if ($otros): ?>
   <h2 class="mt-8 mb-2 font-bold flex items-center gap-2"><i class="fas fa-images text-red-500"></i> Otros avisos de <?= e($aviso['agencia_nombre']) ?></h2>
   <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mt-4">
@@ -701,19 +810,137 @@ if (!$galeria && $fotoRel !== '') {
   <?php endif; ?>
 </div>
 
-<script>
-function compartirAviso() {
-  var url = <?= json_encode($canonical) ?>;
-  var titulo = <?= json_encode($titulo) ?>;
-  if (navigator.share) {
-    navigator.share({ title: titulo, url: url }).catch(function(){});
-  } else if (navigator.clipboard) {
-    navigator.clipboard.writeText(url).then(function(){ alert('Enlace copiado: ' + url); }).catch(function(){ prompt('Copiar enlace:', url); });
-  } else {
-    prompt('Copiar enlace:', url);
-  }
-}
-</script>
+<!-- QR CODE MODAL -->
+    <div id="qr-modal" class="fixed inset-0 z-50 hidden items-center justify-center px-4">
+        <div class="absolute inset-0 bg-black/50 backdrop-blur-sm" onclick="closeQR()"></div>
+        <div class="relative bg-surface border border-white/10 rounded-2xl max-w-sm w-full p-6 text-center">
+            <button onclick="closeQR()" class="absolute top-3 right-3 text-muted hover:text-ink text-xl p-1"><i class="fas fa-times"></i></button>
+            <h3 class="text-ink font-bold text-lg mb-4 flex items-center justify-center gap-2">
+                <i class="fas fa-qrcode text-red-400"></i> QR de <?= e($nombre) ?>
+            </h3>
+            <div id="qr-container" class="flex justify-center mb-4">
+                <canvas id="qr-canvas" width="200" height="200"></canvas>
+            </div>
+            <p class="text-muted text-xs mb-4">Escanea para ver el perfil</p>
+            <button onclick="downloadQR()" class="px-5 py-2.5 bg-red-500 hover:bg-red-600 text-white text-sm font-medium rounded-xl transition-all flex items-center gap-2 mx-auto">
+                <i class="fas fa-download"></i> Descargar QR
+            </button>
+        </div>
+    </div>
+
+    <!-- SHARE MODAL -->
+    <div id="share-modal" class="fixed inset-0 z-50 hidden items-center justify-center overflow-y-auto px-4">
+        <div class="absolute inset-0 bg-black/50 backdrop-blur-sm" onclick="closeShareModal()"></div>
+        <div class="relative bg-surface border border-white/10 rounded-2xl max-w-md w-full p-6 my-auto max-h-[90vh] overflow-y-auto">
+            <button onclick="closeShareModal()" class="absolute top-3 right-3 text-muted hover:text-ink text-xl p-1"><i class="fas fa-times"></i></button>
+            <h3 class="text-ink font-bold text-lg mb-1 flex items-center gap-2">
+                <i class="fas fa-share-alt text-red-400"></i> Compartir aviso
+            </h3>
+            <p class="text-muted text-sm mb-5">Comparte el aviso de <?= e($nombre) ?> con quien quieras</p>
+            <div class="grid grid-cols-3 gap-3">
+                <a id="share-wa" href="#" target="_blank" rel="noopener noreferrer" class="flex flex-col items-center gap-2 p-3 bg-surface2 hover:bg-raised rounded-xl transition-all">
+                    <span class="w-11 h-11 rounded-full flex items-center justify-center text-white text-lg" style="background:#25D366"><i class="fab fa-whatsapp"></i></span>
+                    <span class="text-ink text-xs font-medium">WhatsApp</span>
+                </a>
+                <a id="share-x" href="#" target="_blank" rel="noopener noreferrer" class="flex flex-col items-center gap-2 p-3 bg-surface2 hover:bg-raised rounded-xl transition-all">
+                    <span class="w-11 h-11 rounded-full flex items-center justify-center text-white text-lg" style="background:#000"><i class="fab fa-twitter"></i></span>
+                    <span class="text-ink text-xs font-medium">X / Twitter</span>
+                </a>
+                <a id="share-fb" href="#" target="_blank" rel="noopener noreferrer" class="flex flex-col items-center gap-2 p-3 bg-surface2 hover:bg-raised rounded-xl transition-all">
+                    <span class="w-11 h-11 rounded-full flex items-center justify-center text-white text-lg" style="background:#1877F2"><i class="fab fa-facebook-f"></i></span>
+                    <span class="text-ink text-xs font-medium">Facebook</span>
+                </a>
+                <a id="share-tg" href="#" target="_blank" rel="noopener noreferrer" class="flex flex-col items-center gap-2 p-3 bg-surface2 hover:bg-raised rounded-xl transition-all">
+                    <span class="w-11 h-11 rounded-full flex items-center justify-center text-white text-lg" style="background:#229ED9"><i class="fab fa-telegram-plane"></i></span>
+                    <span class="text-ink text-xs font-medium">Telegram</span>
+                </a>
+                <a id="share-em" href="#" class="flex flex-col items-center gap-2 p-3 bg-surface2 hover:bg-raised rounded-xl transition-all">
+                    <span class="w-11 h-11 rounded-full flex items-center justify-center text-white text-lg" style="background:#6b7280"><i class="fas fa-envelope"></i></span>
+                    <span class="text-ink text-xs font-medium">Email</span>
+                </a>
+            </div>
+            <button id="share-copiar" onclick="copiarEnlace(this)" class="mt-4 w-full flex items-center justify-center gap-2 px-4 py-2.5 bg-red-500 hover:bg-red-600 text-white font-medium rounded-lg text-sm transition-all">
+                <i class="fas fa-link"></i> Copiar enlace
+            </button>
+            </div>
+    </div>
+
+    <!-- VOLVER ARRIBA -->
+    <button id="btn-volver-arriba" onclick="volverArriba()" class="fixed bottom-6 right-6 z-40 hidden items-center justify-center w-12 h-12 rounded-full bg-red-500 hover:bg-red-600 text-white shadow-lg shadow-red-500/30 transition-all" aria-label="Volver arriba">
+        <i class="fas fa-arrow-up"></i>
+    </button>
+
+    <script src="https://cdn.jsdelivr.net/npm/qrcode@1/build/qrcode.min.js"></script>
+    <script>
+        function openShareModal() {
+            var ts = new Date().getTime();
+            var u = encodeURIComponent(window.location.href + (window.location.href.indexOf('?') === -1 ? '?' : '&') + '_og=' + ts);
+            var t = encodeURIComponent('Te recomiendo el aviso de ' + <?= json_encode($nombre) ?> + ' en ' + <?= json_encode($siteNombreSEO) ?>);
+            document.getElementById('share-wa').href = 'https://wa.me/?text=' + t + '%0A' + u;
+            document.getElementById('share-x').href = 'https://twitter.com/intent/tweet?text=' + t + '&url=' + u;
+            document.getElementById('share-fb').href = 'https://www.facebook.com/sharer/sharer.php?u=' + u;
+            document.getElementById('share-tg').href = 'https://t.me/share/url?url=' + u + '&text=' + t;
+            document.getElementById('share-em').href = 'mailto:?subject=' + t + '&body=' + t + '%0A' + u;
+            var modal = document.getElementById('share-modal');
+            modal.classList.remove('hidden'); modal.classList.add('flex');
+            document.addEventListener('keydown', function escShare(e) {
+                if (e.key === 'Escape') { closeShareModal(); document.removeEventListener('keydown', escShare); }
+            });
+        }
+
+        function closeShareModal() {
+            var modal = document.getElementById('share-modal');
+            modal.classList.add('hidden'); modal.classList.remove('flex');
+        }
+
+        function copiarEnlace(btn) {
+            navigator.clipboard.writeText(window.location.href).then(function() {
+                var orig = btn.innerHTML;
+                btn.innerHTML = '<i class="fas fa-check"></i> ¡Enlace copiado!';
+                setTimeout(function() { btn.innerHTML = orig; }, 2000);
+            }).catch(function(e) {});
+        }
+
+        function openQR() {
+            var modal = document.getElementById('qr-modal');
+            modal.classList.remove('hidden'); modal.classList.add('flex');
+            if (window.QRCode) {
+                QRCode.toCanvas(document.getElementById('qr-canvas'), window.location.href, { width: 200, margin: 2 }, function(){});
+            }
+        }
+
+        function closeQR() {
+            var modal = document.getElementById('qr-modal');
+            modal.classList.add('hidden'); modal.classList.remove('flex');
+        }
+
+        function downloadQR() {
+            var c = document.getElementById('qr-canvas');
+            if (!c) return;
+            var a = document.createElement('a');
+            a.href = c.toDataURL('image/png');
+            a.download = 'qr.png';
+            a.click();
+        }
+
+        function volverArriba() {
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        (function() {
+            var btn = document.getElementById('btn-volver-arriba');
+            if (!btn) return;
+            function toggle() {
+                if (window.scrollY > 400) {
+                    btn.classList.remove('hidden'); btn.classList.add('flex');
+                } else {
+                    btn.classList.add('hidden'); btn.classList.remove('flex');
+                }
+            }
+            window.addEventListener('scroll', toggle, { passive: true });
+            toggle();
+        })();
+    </script>
 <script src="https://cdn.jsdelivr.net/npm/@fancyapps/ui@5.0/dist/fancybox/fancybox.umd.js"></script>
 <script>
   if (window.Fancybox) {
