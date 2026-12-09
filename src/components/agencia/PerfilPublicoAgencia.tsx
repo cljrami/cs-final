@@ -3,11 +3,7 @@ import { useEffect, useState } from 'react';
 import { sanitizeHtml } from '../../lib/sanitize';
 import { Skeleton } from '../ui/Skeleton';
 import QRCode from '../escort/QRCode';
-import { Swiper, SwiperSlide } from 'swiper/react';
-import { FreeMode, Navigation } from 'swiper/modules';
-import 'swiper/css';
-import 'swiper/css/navigation';
-import { AVISOS_CAROUSEL } from '../../lib/carousel';
+import BannerSlot from '../BannerSlot';
 
 interface Aviso {
   id:number; nombre_artistico:string|null; edad:number|null; ciudad:string|null;
@@ -68,7 +64,7 @@ export default function PerfilPublicoAgencia({ slug }: { slug?: string }) {
             .then(r=>r.json())
             .then(cfg=>{
               if(!cfg.success) return;
-              const tpl = cfg.data?.seo_perfil_titulo || '';
+              const tpl = cfg.data?.seo_agencia_titulo || '';
               if(!tpl) {
                 const fallback = p.nombre + ' | ' + siteName;
                 document.title = fallback;
@@ -82,7 +78,10 @@ export default function PerfilPublicoAgencia({ slug }: { slug?: string }) {
                 const map: Record<string,string> = {
                   nombre: p.nombre || '',
                   site_name: siteName,
+                  site_nombre: siteName,
+                  site: siteName,
                   ciudad: p.ciudad || '',
+                  descripcion: p.descripcion || '',
                 };
                 const v = map[k];
                 return v !== undefined && v !== '' ? String(v) : m;
@@ -331,7 +330,9 @@ export default function PerfilPublicoAgencia({ slug }: { slug?: string }) {
           </div>
           <div className="flex-1">
             <h1 className="text-2xl font-bold">{nombre}</h1>
+            {Number(agencia.cuenta_aprobada) === 1 ? <p className="text-green-400 text-sm mt-1">Agencia verificada</p> : <p className="text-yellow-400 text-sm mt-1">Agencia en revisión</p>}
             {ciudad && <p className="text-gray-400 text-sm mt-1">{ciudad}</p>}
+            {agencia.telefono && <p className="text-green-400 mt-2">{agencia.telefono}</p>}
             {agencia.sitio_web && (
               <a href={agencia.sitio_web} target="_blank" rel="noopener" className="text-red-400 hover:text-red-300 text-sm font-semibold flex items-center gap-1 mt-2">
                 <i className="fas fa-globe"></i> Sitio web
@@ -416,6 +417,8 @@ export default function PerfilPublicoAgencia({ slug }: { slug?: string }) {
           ))}
         </div>
 
+        <BannerSlot placement="perfil_top" ciudad={ciudad} lane={1} className="mt-8 mb-8" />
+
         <h2 id="avisos" className="mt-8 mb-2 font-bold flex items-center gap-2"><i className="fas fa-images text-red-500"/> Avisos de {nombre}</h2>
         <div className="flex flex-wrap items-center gap-3 mb-4 text-sm">
           {isActive && (
@@ -438,19 +441,10 @@ export default function PerfilPublicoAgencia({ slug }: { slug?: string }) {
         {avisos.length === 0 ? (
           <div className="bg-gray-900/40 rounded-xl p-6 text-gray-400">Esta agencia aún no tiene avisos publicados.</div>
         ) : (
-          <div className="relative">
-            <Swiper
-              modules={[FreeMode, Navigation]}
-              freeMode={true}
-              slidesPerView={AVISOS_CAROUSEL.slidesPerView}
-              spaceBetween={8}
-              grabCursor={true}
-              navigation={true}
-              className="pb-2 agencia-avisos-swiper"
-              breakpoints={AVISOS_CAROUSEL.breakpoints}
-            >
+          <div>
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
               {avisos.map(a=>(
-                <SwiperSlide key={a.id}>
+                <div key={a.id}>
                   <a href={'/agencias/' + agencia.slug + '/escort-' + a.id} className="aspect-[3/4] overflow-hidden rounded-lg bg-gray-800 relative group block">
                     {a.foto_principal
                       ? <img src={a.foto_principal} className="w-full h-full object-cover hover:scale-105 transition" alt={a.nombre_artistico || 'Aviso'}/>
@@ -466,33 +460,9 @@ export default function PerfilPublicoAgencia({ slug }: { slug?: string }) {
                       </div>
                     </div>
                   </a>
-                </SwiperSlide>
+                </div>
               ))}
-            </Swiper>
-            <style>{`
-              .agencia-avisos-swiper .swiper-button-next,
-              .agencia-avisos-swiper .swiper-button-prev {
-                width: 36px;
-                height: 36px;
-                background: rgba(20, 20, 30, 0.92);
-                border: 1px solid rgba(255, 255, 255, 0.15);
-                border-radius: 50%;
-                color: #ef4444;
-                box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
-              }
-              .agencia-avisos-swiper .swiper-button-next:hover,
-              .agencia-avisos-swiper .swiper-button-prev:hover {
-                background: rgba(30, 30, 45, 0.95);
-                border-color: rgba(239, 68, 68, 0.5);
-              }
-              .agencia-avisos-swiper .swiper-button-next::after,
-              .agencia-avisos-swiper .swiper-button-prev::after {
-                font-size: 14px;
-                font-weight: 700;
-              }
-              .agencia-avisos-swiper .swiper-button-prev { left: 4px; }
-              .agencia-avisos-swiper .swiper-button-next { right: 4px; }
-            `}</style>
+            </div>
           </div>
         )}
       </div>

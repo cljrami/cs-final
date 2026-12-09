@@ -237,7 +237,7 @@ export default function PerfilPublicoAviso({ avisoId }: { avisoId?: string }) {
       .then(r => r.json())
       .then(cfg => {
         if (!cfg.success) return;
-        const tpl = cfg.data?.seo_perfil_titulo || '';
+        const tpl = cfg.data?.seo_aviso_titulo || '';
         if (!tpl) {
           const fallback = `${nombre} | ${siteName}`;
           document.title = fallback;
@@ -251,8 +251,12 @@ export default function PerfilPublicoAviso({ avisoId }: { avisoId?: string }) {
           const map: Record<string, string> = {
             nombre,
             site_name: siteName,
+            site_nombre: siteName,
+            site: siteName,
             ciudad,
             edad: String(edad),
+            agencia: aviso.agencia?.nombre || '',
+            descripcion: descCorta,
           };
           const v = map[k];
           return v !== undefined && v !== '' ? String(v) : m;

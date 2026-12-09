@@ -1,49 +1,10 @@
 ---
-// src/pages/agencias.astro
-import Layout from "../layouts/Layout.astro";
-import AgenciasPublicPage from "../components/AgenciasPublicPage";
-
-// Extraer el slug de la URL (/agencias/afroditas -> afroditas)
-const slugFromPath = () => {
-  if (typeof window === 'undefined') return '';
-  const path = window.location.pathname;
-  const match = path.match(/^\/agencias\/([^/]+)\/?$/);
-  return match ? decodeURIComponent(match[1]) : '';
-};
-
-const slug = slugFromPath();
-
-async function fetchAgenciaData() {
-  try {
-    const res = await fetch(`/api/agencias/publicas.php?slug=${slug}`, { cache: 'no-store' });
-    const data = await res.json();
-    if (data.success && data.agencia) {
-      return {
-        nombre: data.agencia.nombre || '',
-        ciudad: data.agencia.ciudad || '',
-        descripcion: data.agencia.descripcion || '',
-        logo_url: data.agencia.logo_url || '',
-      };
-    }
-    return null;
-  } catch (e) {
-    console.error('Error fetching agencia data:', e);
-    return null;
-  }
-}
-
-const agencia = await fetchAgenciaData();
+  // src/pages/agencias.astro
+  // Igual que perfil.astro de escort: título genérico inicial con el mismo patrón final,
+  // sin fetch en build. React aplica seo_agencia_titulo tras cargar los datos.
+  import Layout from "../layouts/Layout.astro";
+  import AgenciasPublicPage from "../components/AgenciasPublicPage";
 ---
-
-<Layout
-  title={agencia ? agencia.nombre : 'Agencias | ConsexVIP'}
-  page="agencia"
-  vars={{
-    nombre: agencia ? agencia.nombre : '',
-    ciudad: agencia ? agencia.ciudad : '',
-    descripcion: agencia ? agencia.descripcion : '',
-  }}
->
+<Layout title="Agencia de Escorts | Consexvip" page="agencia">
   <AgenciasPublicPage client:load />
 </Layout>
----

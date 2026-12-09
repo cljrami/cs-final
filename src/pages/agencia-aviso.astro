@@ -1,48 +1,11 @@
 ---
-// src/pages/agencia-aviso.astro
-// URL pública de un aviso de agencia: /agencias/{slug}/escort-{id} o /agencia-aviso/{id}
-import Layout from "../layouts/Layout.astro";
-import PerfilPublicoAviso from "../components/agencia/PerfilPublicoAviso";
-
-const { params } = Astro;
-
-const { escortId } = params;
-
-async function fetchAvisoData() {
-  try {
-    const res = await fetch(`/api/agencias/aviso-individual.php?escortId=${escortId}`, { cache: 'no-store' });
-    const data = await res.json();
-    if (data.success && data.aviso) {
-      return {
-        nombre: data.aviso.nombre_artistico || '',
-        ciudad: data.aviso.ciudad || '',
-        descripcion: data.aviso.descripcion_corta || '',
-        foto_principal: data.aviso.foto_principal || '',
-        url: `/agencia-aviso/${escortId}`,
-        escortId: escortId,
-      };
-    }
-    return null;
-  } catch (e) {
-    console.error('Error fetching aviso data:', e);
-    return null;
-  }
-}
-
-const aviso = await fetchAvisoData();
+  // src/pages/agencia-aviso.astro
+  // URL pública: /agencias/{slug}/escort-{id} o /agencia-aviso/{id} (rewrite de Apache)
+  // Igual que perfil.astro de escort: título genérico inicial con el mismo patrón final,
+  // sin fetch en build. React (PerfilPublicoAviso) aplica seo_aviso_titulo tras cargar datos.
+  import Layout from "../layouts/Layout.astro";
+  import PerfilPublicoAviso from "../components/agencia/PerfilPublicoAviso";
 ---
-
-<Layout
-  title={aviso ? aviso.nombre : 'Aviso | ConsexVIP'}
-  page="aviso"
-  vars={{
-    nombre: aviso ? aviso.nombre : '',
-    ciudad: aviso ? aviso.ciudad : '',
-    descripcion: aviso ? aviso.descripcion : '',
-    foto_principal: aviso ? aviso.foto_principal : '',
-    url: aviso ? aviso.url : '',
-  }}
->
-  <PerfilPublicoAviso client:load escortId={aviso ? aviso.escortId : undefined} />
+<Layout title="Perfil de Escort | Consexvip" page="aviso">
+  <PerfilPublicoAviso client:load />
 </Layout>
----
