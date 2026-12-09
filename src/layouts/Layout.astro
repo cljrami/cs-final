@@ -16,9 +16,10 @@ interface Props {
   page?: string;
   vars?: Record<string, string>;
   canonical?: string;
+  indexable?: boolean;
 }
 
-const { title, description = "Directorio Premium de Escorts en Chile", showNavFooter = true, page = "", vars = {}, canonical = "" } =
+const { title, description = "Directorio Premium de Escorts en Chile", showNavFooter = true, page = "", vars = {}, canonical = "", indexable = false } =
   Astro.props;
 
 let siteConfig: Record<string, any> = {
@@ -80,7 +81,7 @@ const canonicalPath = canonical || Astro.url?.pathname || '';
 const seoCanonical = canonicalPath
   ? new URL(canonicalPath, seoBase).href
   : siteConfig.seo_canonical || seoUrl || seoBase;
-const seoRobots = siteConfig.seo_robots;
+const seoRobots = indexable === true ? "INDEX, FOLLOW" : siteConfig.seo_robots || "INDEX, FOLLOW";
 const seoAuthor = siteConfig.seo_author;
 const seoPublisher = siteConfig.seo_publisher;
 const seoLang = siteConfig.seo_lang || "es";
@@ -292,6 +293,7 @@ if (schemaHabilitado && bcCiudad) {
     <meta property="og:url" content={seoCanonical} />
     <meta property="og:site_name" content={siteName} />
     <meta property="og:locale" content={ogLocale} />
+    {seoLang && <link rel="alternate" hreflang={ogLocale.replace("_", "-")} href={seoCanonical} />}
     <meta property="og:image" content="https://www.consexvip.cl/uploads/logo-consexvip.jpg" />
 {ogEndpoint && <meta property="og:image" content={ogEndpoint} />}
     {ogEndpoint && <meta property="og:image:width" content={`${ogWidth}`} />}

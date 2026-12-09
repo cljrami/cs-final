@@ -2,11 +2,11 @@
 import Layout from '../layouts/Layout.astro';
 import CiudadEscorts from '../components/CiudadEscorts';
 ---
-<Layout title="Escorts por Ciudad" robots="noindex, nofollow" description="Directorio de escorts en Chile. Elige tu ciudad y encuentra perfiles verificados.">
+<Layout title="Escorts por Ciudad en Chile" page="ciudades" canonical="/ciudades" description="Escorts por ciudad en Chile. Encuentra acompañantes verificadas en todas las ciudades de Chile. Elige tu ciudad y revisa perfiles con fotos, tarifas y contacto directo." indexable>
   <main class="min-h-screen bg-page">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8">
       <h1 class="text-2xl md:text-3xl font-bold text-ink flex items-center gap-3">
-        <i class="fas fa-map-marker-alt text-red-400"></i>Escorts por Ciudad
+        <i class="fas fa-map-marker-alt text-red-400"></i>Escorts por Ciudad en Chile
       </h1>
     </div>
     <CiudadEscorts client:only="react" />

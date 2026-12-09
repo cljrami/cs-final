@@ -113,8 +113,12 @@ try {
         $orden = isset($input['orden']) ? intval($input['orden']) : 0;
         $activa = isset($input['activa']) ? (int)$input['activa'] : 1;
 
-        // Generar slug a partir del nombre
-        $slug = strtolower($nombre);
+        // Generar slug a partir del nombre (con transliteracion)
+        $slug = strtr($nombre, [
+            'á' => 'a', 'é' => 'e', 'í' => 'i', 'ó' => 'o', 'ú' => 'u', 'ñ' => 'n', 'ü' => 'u',
+            'Á' => 'A', 'É' => 'E', 'Í' => 'I', 'Ó' => 'O', 'Ú' => 'U', 'Ñ' => 'N', 'Ü' => 'U',
+        ]);
+        $slug = function_exists('mb_strtolower') ? mb_strtolower($slug, 'UTF-8') : strtolower($slug);
         $slug = preg_replace('/[^a-z0-9]+/', '-', $slug);
         $slug = trim($slug, '-');
         $slug = preg_replace('/-+/', '-', $slug);

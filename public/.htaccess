@@ -44,9 +44,20 @@ RewriteRule ^106/?$ /cs106/ [R=301,L]
 RewriteCond %{REQUEST_FILENAME} !-f
 RewriteCond %{REQUEST_FILENAME} !-d
 RewriteRule ^(\d+)/?$ escort.php?id=$1 [L,QSA]
-RewriteCond %{DOCUMENT_ROOT}/ciudad/$1/index.html -f
-RewriteRule ^escorts-([a-z0-9-]+)/?$ /ciudad/$1/index.html [L,QSA]
-RewriteRule ^escorts-([a-z0-9-]+)/?$ /ciudad-fallback.php?slug=$1 [L,QSA]
+# Legacy: /ciudad/?ciudad=Nombre -> resolver PHP (301 a /escorts-{slug})
+RewriteCond %{QUERY_STRING} (^|&)ciudad=([^&]+)(&|$) [NC]
+RewriteRule ^ciudad/?$ /ciudad-fallback.php?ciudad=%2 [R=301,L]
+
+# /ciudad/ sin parametros -> hub /ciudades/
+RewriteRule ^ciudad/?$ /ciudades/ [R=301,L]
+
+# Legacy: /ciudad/{slug} -> resolver PHP (301 canonico)
+RewriteRule ^ciudad/(?!index(?:\.html)?/?$)([^/]+)(?:/index\.html)?/?$ /escorts-$1 [R=301,L]
+
+# Canonica: /escorts-{slug} -> resolver PHP (sirve estatica/shell sin cambiar la URL)
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule ^escorts-([^/]+)/?$ /ciudad-fallback.php?slug=$1 [L,QSA]
 
 # Editar aviso de agencia (ID en URL para el editor React)
 RewriteCond %{REQUEST_FILENAME} !-f

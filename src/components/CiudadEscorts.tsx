@@ -116,7 +116,18 @@ export default function CiudadEscorts({ ciudadInicial = '' }: Props) {
       setCiudad(ciudadParam);
     } else {
       const pathParts = window.location.pathname.split('/').filter(Boolean);
-      if (pathParts.length >= 2 && pathParts[0] === 'ciudad') {
+      const escortSlugMatch = pathParts[0]?.match(/^escorts-(.+)$/);
+      if (escortSlugMatch) {
+        const slug = decodeURIComponent(escortSlugMatch[1]).toLowerCase();
+        fetch('/api/ciudades/listado.php')
+          .then(r => r.json())
+          .then(data => {
+            const slugify = (nombre: string) => nombre.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+            const found = (Array.isArray(data?.data) ? data.data : []).find((c: any) => c.slug === slug || slugify(c.nombre || '') === slug);
+            setCiudad(found?.nombre || decodeURIComponent(escortSlugMatch[1]));
+          })
+          .catch(() => setCiudad(decodeURIComponent(escortSlugMatch[1])));
+      } else if (pathParts.length >= 2 && pathParts[0] === 'ciudad') {
         setCiudad(decodeURIComponent(pathParts[1]));
       }
     }
