@@ -180,11 +180,38 @@ $detalles = array_values(array_filter([
 ], static fn($it) => trim((string)$it['v']) !== ''));
 
 $servicios = $aviso['servicios'] ? json_decode($aviso['servicios'], true) : null;
-$serviciosTxt = [];
-if (is_array($servicios)) {
+$serviciosInc = [];
+$serviciosAd = [];
+if (is_array($servicios) && $servicios) {
+    $catalogo = [];
+    try {
+        $catStmt = $pdo->query("SELECT id, nombre FROM servicios");
+        foreach ($catStmt->fetchAll(PDO::FETCH_ASSOC) as $cs) {
+            $catalogo[(int)$cs['id']] = (string)$cs['nombre'];
+        }
+    } catch (Throwable $e) {}
     foreach ($servicios as $s) {
-        $serviciosTxt[] = is_array($s) ? (string)($s['nombre'] ?? json_encode($s)) : (string)$s;
+        if (is_array($s)) {
+            $nombreServ = (string)($s['nombre'] ?? ($catalogo[(int)($s['id'] ?? 0)] ?? ''));
+            $incluido = (int)($s['incluido'] ?? 1) === 1;
+        } else {
+            $nombreServ = (string)$s;
+            $incluido = true;
+        }
+        if ($nombreServ === '') continue;
+        if ($incluido) $serviciosInc[] = $nombreServ; else $serviciosAd[] = $nombreServ;
     }
+}
+
+// Galería completa del aviso (igual que el perfil React de escort)
+$galeria = [];
+try {
+    $gStmt = $pdo->prepare("SELECT url, tipo FROM avisos_agencia_fotos WHERE aviso_id = ? ORDER BY es_portada DESC, orden ASC, id ASC");
+    $gStmt->execute([$id]);
+    $galeria = $gStmt->fetchAll(PDO::FETCH_ASSOC);
+} catch (Throwable $e) {}
+if (!$galeria && $fotoRel !== '') {
+    $galeria = [['url' => $fotoRel]];
 }
 ?>
 <!doctype html>
@@ -383,14 +410,36 @@ if (is_array($servicios)) {
   </div>
   <?php endif; ?>
 
-  <?php if ($serviciosTxt): ?>
+  <?php if ($serviciosInc || $serviciosAd): ?>
   <div class="mt-6">
-    <div class="text-gray-400 text-xs mb-2">SERVICIOS</div>
-    <div class="flex gap-2 flex-wrap">
-      <?php foreach ($serviciosTxt as $s): ?>
-      <span class="px-3 py-1 bg-red-600 rounded text-xs"><?= e($s) ?></span>
-      <?php endforeach; ?>
-    </div>
+    <?php if ($serviciosInc): ?>
+    <div class="text-gray-400 text-xs mb-2">SERVICIOS INCLUIDOS</div>
+    <div class="flex gap-2 flex-wrap"><?php foreach ($serviciosInc as $s): ?><span class="px-3 py-1 bg-red-600 rounded text-xs"><?= e($s) ?></span><?php endforeach; ?></div>
+    <?php endif; ?>
+    <?php if ($serviciosAd): ?>
+    <div class="text-gray-400 text-xs mt-4 mb-2">SERVICIOS ADICIONALES</div>
+    <div class="flex gap-2 flex-wrap"><?php foreach ($serviciosAd as $s): ?><span class="px-3 py-1 bg-red-900/50 rounded text-xs border border-red-700"><?= e($s) ?></span><?php endforeach; ?></div>
+    <?php endif; ?>
+  </div>
+  <?php endif; ?>
+
+  <?php if ($galeria): ?>
+  <h2 class="mt-8 mb-2 font-bold flex items-center gap-2"><i class="fas fa-images text-red-500"></i> Galería</h2>
+  <div class="flex flex-wrap items-center gap-3 mb-4 text-sm">
+    <span class="inline-flex items-center gap-1.5 text-blue-400"><i class="fas fa-check-circle"></i> Agencia verificada</span>
+    <?php if (!empty($aviso['creado_en'])): $meses = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic']; $tsG = strtotime((string)$aviso['creado_en']); if ($tsG): ?>
+    <span class="inline-flex items-center gap-1.5 text-gray-400"><i class="fas fa-calendar"></i> <?= $meses[(int)date('n', $tsG) - 1] ?> <?= date('Y', $tsG) ?></span>
+    <?php endif; endif; ?>
+    <?php if ($ciudad !== ''): ?>
+    <span class="inline-flex items-center gap-1.5 text-gray-400"><i class="fas fa-map-marker-alt"></i> <?= e($ciudad) ?></span>
+    <?php endif; ?>
+  </div>
+  <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+    <?php foreach ($galeria as $f): ?>
+    <a data-fancybox="galeria-aviso-<?= $id ?>" href="<?= e($f['url']) ?>" class="aspect-[3/4] overflow-hidden rounded-lg bg-gray-800 relative group block">
+      <img src="<?= e($f['url']) ?>" class="w-full h-full object-cover hover:scale-105 transition" alt="<?= e($nombre) ?>">
+    </a>
+    <?php endforeach; ?>
   </div>
   <?php endif; ?>
 
@@ -430,6 +479,20 @@ function compartirAviso() {
     prompt('Copiar enlace:', url);
   }
 }
+</script>
+<script src="https://cdn.jsdelivr.net/npm/@fancyapps/ui@5.0/dist/fancybox/fancybox.umd.js"></script>
+<script>
+  if (window.Fancybox) {
+    Fancybox.bind('[data-fancybox^="galeria-aviso-"]', {
+      animated: false,
+      showClass: '',
+      hideClass: '',
+      dragToClose: true,
+      Toolbar: false,
+      Thumbs: false,
+      Image: { zoom: false, fit: 'contain' }
+    });
+  }
 </script>
 
     <!-- FOOTER -->
