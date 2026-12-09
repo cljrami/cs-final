@@ -117,7 +117,7 @@ $ogDesc = seoTplAgencia($cfg['seo_aviso_og_description'] ?? '', $varsSEO);
 if ($titulo === '') $titulo = trim($nombre . ($edad ? " {$edad} años" : '') . ($ciudad !== '' ? " - Escort en {$ciudad}" : '')) . ' | ' . $aviso['agencia_nombre'] . ' - ' . $siteNombreSEO;
 if ($descripcion === '') $descripcion = $descCortaSEO !== '' ? $descCortaSEO : ("Perfil de {$nombre} en {$ciudad} vía {$aviso['agencia_nombre']}");
 if ($ogTitulo === '') $ogTitulo = trim($nombre . ($edad ? ", {$edad} años" : '')) . ' - ' . $siteNombreSEO;
-if ($ogDesc === '') $ogDesc = $descCortaSEO !== '' ? $descCortaSEO : ("Perfil verificado de {$nombre} en {$ciudad} vía {$aviso['agencia_nombre']}");
+if ($ogDesc === '') $ogDesc = $descCortaSEO !== '' ? $descCortaSEO : ("Perfil de {$nombre} en {$ciudad} vía {$aviso['agencia_nombre']}");
 $descripcion = mb_substr($descripcion, 0, 160);
 $ogDesc = mb_substr($ogDesc, 0, 160);
 
@@ -567,16 +567,10 @@ if (!$galeria && $fotoRel !== '') {
         <img src="<?= e($ogImage !== '' ? $ogImage : $fotoRel) ?>" class="w-full h-full object-cover" alt="<?= e($nombre) ?>">
         <?php endif; ?>
       </div>
-      <div class="absolute bottom-0 left-1/2 -translate-x-1/2 translate-y-1/2 flex gap-2 z-10">
-        <span class="w-9 h-9 bg-blue-500 rounded-full border-2 border-[#0a0a0f] flex items-center justify-center text-white shadow-lg">
-          <i class="fas fa-check text-xs"></i>
-        </span>
-      </div>
     </div>
 
     <div class="flex-1">
       <h1 class="text-2xl font-bold"><?= e($nombre) ?><?php if ($edad): ?> <span class="text-gray-400">, <?= $edad ?> Años</span><?php endif; ?></h1>
-      <p class="text-green-400 text-sm mt-1">Agencia verificada</p>
       <p class="text-orange-400 text-sm mt-1 flex items-center gap-1">
         <i class="fas fa-building text-red-400 text-xs"></i>
         <a href="<?= e($baseURL . '/agencias/' . $slug) ?>" class="hover:text-orange-300"><?= e($aviso['agencia_nombre']) ?></a>
@@ -664,7 +658,6 @@ if (!$galeria && $fotoRel !== '') {
   <?php if ($galeria): ?>
   <h2 class="mt-8 mb-2 font-bold flex items-center gap-2"><i class="fas fa-images text-red-500"></i> Galería</h2>
   <div class="flex flex-wrap items-center gap-3 mb-4 text-sm">
-    <span class="inline-flex items-center gap-1.5 text-blue-400"><i class="fas fa-check-circle"></i> Agencia verificada</span>
     <?php if (!empty($aviso['creado_en'])): $meses = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic']; $tsG = strtotime((string)$aviso['creado_en']); if ($tsG): ?>
     <span class="inline-flex items-center gap-1.5 text-gray-400"><i class="fas fa-calendar"></i> <?= $meses[(int)date('n', $tsG) - 1] ?> <?= date('Y', $tsG) ?></span>
     <?php endif; endif; ?>
@@ -672,10 +665,13 @@ if (!$galeria && $fotoRel !== '') {
     <span class="inline-flex items-center gap-1.5 text-gray-400"><i class="fas fa-map-marker-alt"></i> <?= e($ciudad) ?></span>
     <?php endif; ?>
   </div>
-  <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
-    <?php foreach ($galeria as $f): ?>
-    <a data-fancybox="galeria-aviso-<?= $id ?>" href="<?= e($f['url']) ?>" class="aspect-[3/4] overflow-hidden rounded-lg bg-gray-800 relative group block">
-      <img src="<?= e($f['url']) ?>" class="w-full h-full object-cover hover:scale-105 transition" alt="<?= e($nombre) ?>">
+  <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
+    <?php foreach ($galeria as $i => $f): ?>
+    <a href="<?= e($f['url']) ?>" data-fancybox="gallery" data-type="image" class="gallery-item aspect-[3/4] bg-surface border border-white/10 hover:border-red-500/50 hover:shadow-lg hover:shadow-red-500/10 transition-all rounded-xl overflow-hidden group relative">
+      <img src="<?= e($f['url']) ?>" alt="<?= e($nombre) ?> - <?= $i + 1 ?>" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" loading="<?= $i < 4 ? 'eager' : 'lazy' ?>" decoding="async">
+      <div class="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-all flex items-center justify-center">
+        <i class="fas fa-expand-alt text-white/0 group-hover:text-white/80 text-xl transition-all"></i>
+      </div>
     </a>
     <?php endforeach; ?>
   </div>
@@ -721,7 +717,7 @@ function compartirAviso() {
 <script src="https://cdn.jsdelivr.net/npm/@fancyapps/ui@5.0/dist/fancybox/fancybox.umd.js"></script>
 <script>
   if (window.Fancybox) {
-    Fancybox.bind('[data-fancybox^="galeria-aviso-"]', {
+    Fancybox.bind('[data-fancybox="gallery"]', {
       animated: false,
       showClass: '',
       hideClass: '',

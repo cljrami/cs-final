@@ -104,7 +104,7 @@ $ogDesc = seoTplAgencia($cfg['seo_agencia_og_description'] ?? '', $varsSEO);
 if ($titulo === '') $titulo = $nombre . ($ciudad !== '' ? " - Agencia de escorts en {$ciudad}" : ' - Agencia de escorts') . ' | ' . $siteNombreSEO;
 if ($descripcion === '') $descripcion = $descRaw !== '' ? mb_substr($descRaw, 0, 160) : "{$nombre}, agencia de escorts en {$ciudad} en {$siteNombreSEO}.";
 if ($ogTitulo === '') $ogTitulo = $nombre . ' - Agencia de Escorts | ' . $siteNombreSEO;
-if ($ogDesc === '') $ogDesc = $descRaw !== '' ? mb_substr($descRaw, 0, 160) : ("Agencia verificada {$nombre} en {$ciudad}");
+if ($ogDesc === '') $ogDesc = $descRaw !== '' ? mb_substr($descRaw, 0, 160) : ("Agencia {$nombre} en {$ciudad}");
 $descripcion = mb_substr($descripcion, 0, 160);
 $ogDesc = mb_substr($ogDesc, 0, 160);
 
@@ -512,22 +512,10 @@ $detalles = array_values(array_filter([
         <i class="fas fa-building text-gray-500 text-5xl"></i>
         <?php endif; ?>
       </div>
-      <?php if ($cuentaAprobada): ?>
-      <div class="absolute bottom-0 left-1/2 -translate-x-1/2 translate-y-1/2 flex gap-2 z-10">
-        <span class="w-9 h-9 bg-blue-500 rounded-full border-2 border-[#0a0a0f] flex items-center justify-center text-white shadow-lg">
-          <i class="fas fa-check text-xs"></i>
-        </span>
-      </div>
-      <?php endif; ?>
     </div>
 
     <div class="flex-1">
       <h1 class="text-2xl font-bold"><?= e($nombre) ?></h1>
-      <?php if ($cuentaAprobada): ?>
-      <p class="text-green-400 text-sm mt-1">Agencia verificada</p>
-      <?php else: ?>
-      <p class="text-yellow-400 text-sm mt-1">Agencia en revisión</p>
-      <?php endif; ?>
       <?php if ($ciudad !== ''): ?>
       <p class="text-gray-400 text-sm mt-1"><?= e($ciudad) ?></p>
       <?php endif; ?>
