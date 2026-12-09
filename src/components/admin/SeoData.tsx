@@ -99,7 +99,7 @@ const GROUPS: Grupo[] = [
     titulo: 'Plantillas SEO por página',
     descripcion: 'Títulos y descripciones de cada tipo de página del sitio.',
     icono: 'fa-file-lines',
-    placeholders: 'Variables: {ciudad}, {nombre}, {edad}, {descripcion}, {titulo}, {site}.',
+    placeholders: 'Variables: {ciudad}, {nombre}, {edad}, {descripcion}, {titulo}, {site}, {agencia}.',
     campos: [
       { key: 'seo_inicio_titulo', label: 'Título inicio', placeholder: 'Escorts en Chile | {site}' },
       { key: 'seo_inicio_description', label: 'Descripción inicio', textarea: true, maxLength: 160 },
@@ -126,6 +126,16 @@ const GROUPS: Grupo[] = [
       { key: 'seo_perfil_description', label: 'Descripción perfil (genérico)', textarea: true, maxLength: 160 },
       { key: 'seo_agencia_titulo', label: 'Título agencia', placeholder: '{nombre} - Agencia de Escorts en {ciudad} | {site}' },
       { key: 'seo_agencia_description', label: 'Descripción agencia', textarea: true, maxLength: 160 },
+      { key: 'seo_agencia_og_titulo', label: 'Título Open Graph agencia' },
+      { key: 'seo_agencia_og_description', label: 'Descripción Open Graph agencia', textarea: true, maxLength: 160 },
+      { key: 'seo_aviso_titulo', label: 'Título aviso de agencia', placeholder: '{nombre}, {edad} años - Escort en {ciudad} | {agencia}' },
+      { key: 'seo_aviso_description', label: 'Descripción aviso de agencia', textarea: true, maxLength: 160 },
+      { key: 'seo_aviso_og_titulo', label: 'Título Open Graph aviso de agencia' },
+      { key: 'seo_aviso_og_description', label: 'Descripción Open Graph aviso de agencia', textarea: true, maxLength: 160 },
+      { key: 'seo_negocio_titulo', label: 'Título ficha de negocio', placeholder: '{nombre} en {ciudad} | {site}' },
+      { key: 'seo_negocio_description', label: 'Descripción ficha de negocio', textarea: true, maxLength: 160 },
+      { key: 'seo_negocio_og_titulo', label: 'Título Open Graph negocio' },
+      { key: 'seo_negocio_og_description', label: 'Descripción Open Graph negocio', textarea: true, maxLength: 160 },
     ],
   },
   {
@@ -270,6 +280,16 @@ const DEFAULTS: Record<string, string> = {
   seo_perfil_description: 'Perfil de escort en {ciudad}. {descripcion}',
   seo_agencia_titulo: '{nombre} - Agencia de Escorts en {ciudad} | Consexvip',
   seo_agencia_description: 'Agencia {nombre} en {ciudad}. Perfiles verificadas y contacto directo.',
+  seo_agencia_og_titulo: '{nombre} - Agencia de Escorts | Consexvip',
+  seo_agencia_og_description: 'Agencia verificada {nombre} en {ciudad}',
+  seo_aviso_titulo: '{nombre}, {edad} años - Escort en {ciudad} | {agencia}',
+  seo_aviso_description: 'Perfil de {nombre} en {ciudad} vía {agencia}. {descripcion}',
+  seo_aviso_og_titulo: '{nombre}, {edad} años - Consexvip',
+  seo_aviso_og_description: 'Perfil verificado de {nombre} en {ciudad} vía {agencia}',
+  seo_negocio_titulo: '{nombre} en {ciudad} | {site}',
+  seo_negocio_description: '{nombre} en {ciudad}. {descripcion}',
+  seo_negocio_og_titulo: '{nombre} | Consexvip',
+  seo_negocio_og_description: '{nombre} en {ciudad}',
 };
 
 function SitemapPreview() {

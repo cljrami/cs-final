@@ -174,6 +174,41 @@ try {
         // sin negocios: se omite el bloque
     }
 
+    // Agencias y avisos de agencia (URLs canónicas)
+    try {
+        $stmtAgencias = $pdo->query("SELECT slug FROM agencias WHERE activa = 1 AND eliminada = 0 AND cuenta_aprobada = 1 ORDER BY nombre ASC");
+        foreach ($stmtAgencias->fetchAll() as $ag) {
+            $slugAg = trim((string)($ag['slug'] ?? ''));
+            if ($slugAg === '') continue;
+            $xml .= "  <url>\n";
+            $xml .= "    <loc>{$base}/agencias/" . rawurlencode($slugAg) . "</loc>\n";
+            $xml .= "    <lastmod>{$buildDate}</lastmod>\n";
+            $xml .= "    <changefreq>weekly</changefreq>\n";
+            $xml .= "    <priority>0.8</priority>\n";
+            $xml .= "  </url>\n";
+        }
+        $stmtAvisosAg = $pdo->query("
+            SELECT av.id, ag.slug AS agencia_slug, av.creado_en
+            FROM avisos_agencia av
+            JOIN agencias ag ON av.agencia_id = ag.id
+            WHERE av.estado = 'activo' AND ag.activa = 1 AND ag.eliminada = 0 AND ag.cuenta_aprobada = 1
+            ORDER BY av.creado_en DESC
+        ");
+        foreach ($stmtAvisosAg->fetchAll() as $av) {
+            $slugAg = trim((string)($av['agencia_slug'] ?? ''));
+            if ($slugAg === '' || empty($av['id'])) continue;
+            $lastmod = !empty($av['creado_en']) ? date('Y-m-d', strtotime($av['creado_en'])) : $buildDate;
+            $xml .= "  <url>\n";
+            $xml .= "    <loc>{$base}/agencias/" . rawurlencode($slugAg) . "/escort-" . (int)$av['id'] . "</loc>\n";
+            $xml .= "    <lastmod>{$lastmod}</lastmod>\n";
+            $xml .= "    <changefreq>monthly</changefreq>\n";
+            $xml .= "    <priority>0.7</priority>\n";
+            $xml .= "  </url>\n";
+        }
+    } catch (Throwable $e) {
+        // sin agencias/avisos: se omite el bloque
+    }
+
     // Escorts
     if ($incluirEscorts) {
         $limitSql = $maxEscorts > 0 ? "LIMIT " . (int)$maxEscorts : '';

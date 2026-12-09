@@ -152,6 +152,11 @@ Header always set Strict-Transport-Security "max-age=31536000"
 </FilesMatch>
 
 # Directorio negocio (ficha publica por slug)
+# Bots sociales: servir versión PHP con OG server-side (igual que escort.php)
+RewriteCond %{ENV:is_social_bot} 1
+RewriteRule ^directorio/negocio/([a-z0-9-]+)/?$ negocio.php?slug=$1 [L,QSA]
+
+# Humanos: Astro/React existente
 RewriteCond %{REQUEST_FILENAME} !-f
 RewriteCond %{REQUEST_FILENAME} !-d
 RewriteRule ^directorio/negocio/([a-z0-9-]+)/?$ /directorio/negocio/index.html [L,QSA]
