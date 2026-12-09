@@ -87,22 +87,15 @@ RewriteRule ^mi-agencia/avisos/datos/([0-9]+)/?$ /mi-agencia/avisos/datos/index.
 # URL antigua /{slug}/escort-{id} -> 301 a la canónica
 RewriteRule ^(?!agencias/)([a-z0-9-]+)/escort-([0-9]+)/?$ /agencias/$1/escort-$2 [R=301,L,QSA]
 
-# Bots sociales: servir versión PHP con OG server-side (igual que escort.php)
-RewriteCond %{ENV:is_social_bot} 1
+# PHP en vivo para humanos y bots (igual que escort.php y agencia.php): contenido siempre actual, sin build
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
 RewriteRule ^agencias/([a-z0-9-]+)/escort-([0-9]+)/?$ agencia-aviso.php?slug=$1&id=$2 [L,QSA]
 
-RewriteCond %{ENV:is_social_bot} 1
+# Legacy sin slug: el PHP resuelve la agencia y redirige 301 a la URL canónica
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
 RewriteRule ^agencia-aviso/([0-9]+)/?$ agencia-aviso.php?id=$1 [L,QSA]
-
-# Humanos: /agencias/{slug}/escort-{id} -> Astro/React (PerfilPublicoAviso)
-RewriteCond %{REQUEST_FILENAME} !-f
-RewriteCond %{REQUEST_FILENAME} !-d
-RewriteRule ^agencias/([a-z0-9-]+)/escort-([0-9]+)/?$ /agencia-aviso/index.html [L,QSA]
-
-# Humanos: legacy /agencia-aviso/{id} -> Astro/React
-RewriteCond %{REQUEST_FILENAME} !-f
-RewriteCond %{REQUEST_FILENAME} !-d
-RewriteRule ^agencia-aviso/([0-9]+)/?$ /agencia-aviso/index.html [L,QSA]
 
 # Perfil público de agencia — URL canónica: /agencias/{slug}
 # PHP en vivo para humanos y bots (igual que escort.php): contenido siempre actual, sin build

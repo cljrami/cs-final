@@ -1,8 +1,8 @@
 <?php
-// public/agencia-aviso.php - Perfil de aviso de agencia para bots sociales (SEO/WhatsApp)
-// Espejo de escort.php: lee la BD y la configuración SEO en vivo (sin build).
-// URL canónica: /agencias/{slug}/escort-{id}. Los humanos reciben la versión Astro/React.
-// Plantillas SEO editables en Admin > SEO > Plantillas (configuracion: seo_aviso_*).
+// public/agencia-aviso.php - Perfil de aviso de agencia (PHP en vivo, igual que escort.php)
+// Sirve a bots sociales y a humanos: lee la BD y la configuración SEO en cada request (sin build).
+// URL canónica: /agencias/{slug}/escort-{id}.
+// Plantillas SEO editables en Admin > SEO > SEO Aviso de Agencia (configuracion: seo_aviso_*).
 
 ini_set('display_errors', 0);
 error_reporting(E_ALL);
@@ -79,6 +79,8 @@ if ($descCortaSEO === '') {
     $descCortaSEO = trim(preg_replace('/\s+/', ' ', strip_tags((string)($aviso['descripcion_larga'] ?? ''))) ?? '');
     $descCortaSEO = mb_substr($descCortaSEO, 0, 160);
 }
+$descCortaBody = trim(strip_tags((string)($aviso['descripcion_corta'] ?? '')));
+$descLargaBody = trim(strip_tags((string)($aviso['descripcion_larga'] ?? '')));
 
 $varsSEO = [
     'nombre' => $nombre,
@@ -100,7 +102,7 @@ if ($ogDesc === '') $ogDesc = $descCortaSEO !== '' ? $descCortaSEO : ("Perfil ve
 $descripcion = mb_substr($descripcion, 0, 160);
 $ogDesc = mb_substr($ogDesc, 0, 160);
 
-// Foto para OG: portada del aviso o foto_principal, vía proxy og-image (igual que escort.php)
+// Foto para OG y hero: portada del aviso o foto_principal, vía proxy og-image (igual que escort.php)
 $fotoRel = '';
 try {
     $fStmt = $pdo->prepare("SELECT url FROM avisos_agencia_fotos WHERE aviso_id = ? ORDER BY es_portada DESC, orden ASC, id ASC LIMIT 1");
@@ -119,13 +121,68 @@ if ($ogImage === '' && !empty($cfg['og_imagen'])) {
     $ogImage = $baseURL . '/api/og-image.php?src=' . urlencode(normalizeUrlAgencia($cfg['og_imagen'])) . '&v=2';
 }
 $schemaHabilitado = ($cfg['schema_habilitado'] ?? '1') != '0';
+$escortCssV = @filemtime(__DIR__ . '/_astro/escort-profile.css');
+if (!$escortCssV) { $escortCssV = time(); }
+
+// Otros avisos activos de la misma agencia
+$otros = [];
+try {
+    $otrosStmt = $pdo->prepare("
+        SELECT id, nombre_artistico, edad, foto_principal, ciudad
+        FROM avisos_agencia
+        WHERE agencia_id = ? AND id != ? AND estado = 'activo'
+        ORDER BY creado_en DESC LIMIT 8
+    ");
+    $otrosStmt->execute([(int)$aviso['agencia_id'], $id]);
+    $otros = $otrosStmt->fetchAll(PDO::FETCH_ASSOC);
+} catch (Throwable $e) {}
+
+// Teléfonos normalizados (igual que el perfil React)
+$normPhone = static function ($raw): string {
+    if (!$raw) return '';
+    $digits = preg_replace('/\D/', '', (string)$raw) ?? '';
+    if ($digits === '') return '';
+    if (str_starts_with($digits, '56')) return $digits;
+    if (str_starts_with($digits, '9')) return '56' . $digits;
+    return $digits;
+};
+$telRaw = (string)($aviso['telefono'] ?: ($aviso['agencia_telefono'] ?? ''));
+$waRaw = (string)($aviso['whatsapp'] ?: ($aviso['agencia_whatsapp'] ?? ''));
+$waDigits = $normPhone($waRaw);
+$telDigits = $normPhone($telRaw);
+$waHref = $waDigits !== '' ? 'https://api.whatsapp.com/send?phone=' . $waDigits . '&text=' . urlencode("Hola {$nombre}!, vi tu perfil en {$siteNombreSEO} y me gustaría contactarte.") : '';
+$telHref = $telDigits !== '' ? 'tel:+' . $telDigits : '';
+
+$idiomasArr = $aviso['idiomas'] ? json_decode((string)$aviso['idiomas'], true) : null;
+$idiomasTxt = is_array($idiomasArr) ? implode(', ', array_map('strval', $idiomasArr)) : (string)($aviso['idiomas'] ?? '');
+$detalles = array_values(array_filter([
+    ['k' => 'EDAD', 'v' => $edad ? $edad . ' Años' : ''],
+    ['k' => 'ALTURA', 'v' => !empty($aviso['altura']) ? $aviso['altura'] . ' Cm' : ''],
+    ['k' => 'PESO', 'v' => !empty($aviso['peso']) ? $aviso['peso'] . ' Kg' : ''],
+    ['k' => 'MEDIDAS', 'v' => (string)($aviso['medidas'] ?? '')],
+    ['k' => 'NACIONALIDAD', 'v' => (string)($aviso['nacionalidad'] ?? '')],
+    ['k' => 'ETNIA', 'v' => (string)($aviso['etnia'] ?? '')],
+    ['k' => 'COLOR DE PELO', 'v' => (string)($aviso['color_pelo'] ?? '')],
+    ['k' => 'COLOR DE OJOS', 'v' => (string)($aviso['color_ojos'] ?? '')],
+    ['k' => 'ORIENTACION', 'v' => (string)($aviso['orientacion'] ?? '')],
+    ['k' => 'ESTILO', 'v' => (string)($aviso['estilo'] ?? '')],
+    ['k' => 'CIUDAD', 'v' => $ciudad],
+    ['k' => 'IDIOMAS', 'v' => $idiomasTxt],
+], static fn($it) => trim((string)$it['v']) !== ''));
 
 $servicios = $aviso['servicios'] ? json_decode($aviso['servicios'], true) : null;
+$serviciosTxt = [];
+if (is_array($servicios)) {
+    foreach ($servicios as $s) {
+        $serviciosTxt[] = is_array($s) ? (string)($s['nombre'] ?? json_encode($s)) : (string)$s;
+    }
+}
 ?>
 <!doctype html>
 <html lang="es">
 <head>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title><?= e($titulo) ?></title>
 <meta name="description" content="<?= e($descripcion) ?>">
 <link rel="canonical" href="<?= e($canonical) ?>">
@@ -143,6 +200,9 @@ $servicios = $aviso['servicios'] ? json_decode($aviso['servicios'], true) : null
 <?php if ($ogImage !== ''): ?>
 <meta name="twitter:image" content="<?= e($ogImage) ?>">
 <?php endif; ?>
+<link rel="stylesheet" href="/_astro/escort-profile.css?v=<?= $escortCssV ?>">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 <?php if ($schemaHabilitado): ?>
 <script type="application/ld+json">
 <?= json_encode([
@@ -158,24 +218,153 @@ $servicios = $aviso['servicios'] ? json_decode($aviso['servicios'], true) : null
 </script>
 <?php endif; ?>
 </head>
-<body>
-<main>
-<h1><?= e(trim($nombre . ($edad ? " {$edad} años" : ''))) ?></h1>
-<p>Escort en <?= e($ciudad) ?> — Agencia <a href="<?= e($baseURL . '/agencias/' . $slug) ?>"><?= e($aviso['agencia_nombre']) ?></a></p>
-<?php if ($fotoRel !== ''): ?>
-<p><img src="<?= e($ogImage !== '' ? $ogImage : $fotoRel) ?>" alt="<?= e($nombre) ?>"></p>
-<?php endif; ?>
-<?php if ($descCortaSEO !== ''): ?>
-<p><?= e($descCortaSEO) ?></p>
-<?php endif; ?>
-<?php if (is_array($servicios) && $servicios): ?>
-<ul>
-<?php foreach ($servicios as $s): ?>
-<li><?= e(is_array($s) ? ($s['nombre'] ?? json_encode($s)) : (string)$s) ?></li>
-<?php endforeach; ?>
-</ul>
-<?php endif; ?>
-<p><a href="<?= e($canonical) ?>">Ver perfil completo en <?= e($siteNombreSEO) ?></a></p>
-</main>
+<body class="min-h-screen">
+<div class="max-w-6xl mx-auto px-4 py-6">
+  <nav class="text-sm text-gray-400 mb-6">
+    <a href="/" class="hover:text-red-400 transition-colors">Inicio</a>
+    /
+    <a href="/agencias/" class="hover:text-red-400 transition-colors">Agencias</a>
+    /
+    <a href="<?= e($baseURL . '/agencias/' . $slug) ?>" class="hover:text-red-400 transition-colors"><?= e($aviso['agencia_nombre']) ?></a>
+    /
+    <span class="text-gray-300"><?= e($nombre) ?></span>
+  </nav>
+
+  <div class="flex flex-col md:flex-row gap-8">
+    <div class="relative mx-auto md:mx-0 flex-shrink-0">
+      <div class="w-48 h-48 rounded-full overflow-hidden bg-gray-800">
+        <?php if ($fotoRel !== ''): ?>
+        <img src="<?= e($ogImage !== '' ? $ogImage : $fotoRel) ?>" class="w-full h-full object-cover" alt="<?= e($nombre) ?>">
+        <?php endif; ?>
+      </div>
+      <div class="absolute bottom-0 left-1/2 -translate-x-1/2 translate-y-1/2 flex gap-2 z-10">
+        <span class="w-9 h-9 bg-blue-500 rounded-full border-2 border-[#0a0a0f] flex items-center justify-center text-white shadow-lg">
+          <i class="fas fa-check text-xs"></i>
+        </span>
+      </div>
+    </div>
+
+    <div class="flex-1">
+      <h1 class="text-2xl font-bold"><?= e($nombre) ?><?php if ($edad): ?> <span class="text-gray-400">, <?= $edad ?> Años</span><?php endif; ?></h1>
+      <p class="text-green-400 text-sm mt-1">Agencia verificada</p>
+      <p class="text-orange-400 text-sm mt-1 flex items-center gap-1">
+        <i class="fas fa-building text-red-400 text-xs"></i>
+        <a href="<?= e($baseURL . '/agencias/' . $slug) ?>" class="hover:text-orange-300"><?= e($aviso['agencia_nombre']) ?></a>
+      </p>
+      <?php if ($telRaw !== ''): ?>
+      <p class="text-green-400 mt-2"><?= e($telRaw) ?></p>
+      <?php endif; ?>
+
+      <div class="flex gap-2 mt-4 flex-wrap">
+        <?php if ($telHref !== ''): ?>
+        <div class="relative group">
+          <a href="<?= e($telHref) ?>" target="_blank" class="w-10 h-10 rounded-lg bg-red-600 flex items-center justify-center cursor-pointer" aria-label="Llamar por teléfono">
+            <i class="fas fa-phone"></i>
+          </a>
+          <span class="absolute left-1/2 -translate-x-1/2 bottom-full mb-2 whitespace-nowrap px-2 py-1 text-xs rounded-md bg-gray-900/90 text-white opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-10">Llamar por teléfono</span>
+        </div>
+        <?php endif; ?>
+        <?php if ($waHref !== ''): ?>
+        <div class="relative group">
+          <a href="<?= e($waHref) ?>" target="_blank" class="w-10 h-10 rounded-lg bg-[#25D366] flex items-center justify-center cursor-pointer" aria-label="Contactar por WhatsApp">
+            <i class="fab fa-whatsapp"></i>
+          </a>
+          <span class="absolute left-1/2 -translate-x-1/2 bottom-full mb-2 whitespace-nowrap px-2 py-1 text-xs rounded-md bg-gray-900/90 text-white opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-10">Contactar por WhatsApp</span>
+        </div>
+        <?php endif; ?>
+        <div class="relative group">
+          <button type="button" onclick="compartirAviso()" class="w-10 h-10 rounded-lg bg-red-600 flex items-center justify-center cursor-pointer" aria-label="Compartir perfil">
+            <i class="fas fa-share-alt"></i>
+          </button>
+          <span class="absolute left-1/2 -translate-x-1/2 bottom-full mb-2 whitespace-nowrap px-2 py-1 text-xs rounded-md bg-gray-900/90 text-white opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-10">Compartir perfil</span>
+        </div>
+        <div class="relative group">
+          <button type="button" onclick="document.getElementById('qr-aviso').classList.toggle('hidden')" class="w-10 h-10 rounded-lg bg-purple-600 flex items-center justify-center cursor-pointer" aria-label="Mostrar código QR">
+            <i class="fas fa-qrcode"></i>
+          </button>
+          <span class="absolute left-1/2 -translate-x-1/2 bottom-full mb-2 whitespace-nowrap px-2 py-1 text-xs rounded-md bg-gray-900/90 text-white opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-10">Mostrar código QR</span>
+        </div>
+        <div class="relative group">
+          <a href="<?= e($baseURL . '/agencias/' . $slug) ?>" class="px-4 py-2 rounded-lg text-sm bg-gray-700 flex items-center gap-1">
+            <i class="fas fa-building"></i> Ver agencia
+          </a>
+          <span class="absolute left-1/2 -translate-x-1/2 bottom-full mb-2 whitespace-nowrap px-2 py-1 text-xs rounded-md bg-gray-900/90 text-white opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-10">Ver todos los avisos de la agencia</span>
+        </div>
+      </div>
+
+      <div id="qr-aviso" class="hidden mt-4">
+        <p class="text-white font-semibold mb-2">Código QR del perfil</p>
+        <img src="https://api.qrserver.com/v1/create-qr-code/?size=260x260&amp;data=<?= urlencode($canonical) ?>" alt="Código QR de <?= e($nombre) ?>" class="rounded-lg bg-white p-2">
+      </div>
+    </div>
+  </div>
+
+  <?php if ($descCortaBody !== ''): ?>
+  <div class="mt-8 text-gray-200"><?= nl2br(e($descCortaBody)) ?></div>
+  <?php endif; ?>
+  <?php if ($descLargaBody !== '' && $descLargaBody !== $descCortaBody): ?>
+  <div class="mt-8 text-gray-200"><?= nl2br(e($descLargaBody)) ?></div>
+  <?php endif; ?>
+
+  <?php if ($detalles): ?>
+  <h2 class="mt-8 mb-4 font-bold flex items-center gap-2"><i class="fas fa-clipboard-list text-red-500"></i> Detalles</h2>
+  <div class="grid grid-cols-2 md:grid-cols-3 gap-4 text-sm">
+    <?php foreach ($detalles as $it): ?>
+    <div class="bg-gray-900/40 rounded p-3">
+      <div class="text-gray-400 text-xs"><?= e($it['k']) ?></div>
+      <div class="text-white"><?= e($it['v']) ?></div>
+    </div>
+    <?php endforeach; ?>
+  </div>
+  <?php endif; ?>
+
+  <?php if ($serviciosTxt): ?>
+  <div class="mt-6">
+    <div class="text-gray-400 text-xs mb-2">SERVICIOS</div>
+    <div class="flex gap-2 flex-wrap">
+      <?php foreach ($serviciosTxt as $s): ?>
+      <span class="px-3 py-1 bg-red-600 rounded text-xs"><?= e($s) ?></span>
+      <?php endforeach; ?>
+    </div>
+  </div>
+  <?php endif; ?>
+
+  <?php if ($otros): ?>
+  <h2 class="mt-8 mb-2 font-bold flex items-center gap-2"><i class="fas fa-images text-red-500"></i> Otros avisos de <?= e($aviso['agencia_nombre']) ?></h2>
+  <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mt-4">
+    <?php foreach ($otros as $o): ?>
+    <a href="<?= e($baseURL . '/agencias/' . $slug . '/escort-' . (int)$o['id']) ?>" class="aspect-[3/4] overflow-hidden rounded-lg bg-gray-800 relative group block">
+      <?php if (!empty($o['foto_principal'])): ?>
+      <img src="<?= e($o['foto_principal']) ?>" class="w-full h-full object-cover hover:scale-105 transition" alt="<?= e($o['nombre_artistico'] ?? 'Aviso') ?>">
+      <?php else: ?>
+      <div class="w-full h-full flex items-center justify-center"><i class="fas fa-user text-gray-500 text-4xl"></i></div>
+      <?php endif; ?>
+      <div class="absolute inset-0 bg-black/40 flex items-end p-3 group-hover:bg-black/60 transition-colors">
+        <div class="min-w-0 w-full">
+          <span class="text-white text-sm font-semibold truncate block"><?= e($o['nombre_artistico'] ?? 'Aviso') ?></span>
+          <?php if (!empty($o['edad']) || !empty($o['ciudad'])): ?>
+          <span class="text-gray-300 text-xs truncate block"><?= e(trim((!empty($o['edad']) ? (int)$o['edad'] . ' años' : '') . (!empty($o['edad']) && !empty($o['ciudad']) ? ' · ' : '') . (string)($o['ciudad'] ?? ''))) ?></span>
+          <?php endif; ?>
+        </div>
+      </div>
+    </a>
+    <?php endforeach; ?>
+  </div>
+  <?php endif; ?>
+</div>
+
+<script>
+function compartirAviso() {
+  var url = <?= json_encode($canonical) ?>;
+  var titulo = <?= json_encode($titulo) ?>;
+  if (navigator.share) {
+    navigator.share({ title: titulo, url: url }).catch(function(){});
+  } else if (navigator.clipboard) {
+    navigator.clipboard.writeText(url).then(function(){ alert('Enlace copiado: ' + url); }).catch(function(){ prompt('Copiar enlace:', url); });
+  } else {
+    prompt('Copiar enlace:', url);
+  }
+}
+</script>
 </body>
 </html>
