@@ -206,7 +206,7 @@ try {
         foreach ($stmtEscorts->fetchAll() as $e) {
             $lastmod = isset($e['updated_at']) && $e['updated_at'] ? date('Y-m-d', strtotime($e['updated_at'])) : date('Y-m-d');
             $xml .= "  <url>\n";
-            $xml .= "    <loc>{$base}/{$e['id']}</loc>\n";
+            $xml .= "    <loc>{$base}/escort-{$e['id']}</loc>\n";
             $xml .= "    <lastmod>{$lastmod}</lastmod>\n";
             $xml .= "    <changefreq>{$cfg['sitemap_freq_escort']}</changefreq>\n";
             $xml .= "    <priority>{$cfg['sitemap_priority_escort']}</priority>\n";

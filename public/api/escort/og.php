@@ -46,7 +46,7 @@ header('Content-Type: text/html; charset=utf-8');
 <meta property="og:type" content="profile">
 <meta property="og:title" content="<?= $title ?>">
 <meta property="og:description" content="<?= $desc ?>">
-<meta property="og:url" content="https://www.consexvip.cl/cs<?= $id ?>">
+<meta property="og:url" content="https://www.consexvip.cl/escort-<?= $id ?>">
 <meta property="og:image" content="<?= htmlspecialchars($foto ?? '') ?>">
 <meta property="og:site_name" content="<?= $site ?>">
 <meta name="twitter:card" content="summary_large_image">
@@ -56,6 +56,6 @@ header('Content-Type: text/html; charset=utf-8');
 </head>
 <body>
 <p>Redirigiendo...</p>
-<script>window.location.href='https://www.consexvip.cl/cs<?= $id ?>';</script>
+<script>window.location.href='https://www.consexvip.cl/escort-<?= $id ?>';</script>
 </body>
 </html>

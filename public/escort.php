@@ -518,13 +518,13 @@ function showNotAvailable($escort)
     ?>
     <title><?= e($seoEscortTitulo) ?></title>
     <meta name="description" content="<?= e($seoEscortDesc) ?>">
-    <link rel="canonical" href="<?= $baseURL ?>/cs<?= $id ?>">
+    <link rel="canonical" href="<?= $baseURL ?>/escort-<?= $id ?>">
     <meta property="og:title" content="<?= e($seoEscortOgTitulo) ?>">
     <meta property="og:description" content="<?= e($seoEscortOgDesc) ?>">
     <?php if ($ogImage): ?>
     <meta property="og:image" content="<?= e($ogImage) ?>">
     <?php endif; ?>
-    <meta property="og:url" content="<?= $baseURL ?>/cs<?= $id ?>">
+    <meta property="og:url" content="<?= $baseURL ?>/escort-<?= $id ?>">
     <meta property="og:type" content="profile">
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="<?= e($seoEscortOgTitulo) ?>">
@@ -545,7 +545,7 @@ function showNotAvailable($escort)
         "@type": "Person",
         "name": "<?= e($escort['nombre']) ?>",
         "description": "<?= e($descCortaSEO !== '' ? $descCortaSEO : ('Perfil de ' . $escort['nombre'])) ?>",
-        "url": "<?= $baseURL ?>/cs<?= $id ?>",
+        "url": "<?= $baseURL ?>/escort-<?= $id ?>",
         "image": "<?= e($ogImage) ?>",
         "gender": "female",
         "nationality": "<?= e($escort['nacionalidad'] ?? '') ?>"
@@ -576,14 +576,14 @@ function showNotAvailable($escort)
                 "@type": "ListItem",
                 "position": 3,
                 "name": "<?= e($escort['nombre']) ?>",
-                "item": "<?= $baseURL ?>/cs<?= $id ?>"
+                "item": "<?= $baseURL ?>/escort-<?= $id ?>"
             }
             <?php else: ?>
             ,{
                 "@type": "ListItem",
                 "position": 2,
                 "name": "<?= e($escort['nombre']) ?>",
-                "item": "<?= $baseURL ?>/cs<?= $id ?>"
+                "item": "<?= $baseURL ?>/escort-<?= $id ?>"
             }
             <?php endif; ?>
         ]
@@ -1622,7 +1622,7 @@ function showNotAvailable($escort)
             <div class="swiper-wrapper">
             <?php foreach ($recomendados as $rec): ?>
             <div class="swiper-slide h-auto">
-            <a href="/cs<?= $rec['id'] ?>" class="group block bg-surface rounded-xl overflow-hidden border border-white/5 hover:border-red-500/30 transition-all duration-300 hover:-translate-y-1 hover:shadow-xl hover:shadow-red-500/5">
+            <a href="/escort-<?= $rec['id'] ?>" class="group block bg-surface rounded-xl overflow-hidden border border-white/5 hover:border-red-500/30 transition-all duration-300 hover:-translate-y-1 hover:shadow-xl hover:shadow-red-500/5">
                 <div class="relative aspect-[3/4] bg-gradient-to-b from-raised to-surface overflow-hidden">
                     <?php if ($rec['foto_principal']): ?>
                     <img src="<?= e($rec['foto_principal']) ?>" alt="<?= e($rec['nombre']) ?>" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" loading="lazy">

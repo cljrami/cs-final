@@ -172,10 +172,8 @@ export default function PerfilPublico({ escortId }: { escortId?: string }) {
     const metaOgDesc = document.querySelector('meta[property="og:description"]') as HTMLMetaElement | null;
     if(metaOgDesc) metaOgDesc.content = description;
 
-    // Canonical — preferir URL bonita /cs{id}
-    const currentPath = window.location.pathname;
-    const csMatch = currentPath.match(/^\/cs(\d+)/);
-    const canonicalPath = csMatch ? `/cs${id}` : `/perfil?id=${id}`;
+    // Canonical — URL bonita /escort-{id}
+    const canonicalPath = `/escort-${id}`;
     const canonicalHref = (window.location.origin + canonicalPath);
     let linkCanon = document.querySelector('link[rel="canonical"]') as HTMLLinkElement | null;
     if(!linkCanon){
@@ -469,7 +467,7 @@ export default function PerfilPublico({ escortId }: { escortId?: string }) {
   const chatMsg = buildMessage(shareConfig.chatTemplate);
   const waHref = waDigits ? `https://api.whatsapp.com/send?phone=${waDigits}&text=${encodeURIComponent(chatMsg)}` : '';
   const telHref = telDigits ? `tel:+${telDigits}` : '';
-  const shareUrl = `https://www.consexvip.cl/cs${perfil.id}`;
+  const shareUrl = `https://www.consexvip.cl/escort-${perfil.id}`;
   return (
     <div className="min-h-screen">
       <div className="max-w-6xl mx-auto px-4 py-6">

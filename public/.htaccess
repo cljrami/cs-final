@@ -20,30 +20,19 @@ RewriteRule ^blog/?$ blog.php [L,QSA]
 RewriteRule ^sitemap\.xml$ sitemap.php [L]
 # Directorio es Astro (sin rewrite a PHP)
 
-# Escorts
-# Servir versión PHP con OG server-side para bots sociales
-RewriteCond %{ENV:is_social_bot} 1
-RewriteRule ^cs(\d+)/?$ escort.php?id=$1 [L,QSA]
+# Escorts — URL canónica: /escort-{id}
+# Rutas antiguas /cs{id} y /{id} redirigen 301 a la canónica
+RewriteRule ^cs(\d+)/?$ /escort-$1 [R=301,L,QSA]
+RewriteRule ^(\d+)/?$ /escort-$1 [R=301,L,QSA]
 
-# Nueva ruta /escort-30 -> escort.php para bots sociales (OG dinámico por escort)
+# Bots sociales: servir versión PHP con OG server-side por escort
 RewriteCond %{ENV:is_social_bot} 1
 RewriteRule ^escort-(\d+)/?$ escort.php?id=$1 [L,QSA]
 
-RewriteCond %{REQUEST_FILENAME} !-f
-RewriteCond %{REQUEST_FILENAME} !-d
-RewriteRule ^cs(\d+)/?$ /perfil/?id=$1 [L,QSA]
-
-# Nueva ruta /escort-30 -> /perfil?id=30 (React PerfilPublico, mismo diseño que cs106)
+# Humanos: /escort-{id} -> /perfil?id={id} (React PerfilPublico)
 RewriteCond %{REQUEST_FILENAME} !-f
 RewriteCond %{REQUEST_FILENAME} !-d
 RewriteRule ^escort-(\d+)/?$ /perfil/?id=$1 [L,QSA]
-
-# Redirect antigua ruta numérica 106 a nueva ruta cs106
-RewriteRule ^106/?$ /cs106/ [R=301,L]
-
-RewriteCond %{REQUEST_FILENAME} !-f
-RewriteCond %{REQUEST_FILENAME} !-d
-RewriteRule ^(\d+)/?$ escort.php?id=$1 [L,QSA]
 # Legacy: /ciudad/?ciudad=Nombre -> resolver PHP (301 a /escorts-{slug})
 RewriteCond %{QUERY_STRING} (^|&)ciudad=([^&]+)(&|$) [NC]
 RewriteRule ^ciudad/?$ /ciudad-fallback.php?ciudad=%2 [R=301,L]
