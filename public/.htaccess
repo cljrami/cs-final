@@ -105,14 +105,10 @@ RewriteCond %{REQUEST_FILENAME} !-d
 RewriteRule ^agencia-aviso/([0-9]+)/?$ /agencia-aviso/index.html [L,QSA]
 
 # Perfil público de agencia — URL canónica: /agencias/{slug}
-# Bots sociales: servir versión PHP con OG server-side
-RewriteCond %{ENV:is_social_bot} 1
-RewriteRule ^agencias/([a-z0-9-]+)/?$ agencia.php?slug=$1 [L,QSA]
-
-# Humanos: /agencias/{slug} -> Astro/React (PerfilPublicoAgencia)
+# PHP en vivo para humanos y bots (igual que escort.php): contenido siempre actual, sin build
 RewriteCond %{REQUEST_FILENAME} !-f
 RewriteCond %{REQUEST_FILENAME} !-d
-RewriteRule ^agencias/([a-z0-9-]+)/?$ /agencias/index.html [L,QSA]
+RewriteRule ^agencias/([a-z0-9-]+)/?$ agencia.php?slug=$1 [L,QSA]
 
 # Redirigir URL legacy de agencia (/agencia/{slug}) a nueva (/agencias/{slug})
 RewriteRule ^agencia/([a-z0-9-]+)/?$ /agencias/$1 [R=301,L]
