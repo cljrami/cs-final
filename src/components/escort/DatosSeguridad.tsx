@@ -2,6 +2,7 @@
 import { useState, useEffect } from 'react';
 import { Skeleton } from '../ui/Skeleton';
 import { showToast } from '../ui/Toast';
+import { useAprobacion } from '../../hooks/useAprobacion';
 
 
 const API_BASE = '/api/escort';
@@ -147,6 +148,7 @@ interface EscortData {
 }
 
 export default function DatosSeguridad() {
+  const { aprobada, cargando: cargandoAprobacion } = useAprobacion();
   const [escort, setEscort] = useState<EscortData | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -326,6 +328,13 @@ export default function DatosSeguridad() {
         </h1>
         <p className="text-gray-500 mt-1">Gestiona tu informacion de contacto y seguridad</p>
       </div>
+
+      {!cargandoAprobacion && !aprobada && (
+        <div className="bg-amber-500/10 border border-amber-500/20 text-amber-300 px-4 py-3 rounded-xl flex items-center gap-2 text-sm">
+          <i className="fas fa-hourglass-half"></i>
+          Tu plan está en revisión: completa tus datos y sube tus fotos. Tu anuncio se publicará cuando el administrador apruebe tu plan.
+        </div>
+      )}
 
       {/* Alerts */}
       {successMsg && (

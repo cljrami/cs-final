@@ -6,6 +6,7 @@ import { videoSrcToGif, uploadGifBlob } from '../../lib/gifUtils';
 import AudioUploader from './AudioUploader';
 import { showToast } from '../ui/Toast';
 import '@fancyapps/ui/dist/fancybox/fancybox.css';
+import { useAprobacion } from '../../hooks/useAprobacion';
 
 interface Foto {
   id: number;
@@ -35,6 +36,7 @@ function getAuthHeaders(): Record<string, string> {
 let Fancybox: any = null;
 
 export default function GaleriaManager() {
+  const { aprobada, cargando: cargandoAprobacion } = useAprobacion();
   const [fotos, setFotos] = useState<Foto[]>([]);
   const [loading, setLoading] = useState(true);
   const [uploads, setUploads] = useState<UploadItem[]>([]);
@@ -446,6 +448,13 @@ export default function GaleriaManager() {
         </h1>
         <p className="text-gray-500 mt-1">Fotos y videos • Arrastra para ordenar</p>
       </div>
+
+      {!cargandoAprobacion && !aprobada && (
+        <div className="bg-amber-500/10 border border-amber-500/20 text-amber-300 px-4 py-3 rounded-xl flex items-center gap-2 text-sm">
+          <i className="fas fa-hourglass-half"></i>
+          Tu plan está en revisión: completa tu perfil y sube tus fotos. Tu anuncio se publicará cuando el administrador apruebe tu plan.
+        </div>
+      )}
 
       {successMsg && (
         <div className="bg-green-500/10 border border-green-500/30 text-green-400 px-4 py-3 rounded-xl flex items-center gap-2 animate-pulse">
