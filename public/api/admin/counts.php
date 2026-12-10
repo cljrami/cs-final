@@ -22,11 +22,10 @@ function getSince(string $key): string {
 function safeCount(PDO $pdo, string $sql): int {
     try {
         return (int)$pdo->query($sql)->fetchColumn();
-    } catch (PDOException $e) {
-        if ($e->getCode() === '42S02') {
-            return 0;
-        }
-        throw $e;
+    } catch (Throwable $e) {
+        // Una consulta mala no debe tumbar todos los contadores: se registra y devuelve 0.
+        error_log('counts.php safeCount: ' . $e->getMessage() . ' | SQL: ' . substr($sql, 0, 160));
+        return 0;
     }
 }
 
@@ -39,7 +38,13 @@ try {
     $sinceEscorts = getSince('escorts');
     $escorts = safeCount($pdo, "SELECT COUNT(*) FROM escorts WHERE eliminada = 0" . ($sinceEscorts ? " AND created_at > " . $pdo->quote($sinceEscorts) : ""));
 
-    $escortsPendientes = safeCount($pdo, "SELECT COUNT(*) FROM escorts WHERE aprobada = 0 AND eliminada = 0");
+    $tieneAprobada = false;
+    try {
+        $tieneAprobada = (bool)$pdo->query("SHOW COLUMNS FROM escorts LIKE 'aprobada'")->fetch();
+    } catch (Throwable $e) {}
+    $escortsPendientes = safeCount($pdo, $tieneAprobada
+        ? "SELECT COUNT(*) FROM escorts WHERE activa = 0 AND (aprobada = 0 OR aprobada IS NULL) AND eliminada = 0"
+        : "SELECT COUNT(*) FROM escorts WHERE activa = 0 AND eliminada = 0");
 
     $escortsEnGira = safeCount($pdo, "SELECT COUNT(*) FROM escorts WHERE en_gira = 1 AND eliminada = 0");
 
