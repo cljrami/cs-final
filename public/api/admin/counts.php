@@ -36,7 +36,6 @@ try {
     $pdo = getDBConnection();
 
     $sinceEscorts = getSince('escorts');
-    $escorts = safeCount($pdo, "SELECT COUNT(*) FROM escorts WHERE eliminada = 0" . ($sinceEscorts ? " AND created_at > " . $pdo->quote($sinceEscorts) : ""));
 
     $tieneAprobada = false;
     try {
@@ -83,19 +82,6 @@ $avisosPendientes = safeCount($pdo, "SELECT COUNT(*) FROM avisos_agencia WHERE e
         WHERE estado_pago = 'pendiente'"
     );
 
-    $categorias = safeCount($pdo, "SELECT COUNT(*) FROM categorias WHERE activa = 1");
-    $servicios = safeCount($pdo, "SELECT COUNT(*) FROM servicios WHERE activo = 1");
-    $ciudades = safeCount($pdo, "SELECT COUNT(*) FROM ciudades WHERE activa = 1");
-    $planes = safeCount($pdo, "SELECT COUNT(*) FROM planes WHERE activo = 1");
-    $extras = safeCount($pdo, "SELECT COUNT(*) FROM planes WHERE tipo = 'extra' AND activo = 1");
-
-    $nacionalidades = safeCount($pdo, "SELECT COUNT(*) FROM nacionalidades WHERE activo = 1");
-    $orientaciones = safeCount($pdo, "SELECT COUNT(*) FROM orientaciones_sexuales WHERE activa = 1");
-    $etnias = safeCount($pdo, "SELECT COUNT(*) FROM etnias WHERE activo = 1");
-    $colores = safeCount($pdo, "SELECT COUNT(*) FROM colores WHERE activo = 1");
-    $estilos = safeCount($pdo, "SELECT COUNT(*) FROM estilos WHERE activo = 1");
-    $idiomas = safeCount($pdo, "SELECT COUNT(*) FROM idiomas WHERE activo = 1");
-
     $suscripcionesPendientes = safeCount($pdo, "
         SELECT COUNT(*) FROM suscripciones s
         JOIN escorts e ON e.id = s.escort_id
@@ -130,9 +116,6 @@ $avisosPendientes = safeCount($pdo, "SELECT COUNT(*) FROM avisos_agencia WHERE e
     );
 
     $bannersSolicitudes = safeCount($pdo, "SELECT COUNT(*) FROM banners WHERE estado = 'solicitud'");
-    $bannersActivos = safeCount($pdo, "SELECT COUNT(*) FROM banners WHERE estado = 'activo'");
-
-    $usuarios = safeCount($pdo, "SELECT COUNT(*) FROM usuarios WHERE activo = 1");
 
     $avisosTotales = safeCount($pdo, "SELECT COUNT(*) FROM avisos_agencia");
     $avisosActivos = safeCount($pdo, "SELECT COUNT(*) FROM avisos_agencia WHERE estado = 'activo'");
@@ -142,8 +125,6 @@ $avisosPendientes = safeCount($pdo, "SELECT COUNT(*) FROM avisos_agencia WHERE e
     echo json_encode([
         'success' => true,
         'counts' => [
-            'usuarios' => $usuarios,
-            'escorts' => $escorts,
             'escortsPendientes' => $escortsPendientes,
             'escortsEnGira' => $escortsEnGira,
             'agenciasPendientes' => $agenciasPendientes,
@@ -152,17 +133,6 @@ $avisosPendientes = safeCount($pdo, "SELECT COUNT(*) FROM avisos_agencia WHERE e
             'solicitudesVip' => $solicitudesVip,
             'extrasPendientes' => $extrasPendientes,
             'pagosPendientes' => $pagosPendientes,
-            'categorias' => $categorias,
-            'servicios' => $servicios,
-            'ciudades' => $ciudades,
-            'planes' => $planes,
-            'nacionalidades' => $nacionalidades,
-            'orientaciones' => $orientaciones,
-            'etnias' => $etnias,
-            'colores' => $colores,
-            'estilos' => $estilos,
-            'idiomas' => $idiomas,
-            'extras' => $extras,
             'suscripcionesPendientes' => $suscripcionesPendientes,
             'suscripcionesAgenciaPendientes' => $suscripcionesAgenciaPendientes,
             'suscripcionesNegocioPendientes' => $suscripcionesNegocioPendientes,
@@ -170,7 +140,6 @@ $avisosPendientes = safeCount($pdo, "SELECT COUNT(*) FROM avisos_agencia WHERE e
             'comentariosAvisosAgenciasPendientes' => $comentariosAvisosAgenciasPendientes,
             'reportesPendientes' => $reportesPendientes,
             'bannersSolicitudes' => $bannersSolicitudes,
-            'bannersActivos' => $bannersActivos,
             'avisosAgenciasPendientes' => $avisosPendientes,
             'avisos_pendientes' => $avisosPendientes,
             'avisos_totales' => $avisosTotales,
