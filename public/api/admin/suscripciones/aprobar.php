@@ -125,6 +125,15 @@ try {
         }
     }
 
+    // Pago: un plan pagado exige comprobante validado antes de aprobar la suscripción.
+    // (El plan gratis no requiere comprobante; el proceso es el mismo.)
+    if ((float)($suscripcion['precio_pagado'] ?? 0) > 0 && empty($comprobantePago) && empty($suscripcion['comprobante_pago'])) {
+        $db->rollBack();
+        http_response_code(400);
+        echo json_encode(['error' => 'Debes validar el comprobante de pago antes de aprobar esta suscripción.']);
+        exit;
+    }
+
     // Calcular fechas
     $fechaInicio = date('Y-m-d');
     $fechaFin = date('Y-m-d', strtotime("+{$suscripcion['duracion_dias']} days"));
@@ -146,6 +155,13 @@ try {
     if ($comprobantePago) {
         $db->prepare("UPDATE pagos SET comprobante_url = ? WHERE suscripcion_id = ?")
             ->execute([$comprobantePago, $suscripcionId]);
+    }
+
+    // Pago validado en este mismo paso: marcar el pago asociado como completado.
+    // La publicación de la escort (activa=1) es un paso separado en el panel Escorts.
+    if ((float)($suscripcion['precio_pagado'] ?? 0) > 0) {
+        $db->prepare("UPDATE pagos SET estado_pago = 'completado', pagado_en = NOW() WHERE suscripcion_id = ? AND estado_pago = 'pendiente'")
+            ->execute([$suscripcionId]);
     }
 
     // Registrar en planes_usados si es uso ?nico

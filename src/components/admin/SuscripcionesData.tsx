@@ -7,7 +7,6 @@ import ActionMenu from '../ui/ActionMenu';
 import type { ActionItem } from '../ui/ActionMenu';
 import SearchFilters from './SearchFilters';
 import StatCard from '../ui/StatCard';
-import AprobarPublicarModal from './AprobarPublicarModal';
 
 interface Suscripcion {
   suscripcion_id: number;
@@ -169,7 +168,6 @@ export default function SuscripcionesData() {
   const [confirmModal, setConfirmModal] = useState<{ message: string; onConfirm: () => void } | null>(null);
 
   const [aprobarModal, setAprobarModal] = useState<Suscripcion | null>(null);
-  const [publicarModal, setPublicarModal] = useState<Suscripcion | null>(null);
   const [comprobanteFile, setComprobanteFile] = useState<File | null>(null);
   const [comprobantePreview, setComprobantePreview] = useState('');
   const [subiendoComprobante, setSubiendoComprobante] = useState(false);
@@ -541,7 +539,7 @@ export default function SuscripcionesData() {
       acts.push({ label: 'Editar', icon: 'fa-edit', onClick: () => setEditModal(s), disabled: actionLoading === s.suscripcion_id });
     }
     if (puedeModerar && s.estado_calculado === 'pendiente_aprobacion') {
-      acts.push({ label: 'Aprobar y publicar', icon: 'fa-rocket', onClick: () => setPublicarModal(s), disabled: actionLoading === s.suscripcion_id });
+      acts.push({ label: 'Aprobar', icon: 'fa-check', onClick: () => setAprobarModal(s), disabled: actionLoading === s.suscripcion_id });
       acts.push({ label: 'Rechazar', icon: 'fa-times', danger: true, onClick: () => { setRechazarModal(s); setMotivoRechazo(''); }, disabled: actionLoading === s.suscripcion_id });
     }
     if (isAdminOsuperior && s.estado_calculado === 'activa') {
@@ -760,15 +758,6 @@ export default function SuscripcionesData() {
             </>
           )}
         </div>
-
-        {publicarModal && (
-          <AprobarPublicarModal
-            escortId={publicarModal.escort_id}
-            escortNombre={publicarModal.escort_nombre}
-            onClose={() => setPublicarModal(null)}
-            onSuccess={() => { setPublicarModal(null); fetchData(page, false); }}
-          />
-        )}
 
         {/* Modal: Detalle */}
         {detalleModal && (

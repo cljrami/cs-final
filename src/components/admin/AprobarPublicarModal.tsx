@@ -115,7 +115,7 @@ export default function AprobarPublicarModal({ escortId, escortNombre, onClose, 
         <div className="p-6 space-y-5">
           <p className="text-sm text-gray-400">
             {escortNombre ? <>Escort: <span className="text-white font-medium">{escortNombre}</span> · </> : null}
-            Solo se puede aprobar si el perfil está completo y tiene al menos 1 foto.
+            Solo se puede publicar si su suscripción ya fue aprobada en Suscripciones, el perfil está completo y tiene al menos 1 foto.
           </p>
 
           {loading ? (

@@ -68,6 +68,17 @@ function publicacionChecks(PDO $pdo, int $escortId): ?array
     $tieneComprobante = $sub ? trim((string)($sub['comprobante_pago'] ?? '')) !== '' : false;
     $add('comprobante', 'Comprobante de pago', !$esPagado || $tieneComprobante, $esPagado ? ($tieneComprobante ? 'adjunto' : 'sin comprobante') : 'plan gratis');
 
+    // Paso 1 ya hecho en Suscripciones: la suscripción debe estar activa y el pago validado.
+    // Este endpoint solo publica (activa=1); nunca aprueba suscripción ni pago.
+    $pagoPendiente = false;
+    if ($sub && (float)($sub['precio'] ?? 0) > 0) {
+        $pagoStmt = $pdo->prepare("SELECT id FROM pagos WHERE suscripcion_id = ? AND estado_pago = 'pendiente' LIMIT 1");
+        $pagoStmt->execute([(int)$sub['id']]);
+        $pagoPendiente = (bool)$pagoStmt->fetch();
+    }
+    $add('suscripcion_activa', 'Suscripción aprobada', $sub !== null && ($sub['estado'] ?? '') === 'activa', $sub ? (string)($sub['plan_nombre'] ?? '') . ' (' . (string)($sub['estado'] ?? '') . ')' : 'sin solicitud');
+    $add('pago', 'Pago validado', !$esPagado || !$pagoPendiente, $esPagado ? ($pagoPendiente ? 'pendiente' : 'completado') : 'plan gratis');
+
     $faltantes = [];
     $listo = true;
     foreach ($checks as $c) {
@@ -75,13 +86,6 @@ function publicacionChecks(PDO $pdo, int $escortId): ?array
             $listo = false;
             $faltantes[] = $c['label'];
         }
-    }
-
-    $pagoPendiente = false;
-    if ($sub && (float)($sub['precio'] ?? 0) > 0) {
-        $pagoStmt = $pdo->prepare("SELECT id FROM pagos WHERE suscripcion_id = ? AND estado_pago = 'pendiente' LIMIT 1");
-        $pagoStmt->execute([(int)$sub['id']]);
-        $pagoPendiente = (bool)$pagoStmt->fetch();
     }
 
     return [
@@ -172,22 +176,11 @@ try {
 
     $pdo->beginTransaction();
 
-    if ($subId > 0 && ($sub['estado'] ?? '') !== 'activa') {
-        $pdo->prepare("
-            UPDATE suscripciones
-            SET estado = 'activa',
-                fecha_aprobacion = COALESCE(fecha_aprobacion, NOW()),
-                fecha_inicio = NOW(),
-                fecha_fin = DATE_ADD(NOW(), INTERVAL {$duracionDias} DAY)
-            WHERE id = ?
-        ")->execute([$subId]);
-
-        if ((float)($sub['precio'] ?? 0) > 0) {
-            $pdo->prepare("
-                UPDATE pagos SET estado_pago = 'completado', pagado_en = NOW()
-                WHERE suscripcion_id = ? AND estado_pago = 'pendiente'
-            ")->execute([$subId]);
-        }
+    // Publicar exige el paso 1 ya hecho (suscripción aprobada en Suscripciones).
+    if ($subId <= 0 || ($sub['estado'] ?? '') !== 'activa') {
+        http_response_code(422);
+        echo json_encode(['success' => false, 'error' => 'Primero aprueba la suscripción en Suscripciones.']);
+        exit;
     }
 
     $pdo->prepare("UPDATE escorts SET activa = 1, estado = 'aprobada'{$setAprobada} WHERE id = ?")
