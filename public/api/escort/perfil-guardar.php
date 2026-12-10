@@ -468,11 +468,17 @@ try {
         'Edad' => $edad > 0 ? $edad : '—',
     ]);
 
+    $fotosCountStmt = $pdo->prepare("SELECT COUNT(*) FROM escort_fotos WHERE escort_id = ?");
+    $fotosCountStmt->execute([$escortId]);
+    $fotosCount = (int)$fotosCountStmt->fetchColumn();
+
     echo json_encode([
         'success' => true,
         'message' => 'Perfil actualizado correctamente',
         'estado_publicacion' => $estadoPublicacion,
-        'proximo_paso' => $mensajeProximoPaso
+        'proximo_paso' => $mensajeProximoPaso,
+        'fotosCount' => $fotosCount,
+        'sinFotos' => $fotosCount === 0
     ]);
 } catch (Throwable $e) {
     error_log("Error perfil-guardar.php: " . $e->getMessage());

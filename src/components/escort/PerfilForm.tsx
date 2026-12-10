@@ -133,6 +133,7 @@ function soloNumerosYPlus(valor: string): string {
 
   // Modal de tipo de servicio
   const [showServicioModal, setShowServicioModal] = useState(false);
+  const [showFotosPopup, setShowFotosPopup] = useState(false);
   const [selectedServicioForModal, setSelectedServicioForModal] = useState<Servicio | null>(null);
 
   const [form, setForm] = useState({
@@ -564,6 +565,7 @@ function soloNumerosYPlus(valor: string): string {
       }
 
       if (showMsg) showNotification('Perfil guardado correctamente');
+      if (showMsg && typeof data.fotosCount === 'number' && data.fotosCount === 0) setShowFotosPopup(true);
       return true;
     } catch (err: any) {
       setError(err.message);
@@ -1521,6 +1523,31 @@ function soloNumerosYPlus(valor: string): string {
           </button>
         </div>
       </form>
+
+      {showFotosPopup && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4" onClick={() => setShowFotosPopup(false)}>
+          <div className="bg-gradient-to-b from-[#14141b] to-[#0a0a0f] border border-amber-500/30 rounded-[28px] max-w-md w-full p-7 relative shadow-2xl" onClick={(e) => e.stopPropagation()}>
+            <button onClick={() => setShowFotosPopup(false)} className="absolute top-4 right-4 text-gray-400 hover:text-white transition-colors" aria-label="Cerrar">
+              <i className="fa-solid fa-xmark text-xl"></i>
+            </button>
+            <div className="flex flex-col items-center text-center">
+              <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-amber-500 to-orange-600 flex items-center justify-center mb-4 shadow-lg shadow-amber-500/20">
+                <i className="fas fa-images text-white text-2xl"></i>
+              </div>
+              <h3 className="text-white font-bold text-xl mb-1">Te faltan tus fotos</h3>
+              <p className="text-gray-400 text-sm mb-6">Sin fotos tu aviso no podrá ser revisado ni aprobado para publicación. Sube al menos 1 foto para completar tu perfil.</p>
+              <div className="flex flex-col sm:flex-row gap-2 w-full">
+                <a href="/micuenta/fotos" className="flex-1 px-4 py-2.5 bg-red-600 hover:bg-red-500 text-white font-semibold rounded-xl transition-all text-sm text-center">
+                  <i className="fas fa-images mr-2"></i>Subir fotos ahora
+                </a>
+                <button onClick={() => setShowFotosPopup(false)} className="flex-1 px-4 py-2.5 bg-gray-700 hover:bg-gray-600 text-white font-semibold rounded-xl transition-all text-sm">
+                  Entendido
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
