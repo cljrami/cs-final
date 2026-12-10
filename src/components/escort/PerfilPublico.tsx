@@ -391,7 +391,39 @@ export default function PerfilPublico({ escortId }: { escortId?: string }) {
       </div>
     );
   }
-  if(!perfil) return null;
+  if(!perfil) {
+    return (
+      <div className="min-h-screen bg-[#0a0a0f] flex items-center justify-center text-white">
+        <div className="text-center px-4 max-w-lg mx-auto">
+          <div className="relative w-32 h-32 mx-auto mb-6">
+            <div className="w-full h-full rounded-full bg-gray-800 flex items-center justify-center overflow-hidden border-2 border-gray-600">
+              <i className="fas fa-user-slash text-gray-400 text-4xl"></i>
+            </div>
+          </div>
+
+          <h1 className="text-2xl font-bold mb-3">Perfil no encontrado</h1>
+
+          <div className="bg-gray-900/50 border border-white/10 rounded-xl p-6 mb-8">
+            <div className="w-12 h-12 mx-auto mb-4 rounded-full bg-red-500/10 flex items-center justify-center">
+              <i className="fas fa-search text-red-400 text-2xl"></i>
+            </div>
+            <p className="text-gray-400 text-sm">
+              Esta escort no existe o fue eliminada. Explora otros perfiles disponibles en el directorio.
+            </p>
+          </div>
+
+          <div className="flex flex-col sm:flex-row gap-3 justify-center">
+            <button
+              onClick={()=>window.history.length>1?window.history.back():window.location.href='/'}
+              className="inline-flex items-center justify-center gap-2 px-6 py-3 bg-gray-800 hover:bg-gray-700 text-white border border-white/10 rounded-lg font-medium transition-all"
+            >
+              <i className="fas fa-arrow-left"></i> Volver
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
   const isActive = Number(perfil.activa_vigente) === 1;
   if(!isActive) {
     const ciudad = perfil.ciudad || '';
