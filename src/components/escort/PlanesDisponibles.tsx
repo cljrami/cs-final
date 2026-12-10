@@ -17,6 +17,8 @@ interface Plan {
   max_videos: number;
   permite_vip: boolean;
   permite_destacado: boolean;
+  permite_historias: boolean;
+  permite_audio: boolean;
   uso_unico: boolean;
   badge: string;
   color_badge: string;
@@ -192,6 +194,22 @@ export default function PlanesEscort() {
                 <i className="fas fa-star text-purple-400 text-xs" />
               </div>
               <span>Puede destacarse</span>
+            </li>
+          )}
+          {plan.permite_historias && (
+            <li className="flex items-center gap-3 text-sky-400">
+              <div className="w-8 h-8 bg-sky-500/10 rounded-lg flex items-center justify-center flex-shrink-0">
+                <i className="fas fa-history text-sky-400 text-xs" />
+              </div>
+              <span>Historias 24h</span>
+            </li>
+          )}
+          {plan.permite_audio && (
+            <li className="flex items-center gap-3 text-sky-400">
+              <div className="w-8 h-8 bg-sky-500/10 rounded-lg flex items-center justify-center flex-shrink-0">
+                <i className="fas fa-microphone text-sky-400 text-xs" />
+              </div>
+              <span>Audio de saludo</span>
             </li>
           )}
         </ul>

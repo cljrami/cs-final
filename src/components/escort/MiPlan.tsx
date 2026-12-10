@@ -20,6 +20,7 @@ interface Plan {
   permite_vip: boolean;
   permite_destacado: boolean;
   permite_audio?: boolean;
+  permite_historias?: boolean;
   uso_unico: boolean;
   badge: string;
   color_badge: string;
@@ -44,6 +45,7 @@ interface MiPlanData {
      permite_vip: boolean;
      permite_destacado: boolean;
      permite_audio?: boolean;
+     permite_historias?: boolean;
      uso_unico: boolean;
   };
   estado?: {
@@ -406,6 +408,18 @@ export default function MiPlan() {
                         <div className="flex items-center gap-2 text-sm text-purple-400">
                           <i className="fas fa-star w-5" />
                           <span>Permite Destacado</span>
+                        </div>
+                      )}
+                      {plan.permite_historias && (
+                        <div className="flex items-center gap-2 text-sm text-sky-400">
+                          <i className="fas fa-history w-5" />
+                          <span>Permite historias</span>
+                        </div>
+                      )}
+                      {plan.permite_audio && (
+                        <div className="flex items-center gap-2 text-sm text-sky-400">
+                          <i className="fas fa-microphone w-5" />
+                          <span>Permite audio de saludo</span>
                         </div>
                       )}
                       {plan.uso_unico && (
@@ -892,6 +906,12 @@ export default function MiPlan() {
                   <div className="flex items-center gap-2 text-sm text-sky-400">
                     <i className="fas fa-microphone w-5" />
                     <span>Permite audio de saludo</span>
+                  </div>
+                )}
+                {plan.permite_historias && (
+                  <div className="flex items-center gap-2 text-sm text-sky-400">
+                    <i className="fas fa-history w-5" />
+                    <span>Permite historias</span>
                   </div>
                 )}
               </div>

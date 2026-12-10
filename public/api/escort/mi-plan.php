@@ -77,6 +77,7 @@ try {
              p.permite_vip,
              p.permite_destacado,
              p.permite_audio,
+             p.permite_historias,
              p.uso_unico,
             p.badge as plan_badge,
             p.color_badge,
@@ -272,6 +273,7 @@ if ($puedePausar && $plazoPausas['vencido']) {
             'permite_vip' => (bool)$suscripcion['permite_vip'],
             'permite_destacado' => (bool)$suscripcion['permite_destacado'],
             'permite_audio' => (bool)$suscripcion['permite_audio'],
+            'permite_historias' => (bool)($suscripcion['permite_historias'] ?? false),
             'uso_unico' => (bool)$suscripcion['uso_unico'],
         ),
         'estado' => array(
