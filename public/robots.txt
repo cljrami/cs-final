@@ -3,6 +3,17 @@ Allow: /
 # API JSON: no es contenido indexable, pero permitir endpoints de configuración para render SEO
 Allow: /api/config/
 Allow: /api/public/analytics.php
+# APIs públicas de lectura (GET) que las páginas renderizan vía JS: permitir a Google renderizar el contenido real
+Allow: /api/agencias/publicas.php
+Allow: /api/agencias/aviso-individual.php
+Allow: /api/agencias/opciones-perfil.php
+Allow: /api/agencias/avisos/comentarios/listar-publico.php
+Allow: /api/agencias/avisos/por-ciudad.php
+Allow: /api/agencias/avisos/count.php
+Allow: /api/escorts/por-ciudad.php
+Allow: /api/escorts/gira-ciudad.php
+Allow: /api/escorts/historias.php
+Allow: /api/ciudades/listado.php
 Disallow: /api/
 # Panel administrador: no es contenido indexable
 Disallow: /admin/
