@@ -131,12 +131,28 @@ try {
         }
     }
 
-    // Ciudades
+    // Ciudades (solo las que tienen resultados: listar vacías genera Soft 404 en GSC)
     if ($incluirCiudades) {
-        $stmtCiudades = $pdo->query("SELECT * FROM ciudades WHERE activa = 1 ORDER BY nombre ASC");
+        $normSql = "LOWER(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(%s, 'á','a'),'é','e'),'í','i'),'ó','o'),'ú','u'),'ñ','n'))";
+        $stmtCiudades = $pdo->query("
+            SELECT c.*,
+              (SELECT COUNT(*) FROM escorts e
+                 WHERE e.activa = 1 AND e.eliminada = 0
+                   AND " . sprintf($normSql, 'e.ciudad') . " = " . sprintf($normSql, 'c.nombre') . "
+                   AND EXISTS (SELECT 1 FROM suscripciones s JOIN planes p ON p.id = s.plan_id AND p.extra_tipo IS NULL WHERE s.escort_id = e.id AND s.fecha_aprobacion IS NOT NULL AND s.estado = 'activa' AND s.fecha_fin >= CURDATE())
+              ) AS n_escorts,
+              (SELECT COUNT(*) FROM avisos_agencia av
+                 WHERE av.estado = 'activo'
+                   AND " . sprintf($normSql, 'av.ciudad') . " = " . sprintf($normSql, 'c.nombre') . "
+              ) AS n_avisos
+            FROM ciudades c
+            WHERE c.activa = 1
+            ORDER BY c.nombre ASC
+        ");
         foreach ($stmtCiudades->fetchAll() as $c) {
             $slug = entradaSlug($c['slug'] ?? '', $c['nombre'] ?? '');
             if ($slug === '') continue;
+            if ((int)($c['n_escorts'] ?? 0) + (int)($c['n_avisos'] ?? 0) <= 0) continue;
             // Las páginas de ciudad son estáticas y se regeneran en cada build:
             // la fecha real de modificación es la del build (updated_at de la BD
             // no cambia cuando se edita un texto SEO).

@@ -79,14 +79,15 @@ interface Props {
 
 export default function CiudadEscorts({ ciudadInicial = '' }: Props) {
   const [escorts, setEscorts] = useState<Escort[]>([]);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState('');
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
   const [hasMore, setHasMore] = useState(false);
   const [hasSearched, setHasSearched] = useState(false);
-  const [skeletonCount, setSkeletonCount] = useState(0);
+  const [skeletonCount, setSkeletonCount] = useState(12);
+  const [hasLoaded, setHasLoaded] = useState(false);
   const texts = useSiteTexts();
   const [ciudad, setCiudad] = useState(ciudadInicial);
   const [filters, setFilters] = useState<Filters>({
@@ -224,8 +225,9 @@ export default function CiudadEscorts({ ciudadInicial = '' }: Props) {
       else {
         setEscorts(merged);
       }
+      setHasLoaded(true);
     } catch { setError('Error al buscar'); setSkeletonCount(0); }
-    finally { setLoading(false); setLoadingMore(false); }
+    finally { if (id === searchIdRef.current) setHasLoaded(true); setLoading(false); setLoadingMore(false); }
   }, [ciudad, q, filters]);
 
   const triggerSearch = useCallback((searchQ: string, f: Filters) => {
@@ -312,9 +314,13 @@ export default function CiudadEscorts({ ciudadInicial = '' }: Props) {
 
   if (!ciudad) {
     return (
-      <div className="max-w-7xl mx-auto px-4 py-8 text-center">
-        <h1 className="text-2xl font-bold text-ink mb-4">Ciudad no especificada</h1>
-        <p className="text-muted">Selecciona una ciudad para ver las escorts disponibles.</p>
+      <div className="max-w-7xl mx-auto px-4 py-8" aria-busy="true">
+        <Skeleton width="40%" height={28} />
+        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4 mt-6">
+          {Array.from({ length: 12 }).map((_, i) => (
+            <EscortCard key={i} escort={{} as Escort} skeleton />
+          ))}
+        </div>
       </div>
     );
   }
@@ -405,7 +411,7 @@ export default function CiudadEscorts({ ciudadInicial = '' }: Props) {
                 <i className="fas fa-redo"></i>Reintentar
               </button>
             </div>
-          ) : escorts.length === 0 ? (
+          ) : escorts.length === 0 && hasLoaded ? (
             <div className="text-center py-16">
               <div className="w-16 h-16 mx-auto rounded-2xl bg-surface border border-white/5 flex items-center justify-center mb-4">
                 <i className="fas fa-search text-red-400 text-xl"></i>

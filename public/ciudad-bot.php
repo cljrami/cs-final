@@ -182,6 +182,7 @@ try {
     $keywords = seoTplCiudadBot($cfg['seo_ciudad_keywords'] ?? '', $varsSEO);
     if ($titulo === '') $titulo = "Escorts en {$ciudadNombre} | {$siteNombreSEO}";
     if ($descripcion === '') $descripcion = "Encuentra escorts verificadas en {$ciudadNombre}. Perfiles con fotos, tarifas y contacto directo en {$siteNombreSEO}.";
+    $introTxt = $descripcion;
 
     // OG: primera foto disponible
     $ogImage = '';
@@ -594,6 +595,9 @@ try {
         <h1 class="text-2xl md:text-3xl font-bold text-ink flex items-center gap-3">
             <i class="fas fa-map-marker-alt text-red-400"></i>Escorts en <?= e($ciudadNombre) ?>
         </h1>
+        <?php if ($introTxt !== ''): ?>
+        <p class="text-gray-300 mt-3 max-w-3xl"><?= nl2br(e($introTxt)) ?></p>
+        <?php endif; ?>
         <?php if ($total > 0): ?>
         <p class="text-lg text-muted mt-2"><?= e($contadorTxt) ?></p>
         <?php endif; ?>
