@@ -6,6 +6,7 @@ import StatCard from '../ui/StatCard';
 import DataTable from '../ui/DataTable';
 import type { Column, ActionItem } from '../ui/DataTable';
 import ConfirmModal from '../ui/ConfirmModal';
+import AprobarPublicarModal from './AprobarPublicarModal';
 import SearchFilters from './SearchFilters';
 
 interface Stats {
@@ -107,6 +108,7 @@ export default function EscortsData() {
   const [bulkConfirm, setBulkConfirm] = useState<{ ids: (string | number)[]; message: string; isPermanent?: boolean } | null>(null);
   const [permanentDeleting, setPermanentDeleting] = useState(false);
   const [approveConfirm, setApproveConfirm] = useState<Escort | null>(null);
+  const [publicarItem, setPublicarItem] = useState<Escort | null>(null);
   const [rejectConfirm, setRejectConfirm] = useState<Escort | null>(null);
   const [actionLoading, setActionLoading] = useState<number | null>(null);
 
@@ -303,7 +305,7 @@ export default function EscortsData() {
     const isAdminOsuperior = esAdminOSuperior();
     return [
       ...(item.suscripcion_estado !== 'pausada' && (item.activa === 0 || item.activa === -1) ? [
-        { label: 'Aprobar', icon: 'fa-check', onClick: () => setApproveConfirm(item) },
+        { label: 'Aprobar y publicar', icon: 'fa-rocket', onClick: () => setPublicarItem(item) },
       ] : []),
       ...(item.suscripcion_estado !== 'pausada' && (item.activa === 0 || item.activa === 1) ? [
         { label: 'Rechazar', icon: 'fa-times', danger: true, onClick: () => setRejectConfirm(item) },
@@ -609,6 +611,15 @@ export default function EscortsData() {
             </button>
           </div>
         </div>
+      )}
+
+      {publicarItem && (
+        <AprobarPublicarModal
+          escortId={publicarItem.id}
+          escortNombre={publicarItem.nombre}
+          onClose={() => setPublicarItem(null)}
+          onSuccess={() => { setPublicarItem(null); fetchItems(filter, search, pagination.page, pagination.limit); }}
+        />
       )}
 
       {/* Approve modal */}
