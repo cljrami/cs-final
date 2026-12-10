@@ -88,7 +88,7 @@ export default function CiudadEscorts({ ciudadInicial = '' }: Props) {
   const [hasSearched, setHasSearched] = useState(false);
   const [skeletonCount, setSkeletonCount] = useState(0);
   const texts = useSiteTexts();
-  const [ciudad, setCiudad] = useState('');
+  const [ciudad, setCiudad] = useState(ciudadInicial);
   const [filters, setFilters] = useState<Filters>({
     vip: false,
     verificado: false,

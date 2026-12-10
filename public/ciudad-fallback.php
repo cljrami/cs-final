@@ -159,6 +159,12 @@ if (!str_starts_with($requestPath, $canonicalPath)) {
     exit;
 }
 
+// Bots sociales: página completa en vivo (igual que escort.php). Si falla, sigue el flujo estática/shell.
+$esBotSocial = (bool)preg_match('/facebookexternalhit|Twitterbot|LinkedInBot|WhatsApp|Slackbot|Pinterest|TelegramBot|Discordbot|Googlebot/i', $_SERVER['HTTP_USER_AGENT'] ?? '');
+if ($esBotSocial) {
+    require __DIR__ . '/ciudad-bot.php';
+}
+
 $staticFile = __DIR__ . '/ciudad/' . $canonicalSlug . '/index.html';
 if (is_file($staticFile)) {
     $staticHtml = file_get_contents($staticFile);

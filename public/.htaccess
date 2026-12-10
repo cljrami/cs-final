@@ -43,7 +43,7 @@ RewriteRule ^ciudad/?$ /ciudades/ [R=301,L]
 # Legacy: /ciudad/{slug} -> resolver PHP (301 canonico)
 RewriteRule ^ciudad/(?!index(?:\.html)?/?$)([^/]+)(?:/index\.html)?/?$ /escorts-$1 [R=301,L]
 
-# Canonica: /escorts-{slug} -> resolver PHP (sirve estatica/shell sin cambiar la URL)
+# Canonica: /escorts-{slug} -> resolver PHP (bots: pagina completa en vivo tipo escort.php; humanos: estatica/shell Astro, misma UI de hoy)
 RewriteCond %{REQUEST_FILENAME} !-f
 RewriteCond %{REQUEST_FILENAME} !-d
 RewriteRule ^escorts-([^/]+)/?$ /ciudad-fallback.php?slug=$1 [L,QSA]
