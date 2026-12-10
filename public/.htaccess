@@ -103,6 +103,10 @@ RewriteCond %{REQUEST_FILENAME} !-f
 RewriteCond %{REQUEST_FILENAME} !-d
 RewriteRule ^agencia-aviso/([0-9]+)/?$ /agencia-aviso/index.html [L,QSA]
 
+# Directorio (listado público): bots -> PHP en vivo completo (igual que agencia.php); humanos -> Astro
+RewriteCond %{ENV:is_social_bot} 1
+RewriteRule ^directorio/?$ directorio.php [L,QSA]
+
 # Perfil público de agencia — URL canónica: /agencias/{slug}
 # Bots sociales: PHP en vivo con OG server-side (igual que escort.php)
 RewriteCond %{ENV:is_social_bot} 1

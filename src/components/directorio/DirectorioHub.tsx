@@ -1,5 +1,6 @@
 ﻿import { useEffect, useState, useCallback } from 'react';
 import SearchAutocomplete from '../../components/ui/SearchAutocomplete';
+import { Skeleton } from '../ui/Skeleton';
 
 interface Negocio {
   id: number;
@@ -44,6 +45,7 @@ export default function DirectorioHub() {
   const [page, setPage] = useState(1);
   const [hasMore, setHasMore] = useState(false);
   const [total, setTotal] = useState(0);
+  const [hasLoaded, setHasLoaded] = useState(false);
   const [activeChip, setActiveChip] = useState<string>('');
 
   const getCategoria = (slug?: string) => categorias.find(c => c.slug === slug);
@@ -102,6 +104,7 @@ export default function DirectorioHub() {
       // silencioso
     } finally {
       setLoading(false);
+      setHasLoaded(true);
     }
   };
 
@@ -187,7 +190,23 @@ export default function DirectorioHub() {
         </div>
       </div>
 
-      {negocios.length === 0 && (
+      {loading && (
+        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4" aria-busy="true">
+          {Array.from({ length: 12 }).map((_, i) => (
+            <div key={i} className="group rounded-2xl bg-[#2a2a3e] border border-[#2a2a3e] overflow-hidden">
+              <div className="relative aspect-[3/4] bg-[#0f0f23] overflow-hidden">
+                <Skeleton className="w-full h-full !rounded-none" />
+              </div>
+              <div className="p-3 space-y-2">
+                <Skeleton width="70%" height={16} />
+                <Skeleton width="50%" height={12} />
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {!loading && hasLoaded && negocios.length === 0 && (
         <div className="text-center py-24 text-gray-400">
           <i className="fas fa-store text-5xl mb-4 opacity-50" />
           <p className="text-lg">No se encontraron negocios</p>
@@ -233,7 +252,9 @@ export default function DirectorioHub() {
         </div>
       )}
 
-      <div className="mt-8 text-sm text-gray-400 text-center">{total} negocios encontrados</div>
+      {hasLoaded && (
+        <div className="mt-8 text-sm text-gray-400 text-center">{total} negocios encontrados</div>
+      )}
     </div>
   );
 }

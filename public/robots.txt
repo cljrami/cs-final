@@ -14,6 +14,10 @@ Allow: /api/escorts/por-ciudad.php
 Allow: /api/escorts/gira-ciudad.php
 Allow: /api/escorts/historias.php
 Allow: /api/ciudades/listado.php
+Allow: /api/directorio/listado.php
+Allow: /api/directorio/categorias.php
+Allow: /api/directorio/ciudades.php
+Allow: /api/directorio/ficha.php
 Disallow: /api/
 # Panel administrador: no es contenido indexable
 Disallow: /admin/
