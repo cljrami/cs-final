@@ -27,6 +27,8 @@ if (empty($email) || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
 
 require_once __DIR__ . '/../bootstrap.php';
 
+rateLimitLogin('recuperar_usuario', 5, 60, strtolower($email));
+
 $pdo = getDBConnection();
 try {
     $stmt = $pdo->prepare("SELECT id, nombre FROM usuarios WHERE email = ? AND activo = 1 LIMIT 1");
@@ -39,13 +41,14 @@ try {
     }
 
     $resetToken = bin2hex(random_bytes(32));
+    $tokenHash = hash('sha256', $resetToken);
     $expira = date('Y-m-d H:i:s', time() + 3600);
 
     $clean = $pdo->prepare("DELETE FROM password_resets WHERE email = ? AND tipo = 'usuario'");
     $clean->execute([$email]);
 
     $insert = $pdo->prepare("INSERT INTO password_resets (email, token, tipo, expira_en) VALUES (?, ?, 'usuario', ?)");
-    $insert->execute([$email, $resetToken, $expira]);
+    $insert->execute([$email, $tokenHash, $expira]);
 
     require_once __DIR__ . '/../mail.php';
     sendRecovery($email, $resetToken, 'usuario');

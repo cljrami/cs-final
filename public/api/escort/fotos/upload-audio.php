@@ -239,5 +239,5 @@ try {
 } catch (Throwable $e) {
     error_log("=== upload-audio.php ERROR: " . $e->getMessage() . "\n" . $e->getTraceAsString() . " ===");
     http_response_code(500);
-    echo json_encode(['success' => false, 'error' => 'Error servidor: ' . $e->getMessage()]);
+    error_log(basename(__FILE__) . ': ' . $e->getMessage()); echo json_encode(['success' => false, 'error' => 'Error interno']);
 }

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { sanitizeHtml } from '../../lib/sanitize';
 
 interface Perfil {
   id: number;
@@ -136,7 +137,7 @@ interface Perfil {
           </div>
           <div className="mt-6 text-muted text-base leading-relaxed">
             {perfil.descripcion_corta && <p className="mb-4">{perfil.descripcion_corta}</p>}
-            {perfil.descripcion_larga && <div dangerouslySetInnerHTML={{__html: perfil.descripcion_larga}}/>}
+            {perfil.descripcion_larga && <div dangerouslySetInnerHTML={{__html: sanitizeHtml(perfil.descripcion_larga)}}/>}
           </div>
         </div>
       </div>

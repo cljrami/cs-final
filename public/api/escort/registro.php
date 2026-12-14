@@ -74,7 +74,7 @@ try {
         exit;
     }
 
-    $hashedPassword = password_hash($password, PASSWORD_BCRYPT);
+    $hashedPassword = hashPassword($password);
     $slug = generarSlug($usuario);
 
     if ($reactivarId > 0) {

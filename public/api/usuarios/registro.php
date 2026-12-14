@@ -34,7 +34,7 @@ try {
         exit;
     }
 
-    $hashedPassword = password_hash($password, PASSWORD_BCRYPT);
+    $hashedPassword = hashPassword($password);
 
     $stmt = $pdo->prepare("
         INSERT INTO usuarios (nombre, email, password_hash, activo, created_at)

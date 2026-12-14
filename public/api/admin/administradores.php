@@ -43,7 +43,7 @@ try {
         $check->execute([$email]);
         if ($check->fetch()) { http_response_code(409); echo json_encode(['success' => false, 'fieldErrors' => ['email' => 'Email ya registrado']]); exit; }
 
-        $hash = password_hash($password, PASSWORD_BCRYPT);
+        $hash = hashPassword($password);
         $stmt = $pdo->prepare("INSERT INTO admins (nombre, email, password_hash, rol, activo, created_at) VALUES (?, ?, ?, ?, 1, NOW())");
         $stmt->execute([$nombre, $email, $hash, $rol]);
         $newId = $pdo->lastInsertId();
@@ -95,7 +95,7 @@ try {
         if (!empty($input['password'])) {
             if (strlen($input['password']) < 8) { http_response_code(422); echo json_encode(['success' => false, 'fieldErrors' => ['password' => 'Mínimo 8 caracteres']]); exit; }
             $fields[] = 'password_hash = ?';
-            $params[] = password_hash($input['password'], PASSWORD_BCRYPT);
+            $params[] = hashPassword($input['password']);
         }
 
         if (empty($fields)) { http_response_code(400); echo json_encode(['success' => false, 'error' => 'Sin campos para actualizar']); exit; }

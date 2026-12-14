@@ -69,3 +69,7 @@ deploy.sh
 build_log.txt
 deploy_log.txt
 .indexnow-key
+
+# Credenciales de editor / deploy (nunca versionar)
+.vscode/sftp.json
+.vscode/sftp.json.*

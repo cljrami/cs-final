@@ -54,6 +54,22 @@ function walkDir(dir) {
   return files;
 }
 
+// Nunca subir al servidor: archivos de entorno, dumps, backups y scripts
+// de diagnóstico/migración legacy (los archivos reales viven fuera de public/).
+const EXCLUDED_PATTERNS = [
+  /(^|\/)\.env(\.|$)/i,
+  /(^|\/)\.env\.[^/]+$/i,
+  /\.(sql|log|bak|old|example|ini|sh|psd)$/i,
+  /~$/,
+  /(^|\/)api\/migrations\//i,
+  /(^|\/)(test_|check_|debug_|FIX_|fix_|recalcular_|gsc-index|apply_migration|add_plan_columns|create_plan_table|RECALCULAR)[^/]*$/i,
+];
+
+function isExcludedWebRel(webRel) {
+  const rel = String(webRel).replace(/\\/g, '/');
+  return EXCLUDED_PATTERNS.some((re) => re.test(rel));
+}
+
 function loadCache() {
   try {
     if (existsSync(CACHE_FILE)) {
@@ -179,6 +195,9 @@ async function deploy() {
     // Subir archivos (saltando los que no cambiaron según cache)
     for (const file of localFiles) {
       const relPath = file.webRel || relative(CONFIG.localRoot, file.path).replace(/\\/g, '/');
+      if (isExcludedWebRel(relPath)) {
+        continue;
+      }
       const remoteFile = join(CONFIG.remoteRoot, relPath).replace(/\\/g, '/');
       const remoteDir = dirname(remoteFile).replace(/\\/g, '/');
       const hash = md5(file.path);

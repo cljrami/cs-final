@@ -62,6 +62,8 @@ try {
         exit;
     }
 
+    unset($escort['password_hash'], $escort['token_version']);
+
     // Fuerza las propiedades de aprobación en la respuesta para que React no bloquee la UI
     if ((int)$escort['cuenta_aprobada'] === 1) {
         $escort['aprobada'] = 1;

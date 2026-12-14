@@ -61,7 +61,9 @@ export default function PausarAviso() {
 
         let motivoNoPausar = '';
         if (rd.planVigente) {
-          if (plazoVencido) {
+          if (pausasMaximas <= 0) {
+            motivoNoPausar = 'Tu plan no permite pausar';
+          } else if (plazoVencido) {
             motivoNoPausar = `Tu plazo para usar pausas venció el ${rd.fechaLimitePausas || '—'}. Las pausas no usadas se perdieron.`;
           } else if (pausasRestantes <= 0) {
             motivoNoPausar = `Ya usaste todas tus pausas (${pausasUsadas} de ${pausasMaximas}).`;
@@ -401,9 +403,11 @@ export default function PausarAviso() {
             <p>
               {data.planEstado === 'pausada'
                 ? 'Al reactivar tu anuncio, los días pausados se suman a tu fecha de vencimiento y tu perfil vuelve a ser visible.'
-                : data.planEstado === 'activa' && data.pausasRestantes <= 0
-                  ? `Has agotado todas tus pausas disponibles para este plan (${data.pausasUsadas} de ${data.pausasMaximas}).`
-                  : `Puedes pausar tu anuncio hasta ${data.pausasMaximas} veces. Mientras está pausado, el tiempo de tu plan se detiene y al reactivarlo tu fecha de vencimiento se extiende.`}
+                : data.planEstado === 'activa' && data.pausasMaximas <= 0
+                  ? 'Tu plan no permite pausar tu anuncio.'
+                  : data.planEstado === 'activa' && data.pausasRestantes <= 0
+                    ? `Has agotado todas tus pausas disponibles para este plan (${data.pausasUsadas} de ${data.pausasMaximas}).`
+                    : `Puedes pausar tu anuncio hasta ${data.pausasMaximas} veces. Mientras está pausado, el tiempo de tu plan se detiene y al reactivarlo tu fecha de vencimiento se extiende.`}
             </p>
           </div>
         </div>

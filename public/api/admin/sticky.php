@@ -174,7 +174,7 @@ try {
                 $logMsg .= "  o1=$o1, o2=$o2\n";
                 $logMsg .= "  Trace: " . $e->getTraceAsString() . "\n";
                 file_put_contents(__DIR__ . '/swap_error.log', $logMsg, FILE_APPEND | LOCK_EX);
-                echo json_encode(['success' => false, 'error' => 'Error interno en el swap: ' . $e->getMessage() . ' in ' . $e->getFile() . ':' . $e->getLine()]);
+                error_log(basename(__FILE__) . ': ' . $e->getMessage() . ' in ' . $e->getFile() . ':' . $e->getLine()); echo json_encode(['success' => false, 'error' => 'Error interno']);
                 exit;
             }
         }

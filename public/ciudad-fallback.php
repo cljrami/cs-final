@@ -160,7 +160,7 @@ if (!str_starts_with($requestPath, $canonicalPath)) {
 }
 
 // Bots sociales: página completa en vivo (igual que escort.php). Si falla, sigue el flujo estática/shell.
-$esBotSocial = (bool)preg_match('/facebookexternalhit|Twitterbot|LinkedInBot|WhatsApp|Slackbot|Pinterest|TelegramBot|Discordbot|Googlebot/i', $_SERVER['HTTP_USER_AGENT'] ?? '');
+$esBotSocial = (bool)preg_match('/facebookexternalhit|Twitterbot|LinkedInBot|WhatsApp|Slackbot|Pinterest|TelegramBot|Discordbot|Googlebot|bingbot|msnbot|DuckDuckBot|YandexBot|Baiduspider|Applebot|GPTBot|OAI-SearchBot|ChatGPT-User|PerplexityBot|ClaudeBot|Claude-Web|anthropic-ai|CCBot|Bytespider|Amazonbot/i', $_SERVER['HTTP_USER_AGENT'] ?? '');
 if ($esBotSocial) {
     require __DIR__ . '/ciudad-bot.php';
 }

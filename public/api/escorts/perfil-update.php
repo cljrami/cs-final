@@ -13,24 +13,8 @@ if (!function_exists('str_starts_with')) {
 try {
     require_once __DIR__ . '/../bootstrap.php';
 
-    $headers = getallheaders();
-    $authHeader = $headers['Authorization'] ?? '';
-
-    if (!str_starts_with($authHeader, 'Bearer ')) {
-        http_response_code(401);
-        echo json_encode(['success' => false, 'error' => 'No autorizado']);
-        exit;
-    }
-
-    $token = substr($authHeader, 7);
-    $tokenData = verifyToken($token);
-
-    if (!$tokenData) {
-        http_response_code(401);
-        echo json_encode(['success' => false, 'error' => 'Token inválido o expirado']);
-        exit;
-    }
-
+    $tokenData = requireEscortAuth();
+    $pdo = getDBConnection();
     $escortId = (int) $tokenData['id'];
     $input = json_decode(file_get_contents('php://input'), true);
 

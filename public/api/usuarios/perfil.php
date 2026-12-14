@@ -5,7 +5,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') { http_response_code(200); exit; }
 require_once __DIR__ . '/../bootstrap.php';
 
 try {
-    $tokenData = requireAuth();
+    $tokenData = requireUsuarioAuth();
     $usuarioId = intval($tokenData['id'] ?? 0);
     if ($usuarioId <= 0) { http_response_code(401); echo json_encode(['success' => false, 'error' => 'No autorizado']); exit; }
 
@@ -85,7 +85,7 @@ try {
                 exit;
             }
 
-            $hash = password_hash($password, PASSWORD_BCRYPT);
+            $hash = hashPassword($password);
             // Al cambiar la contraseña se revocan las demás sesiones (token_version)
             $stmt = $pdo->prepare("UPDATE usuarios SET nombre = ?, email = ?, telefono = ?, ciudad = ?, password_hash = ?, token_version = token_version + 1, updated_at = NOW() WHERE id = ?");
             $stmt->execute([$nombre, $email, $telefono, $ciudad, $hash, $usuarioId]);

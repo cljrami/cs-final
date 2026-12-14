@@ -280,5 +280,5 @@ try {
 } catch (Throwable $e) {
     error_log("Error reportes.php: " . $e->getMessage() . " | Trace: " . $e->getTraceAsString());
     http_response_code(500);
-    echo json_encode(['success' => false, 'error' => 'Error del servidor: ' . $e->getMessage()], JSON_UNESCAPED_UNICODE);
+    error_log(basename(__FILE__) . ': ' . $e->getMessage()); echo json_encode(['success' => false, 'error' => 'Error del servidor'], JSON_UNESCAPED_UNICODE);
 }

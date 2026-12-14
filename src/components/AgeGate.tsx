@@ -48,7 +48,7 @@ export default function AgeGate({ alwaysShow = false }: AgeGateProps) {
         <div className="w-16 h-16 mx-auto mb-5 rounded-full bg-red-500/10 border border-red-500/30 flex items-center justify-center">
           <i className="fas fa-exclamation-triangle text-red-500 text-2xl"></i>
         </div>
-        <h1 className="text-xl font-bold text-ink mb-2">Sitio para mayores de 18 años</h1>
+        <h2 className="text-xl font-bold text-ink mb-2">Sitio para mayores de 18 años</h2>
         <p className="text-muted text-sm leading-relaxed mb-6">
           Este sitio contiene contenido para adultos y solo puede ser visto por personas mayores de 18 años.
         </p>

@@ -79,7 +79,7 @@ try {
     } catch (Throwable $e) {
         error_log('banners-subir-imagen.php: ' . $e->getMessage());
         http_response_code(400);
-        echo json_encode(['success' => false, 'error' => $e->getMessage()]);
+        error_log(basename(__FILE__) . ': ' . $e->getMessage()); echo json_encode(['success' => false, 'error' => 'Error interno']);
         exit;
     }
 

@@ -87,6 +87,16 @@ try {
         echo '<meta property="article:modified_time" content="' . htmlspecialchars($a['updated_at'], ENT_QUOTES, 'UTF-8') . '">' . "\n";
         if ($a['categoria_nombre']) echo '<meta property="article:section" content="' . htmlspecialchars($a['categoria_nombre'], ENT_QUOTES, 'UTF-8') . '">' . "\n";
         echo '<script type="application/ld+json">' . json_encode($json, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_LINE_TERMINATORS) . '</script>' . "\n";
+        $crumbs = [
+            '@context' => 'https://schema.org',
+            '@type' => 'BreadcrumbList',
+            'itemListElement' => [
+                ['@type' => 'ListItem', 'position' => 1, 'name' => 'Inicio', 'item' => SITE_URL . '/'],
+                ['@type' => 'ListItem', 'position' => 2, 'name' => 'Blog', 'item' => SITE_URL . '/blog'],
+                ['@type' => 'ListItem', 'position' => 3, 'name' => $a['titulo'], 'item' => $url],
+            ],
+        ];
+        echo '<script type="application/ld+json">' . json_encode($crumbs, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) . '</script>' . "\n";
     }
     function blog_notFound() {
         global $pageCssV, $nav;
@@ -147,41 +157,16 @@ try {
             if ($t !== '') $tags[] = $t;
         }
     }
-    $relParam = '';
-    $relValues = [];
-    if (!empty($a['categoria_id'])) {
-        $relParam = 'a.categoria_id = ? OR ';
-        $relValues[] = $a['categoria_id'];
-    }
-    if (!empty($tags)) {
-        $in = implode(',', array_fill(0, count($tags), '?'));
-        $relParam .= "a.etiquetas REGEXP ? OR ";
-        $relValues[] = implode('|', array_map(function ($t) { return preg_quote(trim($t), '/'); }, $tags));
-    }
-    $relWhere = '';
-    if ($relParam !== '') {
-        $relWhere = 'AND (' . rtrim($relParam, ' OR ') . ') ';
-    }
-    $relWhere .= 'AND a.id != ?';
-    $relValues[] = $a['id'];
-
+    // Artículos recomendados para el carrusel (misma categoría primero, luego recientes)
     $relStmt = $pdo->prepare("
         SELECT a.id, a.titulo, a.slug, a.imagen, a.extracto, a.published_at, c.nombre AS categoria_nombre
         FROM articulos a
         LEFT JOIN blog_categorias c ON c.id = a.categoria_id
-        WHERE a.estado = 'publicado' AND a.published_at <= NOW()
-        " . $relWhere . "
+        WHERE a.estado = 'publicado' AND a.published_at <= NOW() AND a.id != ?
         ORDER BY (CASE WHEN a.categoria_id = ? THEN 1 ELSE 0 END) DESC, a.published_at DESC, a.id DESC
-        LIMIT 4
+        LIMIT 9
     ");
-    // Bind rel params, then the ORDER BY categoria param
-    $bindIdx = 1;
-    foreach ($relValues as $rv) {
-        if (is_int($rv)) { $relStmt->bindValue($bindIdx++, $rv, PDO::PARAM_INT); }
-        else { $relStmt->bindValue($bindIdx++, $rv, PDO::PARAM_STR); }
-    }
-    $relStmt->bindValue($bindIdx, $a['categoria_id'] ?? null);
-    $relStmt->execute();
+    $relStmt->execute([$a['id'], $a['categoria_id'] ?? 0]);
     $relacionados = $relStmt->fetchAll(PDO::FETCH_ASSOC);
 
     // Incrementar vistas
@@ -212,6 +197,7 @@ try {
     <link rel="preload" href="/_astro/escort-profile.css?v=<?= $pageCssV ?>" as="style">
     <link rel="stylesheet" href="/_astro/escort-profile.css?v=<?= $pageCssV ?>">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swiper@14/swiper-bundle.min.css">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <?= blog_head_seo($a) ?>
     <style>
@@ -219,6 +205,8 @@ try {
         body { background: var(--color-page); color: var(--color-ink) }
         .prose { max-width: none; color: var(--color-ink) }
         .prose a { color: #f87317; }
+        .prose [style*="background-color"] { background-color: transparent !important; }
+        .prose [style*="color"] { color: inherit !important; }
         .prose img { max-width: 100%; height: auto; border-radius: 12px; }
         .prose video { max-width: 100%; border-radius: 12px; }
         .prose blockquote { border-left: 4px solid #f87317; padding-left: 1rem; margin: 1.5rem 0; color: var(--color-muted); }
@@ -232,9 +220,16 @@ try {
     <main class="max-w-3xl mx-auto px-4 py-10">
         <article class="prose">
             <header class="mb-8">
+                <nav aria-label="Breadcrumb" class="flex items-center gap-2 text-sm text-gray-400 mb-3">
+                    <a href="/" class="hover:text-white transition">Inicio</a>
+                    <span class="text-gray-500">/</span>
+                    <a href="/blog" class="hover:text-white transition">Blog</a>
+                    <span class="text-gray-500">/</span>
+                    <span class="text-gray-300 line-clamp-1" aria-current="page"><?= htmlspecialchars($a['titulo'], ENT_QUOTES, 'UTF-8') ?></span>
+                </nav>
                 <?php if (!empty($a['categoria_nombre'])): ?>
-                    <a href="/categoria/<?= rawurlencode($a['categoria_slug'] ?? '') ?>"
-                       class="text-xs font-semibold text-amber-400 uppercase tracking-wider"><?= htmlspecialchars($a['categoria_nombre'], ENT_QUOTES, 'UTF-8') ?></a>
+                    <span
+                       class="text-xs font-semibold text-amber-400 uppercase tracking-wider"><?= htmlspecialchars($a['categoria_nombre'], ENT_QUOTES, 'UTF-8') ?></span>
                 <?php endif; ?>
                 <h1 class="text-3xl md:text-4xl font-bold text-white mt-2 mb-3"><?= htmlspecialchars($a['titulo'], ENT_QUOTES, 'UTF-8') ?></h1>
                 <div class="flex items-center gap-4 text-sm text-gray-500">
@@ -273,20 +268,6 @@ try {
                 </div>
             <?php endif; ?>
 
-            <?php if (!empty($relacionados)): ?>
-                <aside class="mt-14 pt-8 border-t border-gray-800/50">
-                    <h3 class="text-white font-bold text-lg mb-4 flex items-center gap-2"><i class="fas fa-newspaper text-amber-400"></i> Más artículos</h3>
-                    <div class="grid sm:grid-cols-2 gap-4">
-                        <?php foreach ($relacionados as $r): ?>
-                            <a href="/blog/<?= rawurlencode($r['slug']) ?>" class="block p-4 bg-[#1a1a2e] border border-gray-800/50 rounded-xl hover:border-amber-400/40 transition-colors">
-                                <div class="text-xs font-semibold text-amber-400 uppercase tracking-wider mb-1"><?= htmlspecialchars($r['categoria_nombre'] ?: '', ENT_QUOTES, 'UTF-8') ?></div>
-                                <div class="font-medium text-white text-sm line-clamp-2 mb-1"><?= htmlspecialchars($r['titulo'], ENT_QUOTES, 'UTF-8') ?></div>
-                                <div class="text-xs text-gray-500"><?= date('d M Y', strtotime($r['published_at'])) ?></div>
-                            </a>
-                        <?php endforeach; ?>
-                    </div>
-                </aside>
-            <?php endif; ?>
         </article>
 
         <!-- BANNER EN EL ARTÍCULO (blog_articulo) -->
@@ -298,6 +279,94 @@ try {
         <div class="max-w-3xl mx-auto px-4"><?= $bannersArticulo ?></div>
         <?php endif; ?>
     </main>
+
+    <!-- TE PODRÍA GUSTAR (artículos recomendados) -->
+    <?php if (!empty($relacionados)): ?>
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-16">
+        <h2 class="text-ink text-lg font-bold mb-6 flex items-center gap-2">
+            <i class="fas fa-thumbs-up text-red-500"></i> Te podría gustar
+        </h2>
+        <div class="relative pb-2 recomendados-swiper">
+            <div class="swiper-wrapper">
+            <?php foreach ($relacionados as $rel): ?>
+            <div class="swiper-slide h-auto">
+            <a href="/blog/<?= rawurlencode($rel['slug']) ?>" class="group block h-full bg-surface rounded-xl overflow-hidden border border-white/5 hover:border-red-500/30 transition-all duration-300 hover:-translate-y-1 hover:shadow-xl hover:shadow-red-500/5">
+                <div class="relative aspect-video bg-gradient-to-b from-raised to-surface overflow-hidden">
+                    <?php if (!empty($rel['imagen'])): ?>
+                    <img src="<?= htmlspecialchars($rel['imagen'], ENT_QUOTES, 'UTF-8') ?>" alt="<?= htmlspecialchars($rel['titulo'], ENT_QUOTES, 'UTF-8') ?>" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" loading="lazy">
+                    <?php else: ?>
+                    <div class="w-full h-full flex items-center justify-center"><i class="fas fa-newspaper text-muted text-3xl"></i></div>
+                    <?php endif; ?>
+                </div>
+                <div class="p-4">
+                    <?php if (!empty($rel['categoria_nombre'])): ?>
+                    <div class="text-[0.65rem] font-semibold text-amber-400 uppercase tracking-wider mb-1.5 line-clamp-1"><?= htmlspecialchars($rel['categoria_nombre'], ENT_QUOTES, 'UTF-8') ?></div>
+                    <?php endif; ?>
+                    <h3 class="text-ink font-semibold text-sm leading-snug line-clamp-2 group-hover:text-red-400 transition-colors"><?= htmlspecialchars($rel['titulo'], ENT_QUOTES, 'UTF-8') ?></h3>
+                    <?php if (!empty($rel['published_at'])): ?>
+                    <div class="flex items-center gap-1.5 text-xs text-gray-500 mt-2">
+                        <i class="fas fa-clock text-[0.55rem]"></i>
+                        <span><?= date('d M Y', strtotime($rel['published_at'])) ?></span>
+                    </div>
+                    <?php endif; ?>
+                </div>
+            </a>
+            </div>
+            <?php endforeach; ?>
+            </div>
+            <div class="swiper-button-prev"></div>
+            <div class="swiper-button-next"></div>
+        </div>
+    </div>
+    <style>
+        .recomendados-swiper .swiper-button-next,
+        .recomendados-swiper .swiper-button-prev {
+            width: 36px;
+            height: 36px;
+            background: rgba(20, 20, 30, 0.92);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            border-radius: 50%;
+            color: #ef4444;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+            z-index: 10;
+        }
+        .recomendados-swiper .swiper-button-next:hover,
+        .recomendados-swiper .swiper-button-prev:hover {
+            background: rgba(30, 30, 45, 0.95);
+            border-color: rgba(239, 68, 68, 0.5);
+        }
+        .recomendados-swiper .swiper-button-next::after,
+        .recomendados-swiper .swiper-button-prev::after {
+            font-size: 14px;
+            font-weight: 700;
+        }
+        .recomendados-swiper .swiper-button-prev { left: 4px; }
+        .recomendados-swiper .swiper-button-next { right: 4px; }
+    </style>
+    <script src="https://cdn.jsdelivr.net/npm/swiper@14/swiper-bundle.min.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            if (typeof Swiper === 'undefined') return;
+            var el = document.querySelector('.recomendados-swiper');
+            if (!el) return;
+            new Swiper(el, {
+                modules: [Swiper.FreeMode, Swiper.Navigation],
+                loop: false,
+                slidesPerView: 1.2,
+                spaceBetween: 12,
+                freeMode: true,
+                grabCursor: true,
+                navigation: true,
+                breakpoints: {
+                    640: { slidesPerView: 2.2 },
+                    768: { slidesPerView: 2.2 },
+                    1024: { slidesPerView: 3.3 },
+                    1280: { slidesPerView: 3.3 }
+                }
+            });
+        });
+    </script>
+    <?php endif; ?>
 
     <footer class="border-t border-gray-800/50 mt-12">
         <div class="max-w-3xl mx-auto px-4 py-8 text-center text-sm text-gray-500">

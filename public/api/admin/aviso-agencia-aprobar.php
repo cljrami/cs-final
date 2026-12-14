@@ -104,5 +104,5 @@ try {
 } catch (Throwable $e) {
     error_log("aviso-agencia-aprobar.php ERROR: " . $e->getMessage() . " in " . $e->getFile() . ":" . $e->getLine());
     http_response_code(500);
-    echo json_encode(['success' => false, 'error' => 'Error del servidor', 'debug' => $e->getMessage()]);
+    error_log(basename(__FILE__) . ': ' . $e->getMessage()); echo json_encode(['success' => false, 'error' => 'Error del servidor']);
 }

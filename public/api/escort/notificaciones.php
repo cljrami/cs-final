@@ -12,7 +12,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
 require_once __DIR__ . '/../bootstrap.php';
 
 try {
-    $tokenData = requireAuth();
+    $tokenData = requireEscortAuth();
     $pdo = getDBConnection();
 
     $escortId = $tokenData['id'] ?? 0;

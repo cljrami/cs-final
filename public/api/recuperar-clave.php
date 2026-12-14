@@ -11,6 +11,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
 require_once __DIR__ . '/bootstrap.php';
 
 $pdo = getDBConnection();
+compatEnsureTokenVersion();
 
 // GET: validar token
 if ($_SERVER['REQUEST_METHOD'] === 'GET') {
@@ -25,7 +26,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
 
     try {
         $stmt = $pdo->prepare("SELECT id, email, expira_en FROM password_resets WHERE token = ? AND tipo = ? AND usado = 0 AND expira_en > NOW() LIMIT 1");
-        $stmt->execute([$token, $tipo]);
+        $stmt->execute([hash('sha256', $token), $tipo]);
         $row = $stmt->fetch(PDO::FETCH_ASSOC);
 
         if (!$row) {
@@ -68,7 +69,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     try {
         $stmt = $pdo->prepare("SELECT id, email, expira_en FROM password_resets WHERE token = ? AND tipo = ? AND usado = 0 AND expira_en > NOW() LIMIT 1");
-        $stmt->execute([$token, $tipo]);
+        $stmt->execute([hash('sha256', $token), $tipo]);
         $row = $stmt->fetch(PDO::FETCH_ASSOC);
 
         if (!$row) {
@@ -77,11 +78,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             exit;
         }
 
-        $hashed = password_hash($password, PASSWORD_BCRYPT);
+        $hashed = hashPassword($password);
         $nombreCuenta = '';
 
         if ($tipo === 'escort') {
-            $update = $pdo->prepare("UPDATE escorts SET password_hash = ? WHERE email = ?");
+            $update = $pdo->prepare("UPDATE escorts SET password_hash = ?, token_version = token_version + 1 WHERE email = ?");
             $update->execute([$hashed, $row['email']]);
         } elseif ($tipo === 'agencia') {
             $nombreStmt = $pdo->prepare("SELECT nombre FROM agencias WHERE email = ? LIMIT 1");
@@ -90,7 +91,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $update = $pdo->prepare("UPDATE agencias SET password_hash = ?, token_version = token_version + 1 WHERE email = ?");
             $update->execute([$hashed, $row['email']]);
         } else {
-            $update = $pdo->prepare("UPDATE usuarios SET password_hash = ? WHERE email = ?");
+            $update = $pdo->prepare("UPDATE usuarios SET password_hash = ?, token_version = token_version + 1 WHERE email = ?");
             $update->execute([$hashed, $row['email']]);
         }
 

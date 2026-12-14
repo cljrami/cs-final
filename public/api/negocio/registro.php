@@ -53,7 +53,7 @@ try {
     }
 
     // Insertar usuario negocio (primer_login = 1 para disparar el onboarding)
-    $hash = password_hash($password, PASSWORD_DEFAULT);
+    $hash = hashPassword($password);
     $stmt = $pdo->prepare("INSERT INTO usuarios_negocios (nombre, email, password_hash, telefono, primer_login) VALUES (?, ?, ?, ?, 1)");
     $stmt->execute([$nombre, $email, $hash, $telefono]);
     $usuarioId = (int)$pdo->lastInsertId();
@@ -93,5 +93,5 @@ try {
     ]);
 } catch (Throwable $e) {
     http_response_code(500);
-    echo json_encode(['success' => false, 'error' => $e->getMessage()]);
+    error_log(basename(__FILE__) . ': ' . $e->getMessage()); echo json_encode(['success' => false, 'error' => 'Error interno']);
 }

@@ -24,8 +24,7 @@ const { title, activePage = "dashboard", robots = "" } = Astro.props;
     <link rel="manifest" href="/site.webmanifest" />
     <meta name="theme-color" content="#0a0a0f" />
     <title>{title} | Mi Cuenta</title>
-    <meta name="robots" content="noindex, follow" />
-    {robots && <meta name="robots" content={robots} />}
+    <meta name="robots" content={robots || "noindex, follow"} />
     <link
       rel="preload"
       href="/fonts/inter-latin-variable.woff2"

@@ -226,7 +226,7 @@ html.fancybox-active, html.fancybox-active body, body:has(.fancybox__container) 
     'logo' => $ogImage,
     'address' => ['@type' => 'PostalAddress', 'addressLocality' => $ciudad, 'addressCountry' => 'CL'],
     'telephone' => $agencia['telefono'] ?? null,
-], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT) ?>
+], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT) ?>
 </script>
 <?php endif; ?>
 </head>

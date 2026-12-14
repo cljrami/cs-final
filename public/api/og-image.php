@@ -61,7 +61,6 @@ $origHeight = $imgInfo[1];
 if ($origMime === 'image/gif') {
     header('Content-Type: image/gif');
     header('Cache-Control: public, max-age=31536000, immutable');
-    header('Access-Control-Allow-Origin: *');
     header('Content-Length: ' . strlen($imgData));
     echo $imgData;
     exit;
@@ -127,7 +126,6 @@ if (!file_exists($cacheFile)) {
 header('Content-Type: image/jpeg');
 header('Content-Length: ' . filesize($cacheFile));
 header('Cache-Control: public, max-age=31536000, immutable');
-header('Access-Control-Allow-Origin: *');
 readfile($cacheFile);
 
 imagedestroy($srcImg);

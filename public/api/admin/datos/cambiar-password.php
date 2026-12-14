@@ -45,8 +45,9 @@ try {
         exit;
     }
 
-    $hashed = password_hash($nueva, PASSWORD_BCRYPT);
-    $update = $pdo->prepare("UPDATE admins SET password_hash = ? WHERE id = ?");
+    compatEnsureTokenVersion();
+    $hashed = hashPassword($nueva);
+    $update = $pdo->prepare("UPDATE admins SET password_hash = ?, token_version = token_version + 1 WHERE id = ?");
     $update->execute([$hashed, $adminId]);
 
     echo json_encode(['success' => true, 'message' => 'Contrase?a cambiada']);

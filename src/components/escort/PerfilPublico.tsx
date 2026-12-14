@@ -66,9 +66,9 @@ export default function PerfilPublico({ escortId }: { escortId?: string }) {
             .then(r=>r.json())
             .then(cfg=>{
               if(!cfg.success) return;
-              const tpl = cfg.data?.seo_perfil_titulo || '';
+              const tpl = cfg.data?.seo_escort_titulo || '';
               if(!tpl) {
-                const fallback = `${p.nombre} | ${siteName}`;
+                const fallback = `${p.nombre}, ${p.edad} años`;
                 document.title = fallback;
                 const og = document.querySelector('meta[property="og:title"]');
                 if(og) og.setAttribute('content', fallback);
@@ -81,9 +81,11 @@ export default function PerfilPublico({ escortId }: { escortId?: string }) {
                   nombre: p.nombre || '',
                   categoria: p.categoria_nombre || '',
                   categoria_nombre: p.categoria_nombre || '',
+                  site_nombre: siteName,
                   site_name: siteName,
                   ciudad: p.ciudad || '',
-                  edad: String(p.edad || '')
+                  edad: String(p.edad || ''),
+                  descripcion: (p.descripcion_corta || '').replace(/<[^>]+>/g, '').slice(0, 160)
                 };
                 const v = map[k];
                 return v !== undefined && v !== '' ? String(v) : m;
@@ -206,9 +208,13 @@ export default function PerfilPublico({ escortId }: { escortId?: string }) {
     setMeta('meta[property="og:url"]', canonicalHref);
     setMeta('meta[property="og:type"]', 'profile');
     setMeta('meta[name="twitter:description"]', description);
-    if(foto){
-      setMeta('meta[property="og:image"]', foto);
-      setMeta('meta[name="twitter:image"]', foto);
+    const staticFotos = (perfil.fotos || []).filter((f: any) => f && f.tipo !== 'video' && /\.(jpg|jpeg|png|webp)(\?|$)/i.test(String(f.url || '')));
+    const ogFoto = (staticFotos.find((f: any) => f.es_portada) || staticFotos[0])?.url || foto;
+    if(ogFoto){
+      const absFoto = /^https?:\/\//i.test(ogFoto) ? ogFoto : window.location.origin + (ogFoto.startsWith('/') ? ogFoto : '/' + ogFoto);
+      const ogImg = window.location.origin + '/api/og-image.php?src=' + encodeURIComponent(absFoto) + '&v=2';
+      setMeta('meta[property="og:image"]', ogImg);
+      setMeta('meta[name="twitter:image"]', ogImg);
       setMeta('meta[name="twitter:card"]', 'summary_large_image');
     }
 

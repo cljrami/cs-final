@@ -56,8 +56,9 @@ try {
         exit;
     }
 
-    $hashed = password_hash($nueva, PASSWORD_BCRYPT);
-    $update = $pdo->prepare("UPDATE escorts SET password_hash = ? WHERE id = ?");
+    compatEnsureTokenVersion();
+    $hashed = hashPassword($nueva);
+    $update = $pdo->prepare("UPDATE escorts SET password_hash = ?, token_version = token_version + 1 WHERE id = ?");
     $update->execute([$hashed, $escortId]);
 
     require_once __DIR__ . '/../../mail.php';

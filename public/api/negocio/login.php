@@ -22,7 +22,11 @@ try {
         exit;
     }
 
-    $stmt = $pdo->prepare("SELECT id, nombre, email, password_hash, telefono, estado, primer_login FROM usuarios_negocios WHERE email = ?");
+    compatEnsureTokenVersion();
+
+    rateLimitLogin('login_negocio', 10, 15, strtolower($email));
+
+    $stmt = $pdo->prepare("SELECT id, nombre, email, password_hash, telefono, estado, primer_login, token_version FROM usuarios_negocios WHERE email = ?");
     $stmt->execute([$email]);
     $usuario = $stmt->fetch(PDO::FETCH_ASSOC);
 
@@ -38,11 +42,14 @@ try {
         exit;
     }
 
+    rateLimitReset('login_negocio', strtolower($email));
+
     $token = signToken([
         'id' => (int)$usuario['id'],
         'tipo' => 'negocio',
         'email' => $usuario['email'],
         'primer_login' => (int)($usuario['primer_login'] ?? 0),
+        'tv' => (int)($usuario['token_version'] ?? 0),
         'exp' => time() + 7 * 24 * 60 * 60,
     ]);
 
@@ -60,5 +67,5 @@ try {
     ]);
 } catch (Throwable $e) {
     http_response_code(500);
-    echo json_encode(['success' => false, 'error' => $e->getMessage()]);
+    error_log(basename(__FILE__) . ': ' . $e->getMessage()); echo json_encode(['success' => false, 'error' => 'Error interno']);
 }

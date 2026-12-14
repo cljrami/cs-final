@@ -21,6 +21,7 @@ interface Plan {
   permite_destacado: boolean;
   permite_audio?: boolean;
   permite_historias?: boolean;
+  permite_verificacion?: boolean;
   uso_unico: boolean;
   badge: string;
   color_badge: string;
@@ -46,6 +47,7 @@ interface MiPlanData {
      permite_destacado: boolean;
      permite_audio?: boolean;
      permite_historias?: boolean;
+     permite_verificacion?: boolean;
      uso_unico: boolean;
   };
   estado?: {
@@ -420,6 +422,12 @@ export default function MiPlan() {
                         <div className="flex items-center gap-2 text-sm text-sky-400">
                           <i className="fas fa-microphone w-5" />
                           <span>Permite audio de saludo</span>
+                        </div>
+                      )}
+                      {plan.permite_verificacion && (
+                        <div className="flex items-center gap-2 text-sm text-emerald-400">
+                          <i className="fas fa-shield-halved w-5" />
+                          <span>Permite verificación</span>
                         </div>
                       )}
                       {plan.uso_unico && (
@@ -912,6 +920,12 @@ export default function MiPlan() {
                   <div className="flex items-center gap-2 text-sm text-sky-400">
                     <i className="fas fa-history w-5" />
                     <span>Permite historias</span>
+                  </div>
+                )}
+                {plan.permite_verificacion && (
+                  <div className="flex items-center gap-2 text-sm text-emerald-400">
+                    <i className="fas fa-shield-halved w-5" />
+                    <span>Permite verificación</span>
                   </div>
                 )}
               </div>

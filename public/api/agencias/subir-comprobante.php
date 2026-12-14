@@ -30,8 +30,22 @@ try {
     }
 
     $file = $_FILES['comprobante'];
-    $allowed = ['image/jpeg', 'image/png', 'image/gif', 'image/webp', 'application/pdf'];
-    if (!in_array($file['type'], $allowed)) {
+    $allowed = [
+        'image/jpeg' => 'jpg',
+        'image/png'  => 'png',
+        'image/gif'  => 'gif',
+        'image/webp' => 'webp',
+        'application/pdf' => 'pdf',
+    ];
+    $mime = '';
+    if (function_exists('finfo_open')) {
+        $finfo = finfo_open(FILEINFO_MIME_TYPE);
+        if ($finfo !== false) {
+            $mime = (string)finfo_file($finfo, $file['tmp_name']);
+            finfo_close($finfo);
+        }
+    }
+    if (!isset($allowed[$mime])) {
         http_response_code(422);
         echo json_encode(['success' => false, 'error' => 'Tipo de archivo no permitido']);
         exit;
@@ -43,16 +57,17 @@ try {
         exit;
     }
 
-    $uploadDir = __DIR__ . '/../../comprobantes_agencia/';
+    $uploadDir = __DIR__ . '/../../uploads/agencias/comprobantes/';
     if (!is_dir($uploadDir)) {
         mkdir($uploadDir, 0755, true);
     }
 
-    $filename = 'comp_' . $tokenData['id'] . '_' . uniqid() . '_' . basename($file['name']);
+    $ext = $allowed[$mime];
+    $filename = bin2hex(random_bytes(16)) . '.' . $ext;
     $dest = $uploadDir . $filename;
 
     if (move_uploaded_file($file['tmp_name'], $dest)) {
-        $url = '/comprobantes_agencia/' . $filename;
+        $url = '/uploads/agencias/comprobantes/' . $filename;
         echo json_encode(['success' => true, 'path' => $url]);
     } else {
         http_response_code(500);

@@ -1,0 +1,30 @@
+# Consexvip
+
+> Directorio premium de escorts, acompañantes, agencias, night clubs y negocios para adultos en Chile. Perfiles verificados con fotos, descripciones, servicios y contacto directo por ciudad.
+
+Sitio exclusivo para mayores de 18 años.
+
+## Secciones principales
+- [Inicio](https://www.consexvip.cl/): perfiles destacados, ciudades, agencias y artículos.
+- [Ciudades](https://www.consexvip.cl/ciudades/): ciudades cubiertas y cantidad de perfiles activos.
+- [Agencias](https://www.consexvip.cl/agencias/): agencias con avisos activos.
+- [Blog](https://www.consexvip.cl/blog/): guías, consejos y artículos.
+- [Directorio de negocios](https://www.consexvip.cl/directorio/): night clubs, moteles, privados y otros negocios.
+- [Publicar anuncio](https://www.consexvip.cl/micuenta/registro): registro de escorts.
+- [Publicidad](https://www.consexvip.cl/publicidad): opciones para agencias y negocios.
+
+## URLs canónicas
+- Perfil de escort: https://www.consexvip.cl/escort-{id}
+- Aviso de agencia: https://www.consexvip.cl/agencias/{agencia}/escort-{id}
+- Perfil de agencia: https://www.consexvip.cl/agencias/{agencia}
+- Ciudad: https://www.consexvip.cl/escorts-{ciudad}
+- Artículo: https://www.consexvip.cl/blog/{slug}
+
+## Contenido
+- Fichas de escorts: nombre, edad, ciudad, fotos, descripción, servicios, tarifas (si están publicadas) y contacto.
+- Fichas de agencias y sus avisos, con datos de contacto.
+- Artículos con consejos, guías y recomendaciones.
+- Las fichas se actualizan diariamente; datos de contacto y tarifas pueden variar.
+
+## Sitemap
+- https://www.consexvip.cl/sitemap.xml

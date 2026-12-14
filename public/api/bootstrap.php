@@ -5,21 +5,11 @@
  */
 date_default_timezone_set('UTC');
 
-// CORS handling - whitelist de orígenes permitidos
-$allowedOrigins = [
-    'https://www.consexvip.cl',
-    'https://consexvip.cl',
-    'http://localhost:4321',
-];
-$origin = $_SERVER['HTTP_ORIGIN'] ?? '';
-if (in_array($origin, $allowedOrigins, true)) {
-    header("Access-Control-Allow-Origin: $origin");
-    header('Access-Control-Allow-Credentials: true');
-    header('Access-Control-Allow-Methods: GET, POST, PUT, DELETE, OPTIONS');
-    header('Access-Control-Allow-Headers: Content-Type, Authorization');
-    header('Access-Control-Expose-Headers: X-RateLimit-Limit, X-RateLimit-Remaining');
-    header('Vary: Origin');
-}
+ini_set('display_errors', '0');
+ini_set('display_startup_errors', '0');
+error_reporting(E_ALL);
+
+// CORS: se gestiona únicamente en public/api/.htaccess (no duplicar cabeceras aquí).
 if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
     http_response_code(204);
     exit;
@@ -265,7 +255,8 @@ function requireAuth(): array
             $rol = $payload['rol'] ?? $payload['role'] ?? '';
             $tvTabla = $tipo === 'usuario' ? 'usuarios'
                 : ($tipo === 'escort' ? 'escorts'
-                : (in_array($rol, ['admin', 'superadmin', 'moderador'], true) ? 'admins' : null));
+                : ($tipo === 'negocio' ? 'usuarios_negocios'
+                : (in_array($rol, ['admin', 'superadmin', 'moderador'], true) ? 'admins' : null)));
             if ($tvTabla !== null) {
                 $pdo = getDBConnection();
                 $vigente = getTokenVersion($pdo, $tvTabla, (int)($payload['id'] ?? 0));
@@ -486,7 +477,7 @@ function compatEnsureTokenVersion(): void
     $done = true;
     try {
         $pdo = getDBConnection();
-        foreach (['escorts', 'usuarios', 'admins'] as $tabla) {
+        foreach (['escorts', 'usuarios', 'admins', 'agencias', 'usuarios_negocios'] as $tabla) {
             $chk = $pdo->prepare("SELECT COUNT(*) FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND COLUMN_NAME = 'token_version'");
             $chk->execute([$tabla]);
             if ((int)$chk->fetchColumn() === 0) {
@@ -501,6 +492,14 @@ function compatEnsureTokenVersion(): void
 /**
  * Lee la versión vigente de tokens de una cuenta (0 si no existe columna aún).
  */
+/**
+ * Hash de contraseñas con bcrypt y coste 12 (recomendado para 2025+).
+ */
+function hashPassword(string $password): string
+{
+    return password_hash($password, PASSWORD_BCRYPT, ['cost' => 12]);
+}
+
 function getTokenVersion(PDO $pdo, string $tabla, int $id): ?int
 {
     try {

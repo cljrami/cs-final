@@ -6,7 +6,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') { http_response_code(405); echo json_
 require_once __DIR__ . '/../bootstrap.php';
 
 try {
-    $tokenData = requireAuth();
+    $tokenData = requireUsuarioAuth();
     $usuarioId = intval($tokenData['id'] ?? 0);
     if ($usuarioId <= 0) { http_response_code(401); echo json_encode(['success' => false, 'error' => 'No autorizado']); exit; }
 

@@ -59,8 +59,9 @@ try {
         exit;
     }
 
-    $hashed = password_hash($nueva, PASSWORD_BCRYPT);
-    $update = $pdo->prepare("UPDATE agencias SET password_hash = ?, actualizado_en = NOW() WHERE id = ? AND eliminada = 0");
+    compatEnsureTokenVersion();
+    $hashed = hashPassword($nueva);
+    $update = $pdo->prepare("UPDATE agencias SET password_hash = ?, token_version = token_version + 1, actualizado_en = NOW() WHERE id = ? AND eliminada = 0");
     $update->execute([$hashed, $agenciaId]);
 
     try {

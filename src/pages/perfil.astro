@@ -7,6 +7,6 @@
   const pathname = Astro.url.pathname;
   const escortId = pathname.startsWith('/escort-') ? pathname.substring(8).split('/')[0] : undefined;
 ---
-<Layout title="Perfil de Escort | Consexvip" page="perfil">
+<Layout title="Perfil de Escort" description="Perfil de escort en Chile con fotos, tarifas, servicios y contacto directo. Conoce a las acompañantes verificadas de Consexvip." page="perfil" robots="noindex, follow">
   <PerfilPublico client:load escortId={escortId} />
 </Layout>

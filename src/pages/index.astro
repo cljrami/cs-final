@@ -11,6 +11,7 @@ import BannerSlot from '../components/BannerSlot';
 import CityEntryScreen from '../components/CityEntryScreen';
 import AgeGate from '../components/AgeGate';
 import AgenciasHome from '../components/AgenciasHome';
+import NegociosHome from '../components/NegociosHome';
 
 // Home 100% dinámica: todos los textos se cargan en cliente
 const heroConfig = null;
@@ -59,6 +60,9 @@ let blogInitial: any[] | null = null;
         <div class="py-2">
           <BannerSlot placement="home_entre_secciones" client:idle />
         </div>
+
+        {/* Negocios */}
+        <NegociosHome client:visible />
 
         {/* Más valoradas */}
         <MasValoradas client:visible initialTexts={valoradasTexts} />

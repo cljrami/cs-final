@@ -49,7 +49,7 @@ try {
     }
 
     if ($method === 'POST') {
-        $tokenData = requireAuth();
+        $tokenData = requireUsuarioAuth();
         $usuarioId = intval($tokenData['id'] ?? 0);
         if ($usuarioId <= 0) {
             http_response_code(401);

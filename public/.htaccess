@@ -1,7 +1,11 @@
 RewriteEngine On
+Options -Indexes
 
-# Detectar bots sociales para servir versión PHP con OG server-side
-SetEnvIf User-Agent "facebookexternalhit|Twitterbot|LinkedInBot|WhatsApp|Slackbot|Pinterest|TelegramBot|Discordbot|Googlebot" is_social_bot
+# robots.txt dinámico (gestionable desde admin) con fallback al estático
+RewriteRule ^robots\.txt$ robots.php [L]
+
+# Detectar bots sociales y crawlers (Google, Bing, IA) para servir versión PHP con OG server-side
+SetEnvIfNoCase User-Agent "facebookexternalhit|Twitterbot|LinkedInBot|WhatsApp|Slackbot|Pinterest|TelegramBot|Discordbot|Googlebot|bingbot|msnbot|DuckDuckBot|YandexBot|Baiduspider|Applebot|GPTBot|OAI-SearchBot|ChatGPT-User|PerplexityBot|ClaudeBot|Claude-Web|anthropic-ai|CCBot|Bytespider|Amazonbot" is_social_bot
 
 # Redirigir www
 RewriteCond %{HTTP_HOST} ^consexvip\.cl$ [NC]
@@ -13,9 +17,16 @@ RewriteRule ^anunciate/?$ /publicidad/ [R=301,L]
 # Antiguo publicar -> registro de escort
 RewriteRule ^publicar/?$ /micuenta/registro/ [R=301,L]
 
+# Bots sociales/IA: home SSR con contenido real y enlaces internos
+RewriteCond %{ENV:is_social_bot} 1
+RewriteRule ^$ home-bot.php [L]
+
 # Paginas PHP
 RewriteRule ^publicidad/?$ publicidad/index.html [L,QSA]
-RewriteRule ^blog/?$ blog.php [L,QSA]
+# Bots sociales/IA: listado del blog SSR con enlaces y JSON-LD
+RewriteCond %{ENV:is_social_bot} 1
+RewriteRule ^blog/?$ blog-listado.php [L]
+RewriteRule ^blog/([a-z0-9-]+)/?$ blog.php?slug=$1 [L,QSA]
 # Sitemap
 RewriteRule ^sitemap\.xml$ sitemap.php [L]
 # Directorio es Astro (sin rewrite a PHP)
@@ -29,10 +40,14 @@ RewriteRule ^(\d+)/?$ /escort-$1 [R=301,L,QSA]
 RewriteCond %{ENV:is_social_bot} 1
 RewriteRule ^escort-(\d+)/?$ escort.php?id=$1 [L,QSA]
 
-# Humanos: /escort-{id} -> /perfil?id={id} (React PerfilPublico)
+# Humanos: /escort-{id} -> perfil-fallback.php (head SSR, sin flash de título)
 RewriteCond %{REQUEST_FILENAME} !-f
 RewriteCond %{REQUEST_FILENAME} !-d
-RewriteRule ^escort-(\d+)/?$ /perfil/?id=$1 [L,QSA]
+RewriteRule ^escort-(\d+)/?$ /perfil-fallback.php?id=$1 [L,QSA]
+
+# /perfil?id=N directo: mismo head SSR para evitar el flash de título
+RewriteCond %{QUERY_STRING} (^|&)id=([0-9]+)
+RewriteRule ^perfil/?$ /perfil-fallback.php?id=%2 [L]
 # Legacy: /ciudad/?ciudad=Nombre -> resolver PHP (301 a /escorts-{slug})
 RewriteCond %{QUERY_STRING} (^|&)ciudad=([^&]+)(&|$) [NC]
 RewriteRule ^ciudad/?$ /ciudad-fallback.php?ciudad=%2 [R=301,L]
@@ -94,14 +109,14 @@ RewriteRule ^agencias/([a-z0-9-]+)/escort-([0-9]+)/?$ agencia-aviso.php?slug=$1&
 RewriteCond %{ENV:is_social_bot} 1
 RewriteRule ^agencia-aviso/([0-9]+)/?$ agencia-aviso.php?id=$1 [L,QSA]
 
-# Humanos: Astro/React con Navbar+Footer del sitio (igual que el perfil público de escort)
+# Humanos: fallback PHP que parchea el head del shell Astro (sin flash de título)
 RewriteCond %{REQUEST_FILENAME} !-f
 RewriteCond %{REQUEST_FILENAME} !-d
-RewriteRule ^agencias/([a-z0-9-]+)/escort-([0-9]+)/?$ /agencia-aviso/index.html [L,QSA]
+RewriteRule ^agencias/([a-z0-9-]+)/escort-([0-9]+)/?$ /agencia-aviso-fallback.php?slug=$1&id=$2 [L,QSA]
 
 RewriteCond %{REQUEST_FILENAME} !-f
 RewriteCond %{REQUEST_FILENAME} !-d
-RewriteRule ^agencia-aviso/([0-9]+)/?$ /agencia-aviso/index.html [L,QSA]
+RewriteRule ^agencia-aviso/([0-9]+)/?$ /agencia-aviso-fallback.php?id=$1 [L,QSA]
 
 # Directorio (listado público): bots -> PHP en vivo completo (igual que agencia.php); humanos -> Astro
 RewriteCond %{ENV:is_social_bot} 1
@@ -163,3 +178,10 @@ RewriteRule ^directorio/negocio/([a-z0-9-]+)/?$ negocio.php?slug=$1 [L,QSA]
 RewriteCond %{REQUEST_FILENAME} !-f
 RewriteCond %{REQUEST_FILENAME} !-d
 RewriteRule ^directorio/negocio/([a-z0-9-]+)/?$ /directorio/negocio/index.html [L,QSA]
+
+# CSP en modo Report-Only (no bloquea; solo reporta a consola).
+# Se deja 'unsafe-inline' porque el sitio usa estilos/scripts inline.
+<IfModule mod_headers.c>
+  Header always set Content-Security-Policy-Report-Only "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://www.googletagmanager.com https://www.google-analytics.com; style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com https://cdnjs.cloudflare.com; img-src 'self' data: blob: https:; media-src 'self' https:; connect-src 'self' https:; frame-src 'self' https:; object-src 'none'; base-uri 'self'; form-action 'self' https:"
+</IfModule>
+

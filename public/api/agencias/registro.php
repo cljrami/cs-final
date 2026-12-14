@@ -53,7 +53,7 @@ try {
         exit;
     }
 
-    $hashedPassword = password_hash($password, PASSWORD_BCRYPT);
+    $hashedPassword = hashPassword($password);
 
     $stmt = $pdo->prepare("
         INSERT INTO agencias (nombre, slug, email, password_hash, telefono, whatsapp, descripcion, activa, eliminada, cuenta_aprobada, creado_en, actualizado_en)

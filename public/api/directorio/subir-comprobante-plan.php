@@ -22,17 +22,30 @@ try {
     }
 
     $file = $_FILES['comprobante'];
-    $nombre = $file['name'];
     $tmp = $file['tmp_name'];
     $size = $file['size'];
 
-    $ext = strtolower(pathinfo($nombre, PATHINFO_EXTENSION));
-    $permitidos = ['jpg','jpeg','png','webp','pdf'];
-    if (!in_array($ext, $permitidos)) {
+    // Validar MIME real del contenido (no confiar en el nombre/extensión del cliente)
+    $mimesPermitidos = [
+        'image/jpeg' => 'jpg',
+        'image/png'  => 'png',
+        'image/webp' => 'webp',
+        'application/pdf' => 'pdf',
+    ];
+    $mime = '';
+    if (function_exists('finfo_open')) {
+        $finfo = finfo_open(FILEINFO_MIME_TYPE);
+        if ($finfo !== false) {
+            $mime = (string)finfo_file($finfo, $tmp);
+            finfo_close($finfo);
+        }
+    }
+    if (!isset($mimesPermitidos[$mime])) {
         http_response_code(400);
         echo json_encode(['success' => false, 'error' => 'Tipo de archivo no permitido (JPG, PNG, WEBP, PDF)']);
         exit;
     }
+    $ext = $mimesPermitidos[$mime];
 
     $maxBytes = 5 * 1024 * 1024; // 5 MB
     if ($size > $maxBytes) {

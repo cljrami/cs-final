@@ -295,6 +295,98 @@ function e($str)
     return htmlspecialchars($str ?? '', ENT_QUOTES, 'UTF-8');
 }
 
+/**
+ * Sanitiza HTML de descripciones (allowlist de etiquetas y atributos seguros).
+ * Elimina scripts, iframes, manejadores on* y esquemas javascript:.
+ */
+function sanitizeRichHtml($html)
+{
+    $html = (string)$html;
+    if (trim($html) === '') {
+        return '';
+    }
+    if (!class_exists('DOMDocument')) {
+        return nl2br(e($html));
+    }
+
+    $allowedTags = [
+        'p', 'br', 'strong', 'b', 'em', 'i', 'u', 's', 'strike',
+        'h1', 'h2', 'h3', 'h4', 'h5', 'h6',
+        'blockquote', 'pre', 'code', 'ol', 'ul', 'li',
+        'a', 'img', 'span', 'div',
+        'table', 'thead', 'tbody', 'tr', 'th', 'td', 'caption',
+    ];
+    $dropTags = [
+        'script', 'style', 'iframe', 'object', 'embed', 'form', 'input', 'button',
+        'textarea', 'select', 'option', 'meta', 'link', 'base', 'svg', 'math',
+        'video', 'audio', 'source', 'picture',
+    ];
+
+    $doc = new DOMDocument('1.0', 'UTF-8');
+    $prev = libxml_use_internal_errors(true);
+    $ok = $doc->loadHTML('<?xml encoding="utf-8" ?><div id="__sanitize_root">' . $html . '</div>', LIBXML_HTML_NODEFDTD);
+    libxml_clear_errors();
+    libxml_use_internal_errors($prev);
+    if (!$ok) {
+        return nl2br(e($html));
+    }
+
+    $xpath = new DOMXPath($doc);
+    $roots = $xpath->query('//div[@id="__sanitize_root"]');
+    if (!$roots || $roots->length === 0) {
+        return nl2br(e($html));
+    }
+    $root = $roots->item(0);
+
+    foreach ($dropTags as $tag) {
+        foreach (iterator_to_array($xpath->query('.//' . $tag, $root)) as $node) {
+            if ($node->parentNode) {
+                $node->parentNode->removeChild($node);
+            }
+        }
+    }
+
+    foreach (iterator_to_array($xpath->query('.//*', $root)) as $node) {
+        if (!$node->parentNode) {
+            continue;
+        }
+        $tag = strtolower($node->nodeName);
+        if (!in_array($tag, $allowedTags, true)) {
+            while ($node->firstChild) {
+                $node->parentNode->insertBefore($node->firstChild, $node);
+            }
+            $node->parentNode->removeChild($node);
+            continue;
+        }
+        for ($i = $node->attributes->length - 1; $i >= 0; $i--) {
+            $attr = $node->attributes->item($i);
+            if ($attr === null) {
+                continue;
+            }
+            $name = strtolower($attr->name);
+            $keep = false;
+            if ($tag === 'a' && $name === 'href') {
+                $keep = (bool)preg_match('#^(https?://|mailto:|/)#i', trim($attr->value));
+            } elseif ($tag === 'a' && $name === 'title') {
+                $keep = true;
+            } elseif ($tag === 'img' && $name === 'src') {
+                $keep = (bool)preg_match('#^(https?://|/)#i', trim($attr->value));
+            } elseif ($tag === 'img' && in_array($name, ['alt', 'width', 'height'], true)) {
+                $keep = true;
+            }
+            if (!$keep) {
+                $node->removeAttribute($attr->name);
+            }
+        }
+    }
+
+    $out = '';
+    foreach ($root->childNodes as $child) {
+        $out .= $doc->saveHTML($child);
+    }
+    return $out;
+}
+
 // Slug amigable de ciudad (consistente con sitemap.php y /escorts-{slug})
 function entradaSlug($nombre)
 {
@@ -1112,10 +1204,10 @@ function showNotAvailable($escort)
             <?php if ($escort['descripcion_corta'] || $escort['descripcion_larga']): ?>
                 <div class="mb-8">
                     <?php if (!empty($escort['descripcion_corta'])): ?>
-                    <div class="text-muted text-base leading-relaxed mb-6 descripcion-corta"><?= strip_tags($escort['descripcion_corta'], '<p><br><span><strong><b><em><i><u><s><strike><h1><h2><h3><h4><h5><h6><blockquote><pre><code><ol><ul><li><a><img><video><iframe><table><thead><tbody><tr><th><td><caption><div>') ?></div>
+                    <div class="text-muted text-base leading-relaxed mb-6 descripcion-corta"><?= sanitizeRichHtml($escort['descripcion_corta']) ?></div>
                     <?php endif; ?>
                     <?php if (!empty($escort['descripcion_larga'])): ?>
-                    <div class="text-muted text-base leading-relaxed descripcion-larga"><?= strip_tags($escort['descripcion_larga'], '<p><br><span><strong><b><em><i><u><s><strike><h1><h2><h3><h4><h5><h6><blockquote><pre><code><ol><ul><li><a><img><video><iframe><table><thead><tbody><tr><th><td><caption><div>') ?></div>
+                    <div class="text-muted text-base leading-relaxed descripcion-larga"><?= sanitizeRichHtml($escort['descripcion_larga']) ?></div>
                     <?php endif; ?>
                 </div>
             <?php endif; ?>
@@ -1367,15 +1459,15 @@ function showNotAvailable($escort)
                             var verifBadge = c.cita_verificada ? '<span class=\"inline-flex items-center gap-1 ml-2 text-[0.55rem] text-green-400 bg-green-500/10 px-1.5 py-0.5 rounded-full border border-green-500/20\"><i class=\"fas fa-check-circle text-[0.45rem]\"></i> Cita verificada</span>' : '';
                             lista.innerHTML += '<div class=\"bg-surface border border-white/10 rounded-xl p-4\">' +
                                 '<div class=\"flex items-center gap-2 mb-1\">' +
-                                '<div class=\"w-7 h-7 rounded-full bg-red-500/10 flex items-center justify-center text-red-400 text-xs font-bold\">' + c.usuario.charAt(0).toUpperCase() + '</div>' +
-                                '<span class=\"text-muted text-sm font-medium\">' + c.usuario + '</span>' +
+                                '<div class=\"w-7 h-7 rounded-full bg-red-500/10 flex items-center justify-center text-red-400 text-xs font-bold\">' + escapar(c.usuario.charAt(0).toUpperCase()) + '</div>' +
+                                '<span class=\"text-muted text-sm font-medium\">' + escapar(c.usuario) + '</span>' +
                                 verifBadge +
                                 '</div>' +
                                 '<div class=\"flex items-center gap-2 mb-2 pl-9\">' +
                                 (estrellas ? '<span class=\"flex gap-0.5\">' + estrellas + '</span>' : '') +
                                 '<span class=\"text-muted text-xs\">' + fecha + '</span>' +
                                 '</div>' +
-                                '<p class=\"text-muted text-sm leading-relaxed\">' + c.comentario + '</p>' +
+                                '<p class=\"text-muted text-sm leading-relaxed\">' + escapar(c.comentario) + '</p>' +
                                 '</div>';
                         });
                     })

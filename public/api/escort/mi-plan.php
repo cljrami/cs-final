@@ -78,6 +78,7 @@ try {
              p.permite_destacado,
              p.permite_audio,
              p.permite_historias,
+             p.permite_verificacion,
              p.uso_unico,
             p.badge as plan_badge,
             p.color_badge,
@@ -164,7 +165,7 @@ try {
     $puedePausar = false;
     $puedeReactivar = false;
     $motivoNoPausar = '';
-    $esGratis = ((int)$suscripcion['uso_unico'] === 1) || ((float)$suscripcion['precio_pagado'] === 0.0);
+
 
     // Plazo para usar pausas (desde la primera pausa, calendario real)
     $plazoPausas = plan_plazo_pausas($pdo, (int)$suscripcion['suscripcion_id'], $diasTotales);
@@ -189,11 +190,6 @@ try {
 if ($puedePausar && $plazoPausas['vencido']) {
              $puedePausar = false;
              $motivoNoPausar = 'Tu plazo para usar pausas vencio el ' . date('d/m/Y', strtotime($plazoPausas['limite']));
-         }
-         // Free plan cannot pause
-         if ($esGratis) {
-             $puedePausar = false;
-             $motivoNoPausar = 'El plan gratuito no permite pausar';
          }
      } elseif ($estadoCalculado === 'expirada') {
         $porcentajeUsado = 100;
@@ -274,6 +270,7 @@ if ($puedePausar && $plazoPausas['vencido']) {
             'permite_destacado' => (bool)$suscripcion['permite_destacado'],
             'permite_audio' => (bool)$suscripcion['permite_audio'],
             'permite_historias' => (bool)($suscripcion['permite_historias'] ?? false),
+            'permite_verificacion' => (bool)($suscripcion['permite_verificacion'] ?? false),
             'uso_unico' => (bool)$suscripcion['uso_unico'],
         ),
         'estado' => array(

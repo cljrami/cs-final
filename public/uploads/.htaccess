@@ -1,3 +1,4 @@
-<FilesMatch "\.php$">
-Deny from all
+<FilesMatch "\.(php\d?|phtml|phar|pl|py|cgi|sh|htaccess|htpasswd)$">
+    Deny from all
 </FilesMatch>
+Options -Indexes

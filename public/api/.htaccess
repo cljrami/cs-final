@@ -91,13 +91,35 @@ RewriteRule ^(.*)$ $1 [R=204,L]
 # ============================================
 # SEGURIDAD (lo que ya había)
 # ============================================
-<FilesMatch "^\.env$">
+# Bloquear archivos de entorno (cualquier variante), dumps SQL, logs y backups
+<FilesMatch "^\.env.*$">
     Order allow,deny
     Deny from all
 </FilesMatch>
 <IfModule mod_authz_core.c>
-    <FilesMatch "^\.env$">
+    <FilesMatch "^\.env.*$">
         Require all denied
     </FilesMatch>
 </IfModule>
+<FilesMatch "\.(sql|log|bak|old|example|ini|sh)$">
+    Order allow,deny
+    Deny from all
+</FilesMatch>
+<IfModule mod_authz_core.c>
+    <FilesMatch "\.(sql|log|bak|old|example|ini|sh)$">
+        Require all denied
+    </FilesMatch>
+</IfModule>
+# Scripts de diagnóstico/migración legacy: bloquear acceso web aunque existan en el servidor
+<FilesMatch "^(test_|check_|debug_|FIX_|fix_|recalcular_|gsc-index|apply_migration|add_plan_columns|create_plan_table|RECALCULAR)">
+    Order allow,deny
+    Deny from all
+</FilesMatch>
+<IfModule mod_authz_core.c>
+    <FilesMatch "^(test_|check_|debug_|FIX_|fix_|recalcular_|gsc-index|apply_migration|add_plan_columns|create_plan_table|RECALCULAR)">
+        Require all denied
+    </FilesMatch>
+</IfModule>
+# Bloquear la carpeta de migraciones completa
+RewriteRule ^migrations(/|$) - [F,L]
 Options -Indexes

@@ -93,7 +93,7 @@ try {
     // es lo "estrictamente necesario"). /negocios se emite abajo, condicional a
     // que existan negocios, para evitar URLs duplicadas y páginas vacías.
     if ($incluirPaginas) {
-        $paginas = ['/ciudades'];
+        $paginas = ['/ciudades/', '/blog/', '/agencias/'];
         foreach ($paginas as $p) {
             $xml .= "  <url>\n";
             $xml .= "    <loc>{$base}{$p}</loc>\n";

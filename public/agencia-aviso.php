@@ -248,11 +248,14 @@ if (!$galeria && $fotoRel !== '') {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title><?= e($titulo) ?></title>
 <meta name="description" content="<?= e($descripcion) ?>">
+<meta name="robots" content="index, follow">
 <link rel="canonical" href="<?= e($canonical) ?>">
 <meta property="og:title" content="<?= e($ogTitulo) ?>">
 <meta property="og:description" content="<?= e($ogDesc) ?>">
 <?php if ($ogImage !== ''): ?>
 <meta property="og:image" content="<?= e($ogImage) ?>">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
 <?php endif; ?>
 <meta property="og:url" content="<?= e($canonical) ?>">
 <meta property="og:type" content="profile">
@@ -299,7 +302,7 @@ html.fancybox-active, html.fancybox-active body, body:has(.fancybox__container) 
     'image' => $ogImage,
     'address' => ['@type' => 'PostalAddress', 'addressLocality' => $ciudad, 'addressCountry' => 'CL'],
     'memberOf' => ['@type' => 'Organization', 'name' => $aviso['agencia_nombre'], 'url' => $baseURL . '/agencias/' . $slug],
-], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT) ?>
+], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT) ?>
 </script>
 <?php endif; ?>
 </head>

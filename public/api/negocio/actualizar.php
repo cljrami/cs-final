@@ -81,8 +81,10 @@ try {
         $params[] = $telefono;
     }
     if ($password !== '') {
+        compatEnsureTokenVersion();
         $updates[] = 'password_hash = ?';
-        $params[] = password_hash($password, PASSWORD_DEFAULT);
+        $params[] = hashPassword($password);
+        $updates[] = 'token_version = token_version + 1';
     }
 
     if (count($updates) > 0) {

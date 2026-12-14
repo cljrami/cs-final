@@ -50,7 +50,7 @@ try {
     }
     $perfil = $stmt->fetch(PDO::FETCH_ASSOC);
 
-    if (!$perfil) {
+    if (!$perfil || (int)($perfil['activa'] ?? 0) !== 1 || (int)($perfil['eliminada'] ?? 0) !== 0) {
         echo json_encode(['success' => false, 'error' => 'Perfil no encontrado']);
         exit;
     }
@@ -150,7 +150,6 @@ try {
             'foto_principal' => $perfil['foto_principal'] ?? null,
             'nombre' => $perfil['nombre'],
             'slug' => $perfil['slug'],
-            'email' => $perfil['email'],
             'telefono' => $perfil['telefono'],
             'whatsapp' => $perfil['whatsapp'],
         'edad' => (int)$perfil['edad'],

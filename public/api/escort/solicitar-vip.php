@@ -21,7 +21,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 require_once __DIR__ . '/../bootstrap.php';
 
 try {
-    $tokenData = requireAuth();
+    $tokenData = requireEscortAuth();
     $escortId = intval($tokenData['id'] ?? 0);
 
     if ($escortId <= 0) {
