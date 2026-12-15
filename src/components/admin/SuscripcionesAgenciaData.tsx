@@ -162,6 +162,9 @@ export default function SuscripcionesAgenciaData() {
   const [rechazarModal, setRechazarModal] = useState<Suscripcion | null>(null);
   const [motivoRechazo, setMotivoRechazo] = useState('');
   const [aprobarModal, setAprobarModal] = useState<Suscripcion | null>(null);
+  const [renovarModal, setRenovarModal] = useState<Suscripcion | null>(null);
+  const [renovarDias, setRenovarDias] = useState('30');
+  const [renovarPermanente, setRenovarPermanente] = useState(false);
 
 
   const transformData = (items: any[]): Suscripcion[] => {
@@ -333,6 +336,42 @@ export default function SuscripcionesAgenciaData() {
     }
   };
 
+  const handleRenovar = async () => {
+    if (!renovarModal) return;
+    const dias = parseInt(renovarDias, 10);
+    if (!renovarPermanente && (!dias || dias < 1)) {
+      setError('Indica una cantidad de días válida');
+      return;
+    }
+    setActionLoading(renovarModal.suscripcion_id);
+    try {
+      const res = await fetch('/api/admin/agencia-suscripcion-renovar.php', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${getAdminToken()}` },
+        body: JSON.stringify({
+          suscripcion_id: renovarModal.suscripcion_id,
+          dias: renovarPermanente ? 0 : dias,
+          permanente: renovarPermanente,
+        }),
+      });
+      const data = await res.json();
+      if (data.success) {
+        setRenovarModal(null);
+        setRenovarDias('30');
+        setRenovarPermanente(false);
+        fetchData(1, false);
+        setPage(1);
+        window.dispatchEvent(new Event('counts-refresh'));
+      } else {
+        setError(data.error);
+      }
+    } catch {
+      setError('Error de conexión');
+    } finally {
+      setActionLoading(null);
+    }
+  };
+
   const getEstadoBadge = (estado: string) => {
     const styles: Record<string, string> = {
       pendiente_aprobacion: 'bg-yellow-900/40 text-yellow-400 border-yellow-800/50',
@@ -382,6 +421,14 @@ export default function SuscripcionesAgenciaData() {
     if (isAdminOsuperior && s.estado_calculado === 'pendiente_aprobacion') {
       acts.push({ label: 'Aprobar', icon: 'fa-check', onClick: () => setAprobarModal(s), disabled: actionLoading === s.suscripcion_id });
       acts.push({ label: 'Rechazar', icon: 'fa-times', danger: true, onClick: () => { setRechazarModal(s); setMotivoRechazo(''); }, disabled: actionLoading === s.suscripcion_id });
+    }
+    if (isAdminOsuperior && !s.sin_plan) {
+      acts.push({
+        label: 'Renovar / Extender',
+        icon: 'fa-calendar-plus',
+        onClick: () => { setRenovarModal(s); setRenovarDias('30'); setRenovarPermanente(false); },
+        disabled: actionLoading === s.suscripcion_id,
+      });
     }
     return acts;
   };
@@ -858,6 +905,75 @@ export default function SuscripcionesAgenciaData() {
                     className="flex-1 px-4 py-2 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white rounded-lg text-sm font-medium transition-colors flex items-center justify-center gap-2">
                     {actionLoading !== null && <i className="fas fa-spinner fa-spin"></i>}
                     Aprobar
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Modal: Renovar / Extender */}
+        {renovarModal && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70" onClick={() => setRenovarModal(null)}>
+            <div className="bg-[#1a1a2e] border border-[#2a2a3e] rounded-xl w-full max-w-md" onClick={(e) => e.stopPropagation()}>
+              <div className="flex items-center justify-between p-6 border-b border-[#2a2a3e]">
+                <h3 className="text-lg font-semibold text-white"><i className="fas fa-calendar-plus mr-2 text-emerald-400"></i>Renovar / Extender Plan</h3>
+                <button onClick={() => setRenovarModal(null)} className="text-gray-400 hover:text-white transition-colors"><i className="fas fa-times"></i></button>
+              </div>
+              <div className="p-6 space-y-4">
+                <p className="text-sm text-gray-400">{renovarModal.agencia_nombre} - {renovarModal.plan_nombre}</p>
+                <p className="text-xs text-gray-500">Vence actualmente: <span className="text-gray-300">{formatDate(renovarModal.fecha_fin)}</span></p>
+
+                <div>
+                  <label className="block text-sm text-gray-400 mb-1">Días a extender</label>
+                  <input
+                    type="number"
+                    min={1}
+                    max={3650}
+                    value={renovarDias}
+                    onChange={(e) => setRenovarDias(e.target.value)}
+                    disabled={renovarPermanente}
+                    className="w-full bg-[#252538] border border-[#2a2a3e] rounded-lg px-3 py-2 text-white text-sm focus:outline-none focus:border-blue-500 disabled:opacity-50"
+                  />
+                  <div className="flex flex-wrap gap-2 mt-2">
+                    {[7, 15, 30, 90].map((d) => (
+                      <button
+                        key={d}
+                        type="button"
+                        onClick={() => { setRenovarDias(String(d)); setRenovarPermanente(false); }}
+                        className={`px-3 py-1 rounded-lg text-xs font-medium border transition-colors ${renovarDias === String(d) && !renovarPermanente ? 'bg-blue-500/20 border-blue-500/50 text-blue-300' : 'bg-[#2a2a3e] border-[#2a2a3e] text-gray-400 hover:text-white'}`}
+                      >
+                        +{d} días
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <label className="flex items-center gap-2 text-sm text-gray-300 cursor-pointer select-none">
+                  <input
+                    type="checkbox"
+                    checked={renovarPermanente}
+                    onChange={(e) => setRenovarPermanente(e.target.checked)}
+                    className="accent-emerald-500"
+                  />
+                  Permanente (no vence)
+                </label>
+
+                {renovarPermanente && (
+                  <p className="text-xs text-amber-400/80 bg-amber-500/10 border border-amber-500/20 rounded-lg px-3 py-2">
+                    La suscripción quedará activa sin fecha de vencimiento.
+                  </p>
+                )}
+
+                <div className="flex justify-end gap-3 pt-2">
+                  <button onClick={() => setRenovarModal(null)} className="px-4 py-2 bg-[#2a2a3e] hover:bg-[#353550] text-gray-300 rounded-lg text-sm font-medium transition-colors">Cancelar</button>
+                  <button
+                    onClick={handleRenovar}
+                    disabled={actionLoading !== null}
+                    className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white rounded-lg text-sm font-medium flex items-center gap-2 transition-colors"
+                  >
+                    {actionLoading !== null && <i className="fas fa-spinner fa-spin"></i>}
+                    {renovarPermanente ? 'Marcar permanente' : 'Extender'}
                   </button>
                 </div>
               </div>

@@ -27,10 +27,18 @@ interface BannerInfo {
 const PLACEMENTS: Record<string, string> = {
   home_top: 'Home · Banner superior',
   home_entre_secciones: 'Home · Entre secciones',
+  home_entre_secciones_2: 'Home · Entre secciones 2',
   ciudad_top: 'Ciudad · Banner superior',
+  ciudades_top: 'Ciudades · Banner superior',
   perfil_top: 'Perfil · Banner superior',
   perfil_pre_footer: 'Perfil · Antes del pie',
+  blog_top: 'Blog · Banner superior',
   blog_articulo: 'Blog · En el artículo',
+  agencias_top: 'Agencias · Banner superior',
+  agencia_aviso_top: 'Aviso de agencia · Banner superior',
+  directorio_top: 'Directorio · Banner superior',
+  directorio_aviso_top: 'Aviso de directorio · Banner superior',
+  selector_ciudad: 'Entrada · Selector ciudad',
   footer: 'Footer',
 };
 
@@ -136,7 +144,7 @@ export default function AnuncioPortal({ codigoInicial = '' }: { codigoInicial?: 
           <div className="bg-surface border border-white/5 rounded-2xl p-5 mb-6">
             <div className="flex items-start gap-4">
               {banner.imagen_url && (
-                <img src={banner.imagen_url} alt="" className="w-32 h-20 object-cover rounded-lg border border-white/10" />
+                <img src={banner.imagen_url} alt="" className="w-32 h-20 object-contain bg-black/40 rounded-lg border border-white/10" />
               )}
               <div className="flex-1 min-w-0">
                 <h2 className="text-white font-semibold truncate">{banner.anunciante}</h2>

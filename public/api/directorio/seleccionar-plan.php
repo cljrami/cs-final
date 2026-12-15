@@ -39,7 +39,8 @@ try {
     $stmtAnn->execute([$payload['id']]);
     $anuncio = $stmtAnn->fetch(PDO::FETCH_ASSOC);
     $tieneAnuncio = (bool)$anuncio;
-    $anuncioId = $tieneAnuncio ? (int)$anuncio['id'] : 0;
+    // NULL (no 0): anuncio_id tiene FK a directorio_anuncios y 0 viola la constraint
+    $anuncioId = $tieneAnuncio ? (int)$anuncio['id'] : null;
     $estadoActual = $tieneAnuncio ? $anuncio['estado'] : null;
     $planIdActual = $tieneAnuncio ? (int)($anuncio['plan_negocio_id'] ?? 0) : 0;
     $fechaExp = $tieneAnuncio ? ($anuncio['fecha_expiracion'] ?? null) : null;
@@ -73,6 +74,10 @@ try {
     // (no despublicar). El plan de pago se actualiza a pendiente_comprobante y
     // requiere aprobación de administrador, pero el anuncio aprobado sigue visible.
     $nuevoEstadoAnuncio = $tieneAnuncio ? $estadoActual : null;
+
+    // Todo o nada: evita dejar el plan a medias en la tabla auxiliar si falla
+    // la suscripción o el pago.
+    $pdo->beginTransaction();
 
     if ($tieneAnuncio) {
         // Guardar en columnas del anuncio (compatibilidad) y en tabla auxiliar
@@ -150,6 +155,8 @@ try {
         ")->execute([$snId, $usuarioId, (float)$plan['precio']]);
     }
 
+    $pdo->commit();
+
     echo json_encode([
         'success' => true,
         'message' => 'Plan seleccionado correctamente',
@@ -165,6 +172,9 @@ try {
         'suscripcion_id' => $snId,
     ]);
 } catch (Throwable $e) {
+    if (isset($pdo) && $pdo instanceof PDO && $pdo->inTransaction()) {
+        $pdo->rollBack();
+    }
     error_log("Error directorio/seleccionar-plan.php: " . $e->getMessage());
     http_response_code(500);
     echo json_encode(['success' => false, 'error' => 'Error del servidor']);

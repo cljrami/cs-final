@@ -43,12 +43,14 @@ interface Escort {
   plan_base_color?: string | null;
   plan_base_estado?: string | null;
   plan_base_dias?: number;
+  plan_base_fecha_fin?: string | null;
   plan_extra_nombre?: string | null;
   plan_extra_tipo?: string | null;
   plan_extra_badge?: string | null;
   plan_extra_color?: string | null;
   plan_extra_estado?: string | null;
   plan_extra_dias?: number;
+  plan_extra_fecha_fin?: string | null;
   rating?: number;
   total_valoraciones?: number;
 }
@@ -87,6 +89,20 @@ const planEstadoConfig: Record<string, { bg: string; text: string; icon: string;
   cancelada: { bg: '#2a1a1a', text: '#ef4444', icon: 'fa-ban', label: 'Cancelado' },
   rechazada: { bg: '#2a1a1a', text: '#ef4444', icon: 'fa-times-circle', label: 'Rechazado' },
 };
+
+function formatFechaVence(value?: string | null): string {
+  if (!value) return '';
+  const d = value.includes('T') ? value : value.replace(' ', 'T');
+  const date = new Date(d.length <= 10 ? d + 'T12:00:00' : d);
+  if (Number.isNaN(date.getTime())) return '';
+  return date.toLocaleDateString('es-CL', { day: '2-digit', month: '2-digit', year: 'numeric' });
+}
+
+function esFechaVencida(value?: string | null): boolean {
+  if (!value) return false;
+  const hoy = new Date().toLocaleDateString('en-CA');
+  return value.slice(0, 10) < hoy;
+}
 
 export default function EscortsData() {
   const [items, setItems] = useState<Escort[]>([]);
@@ -438,6 +454,34 @@ export default function EscortsData() {
                 <span className="opacity-60">({item.plan_extra_dias}d)</span>
               )}
             </span>
+          </div>
+        );
+      },
+    },
+    {
+      key: 'vence', header: 'Vence', width: '130',
+      render: (item: Escort) => {
+        const fechas = [
+          { etiqueta: 'Base', valor: item.plan_base_fecha_fin },
+          { etiqueta: 'Extra', valor: item.plan_extra_fecha_fin },
+        ].filter((f) => !!f.valor);
+        if (fechas.length === 0) {
+          return <span className="text-gray-600 text-sm">—</span>;
+        }
+        return (
+          <div className="flex flex-col gap-0.5">
+            {fechas.map((f) => {
+              const vencida = esFechaVencida(f.valor);
+              return (
+                <div key={f.etiqueta} className="text-xs whitespace-nowrap">
+                  <span className="text-gray-500">{f.etiqueta}: </span>
+                  <span className={vencida ? 'text-red-400 font-medium' : 'text-gray-300'}>
+                    {formatFechaVence(f.valor)}
+                  </span>
+                  {vencida && <i className="fas fa-hourglass-end text-red-400 text-[0.55rem] ml-1" title="Vencido"></i>}
+                </div>
+              );
+            })}
           </div>
         );
       },

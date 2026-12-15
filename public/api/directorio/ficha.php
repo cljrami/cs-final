@@ -38,6 +38,7 @@ try {
         LEFT JOIN ciudades c ON c.id = a.ciudad_id
         WHERE a.slug = ? AND a.estado = 'aprobado'
           AND (a.fecha_expiracion IS NULL OR a.fecha_expiracion >= CURDATE())
+          AND EXISTS (SELECT 1 FROM suscripciones_negocio sn WHERE sn.usuario_negocio_id = a.usuario_negocio_id AND sn.estado = 'aprobado' AND (sn.fecha_fin IS NULL OR sn.fecha_fin >= CURDATE()))
         LIMIT 1
     ");
     $stmt->execute([$slug]);

@@ -59,6 +59,15 @@ try {
             exit;
         }
 
+        // Agencia con plan base vigente (misma regla que los listados públicos)
+        $planStmt = $pdo->prepare("SELECT 1 FROM suscripciones_agencia sa JOIN planes_agencia p2 ON p2.id = sa.plan_agencia_id AND p2.tipo = 'base' WHERE sa.agencia_id = ? AND sa.estado = 'activa' AND (sa.fecha_fin IS NULL OR sa.fecha_fin >= CURDATE()) LIMIT 1");
+        $planStmt->execute([(int)$aviso['agencia_id']]);
+        if (!$planStmt->fetchColumn()) {
+            http_response_code(404);
+            echo json_encode(['success' => false, 'error' => 'Aviso no encontrado']);
+            exit;
+        }
+
         // Contar visita al perfil público (solo vistas externas)
         try {
             $pdo->prepare("UPDATE avisos_agencia SET visitas_perfil = visitas_perfil + 1 WHERE id = ?")->execute([$avisoId]);

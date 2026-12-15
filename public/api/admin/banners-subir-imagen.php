@@ -32,13 +32,11 @@ try {
     $originalName = (string)$files['name'];
     $size = (int)$files['size'];
 
-    $MAX_SIZE = 5 * 1024 * 1024;     // 5 MB
-    $MAX_WIDTH = 970;                // px (medida máxima del banner)
-    $MAX_HEIGHT = 125;               // px (medida máxima del banner)
+    $MAX_SIZE = 2 * 1024 * 1024;     // 2 MB
 
     if ($size <= 0 || $size > $MAX_SIZE) {
         http_response_code(400);
-        echo json_encode(['success' => false, 'error' => 'La imagen no debe pesar más de 5 MB']);
+        echo json_encode(['success' => false, 'error' => 'La imagen no debe pesar más de 2 MB']);
         exit;
     }
 
@@ -70,16 +68,12 @@ try {
         mkdir($uploadDir, 0755, true);
     }
 
-    if ($ext === 'jpeg') $ext = 'jpg';
-    $newName = uniqid('banner_') . '.' . $ext;
-    $destPath = $uploadDir . $newName;
-
     try {
         $subida = banner_normalizar_imagen($tmpName, $uploadDir, 'banner');
     } catch (Throwable $e) {
         error_log('banners-subir-imagen.php: ' . $e->getMessage());
         http_response_code(400);
-        error_log(basename(__FILE__) . ': ' . $e->getMessage()); echo json_encode(['success' => false, 'error' => 'Error interno']);
+        echo json_encode(['success' => false, 'error' => $e->getMessage()]);
         exit;
     }
 

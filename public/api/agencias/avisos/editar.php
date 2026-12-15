@@ -43,6 +43,15 @@ try {
         exit;
     }
 
+    // Plan vigente requerido para editar
+    $planStmt = $pdo->prepare("SELECT id FROM suscripciones_agencia WHERE agencia_id = ? AND estado = 'activa' AND (fecha_fin IS NULL OR fecha_fin >= CURDATE()) ORDER BY creado_en DESC LIMIT 1");
+    $planStmt->execute([$agenciaId]);
+    if (!$planStmt->fetch()) {
+        http_response_code(403);
+        echo json_encode(['success' => false, 'error' => 'Tu plan está vencido. Renueva tu plan para editar avisos.']);
+        exit;
+    }
+
     $nombreArtistico = isset($input['nombre_artistico']) ? trim($input['nombre_artistico']) : '';
     $edad = isset($input['edad']) ? intval($input['edad']) : null;
     $altura = isset($input['altura']) ? intval($input['altura']) : null;

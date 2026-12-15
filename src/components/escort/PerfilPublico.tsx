@@ -687,6 +687,9 @@ export default function PerfilPublico({ escortId }: { escortId?: string }) {
           ))}
         </div>
         <DejarComentario targetId={perfil.id} targetNombre={perfil.nombre} onEnviado={fetchComentarios} />
+
+        <BannerSlot placement="perfil_pre_footer" ciudad={perfil.ciudad} lane={1} className="mt-8" />
+
         {/* Share Modal */}
         {showShare && (
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4" onClick={()=>setShowShare(false)}>

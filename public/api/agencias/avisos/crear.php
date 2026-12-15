@@ -30,7 +30,7 @@ try {
         SELECT s.*, p.max_avisos, p.max_fotos_por_aviso, p.max_videos_por_aviso, p.permite_audio
         FROM suscripciones_agencia s
         JOIN planes_agencia p ON p.id = s.plan_agencia_id
-        WHERE s.agencia_id = ? AND s.estado = 'activa'
+        WHERE s.agencia_id = ? AND s.estado = 'activa' AND (s.fecha_fin IS NULL OR s.fecha_fin >= CURDATE())
         ORDER BY s.creado_en DESC LIMIT 1
     ");
     $susStmt->execute([$agenciaId]);

@@ -1,6 +1,7 @@
 ﻿import { useEffect, useState, useCallback } from 'react';
 import SearchAutocomplete from '../../components/ui/SearchAutocomplete';
 import { Skeleton } from '../ui/Skeleton';
+import BannerRotativo from '../BannerRotativo';
 
 interface Negocio {
   id: number;
@@ -130,6 +131,8 @@ export default function DirectorioHub() {
 
   return (
     <div className="max-w-7xl mx-auto px-6 py-12">
+      <BannerRotativo ubicacion="directorio_top" />
+
       {/* Hero Section */}
       <div className="relative rounded-3xl bg-gradient-to-br from-red-900/20 to-red-950 border border-red-500/10 p-8 mb-12 overflow-hidden">
         <div className="absolute inset-0 bg-[url('https://images.unsplash.com/photo-1542314831-068cd1dbfeeb?w=1200&q=80')] opacity-20 blur-md" />

@@ -48,6 +48,7 @@ try {
                 JOIN avisos_agencia av ON av.id = sa.aviso_id
                 JOIN agencias ag ON ag.id = av.agencia_id
                 WHERE sa.ciudad_id = ? AND av.estado = 'activo' AND ag.eliminada = 0
+                  AND EXISTS (SELECT 1 FROM suscripciones_agencia sa2 JOIN planes_agencia p2 ON p2.id = sa2.plan_agencia_id AND p2.tipo = 'base' WHERE sa2.agencia_id = ag.id AND sa2.estado = 'activa' AND (sa2.fecha_fin IS NULL OR sa2.fecha_fin >= CURDATE()))
                 ORDER BY sa.orden ASC
             ");
             $stmt->execute([$ciudadId]);

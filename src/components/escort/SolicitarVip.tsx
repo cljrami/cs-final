@@ -16,6 +16,8 @@ interface PlanBase {
   nombre: string;
   color: string;
   fecha_fin: string;
+  fecha_aprobacion?: string | null;
+  estado?: string | null;
   dias_restantes: number;
   permite_vip: boolean;
 }
@@ -33,6 +35,7 @@ interface SolicitudAprobada {
   id: number;
   estado: 'aprobado';
   comprobante_pago: string | null;
+  admin_notas?: string | null;
   fecha_respuesta: string | null;
 }
 
@@ -311,10 +314,17 @@ export default function SolicitarVip() {
   const esRechazada = !!solicitud && solicitud.estado === 'rechazado';
   const sinPlan = !planBase;
   const planNoVip = !!planBase && !planBase.permite_vip;
+  const hoyStr = new Date().toLocaleDateString('en-CA');
+  const planVencido = !!planBase?.fecha_fin && planBase.fecha_fin.slice(0, 10) < hoyStr;
+  const planPausado = planBase?.estado === 'pausada';
+  const planPendienteAprob = !!planBase && !planBase.fecha_aprobacion;
+  const bloqueoPlan = !sinPlan && (planVencido || planPausado || planPendienteAprob);
+  const vipVencido = !vipActivo && !!solicitudAprobada && !!fechaVipExpira;
   const mostrarFormulario = (puedeSolicitar && !esPendiente) || esRechazada;
   const esResubir = modalModo === 'resubir' || (modalModo === 'solicitar' && esPendiente);
   const botonTexto = esPendiente ? 'Ver documentos'
     : vipActivo ? 'Ver detalles'
+    : bloqueoPlan ? (planVencido ? 'Renovar plan' : 'No disponible')
     : esRechazada ? 'Solicitar de nuevo'
     : mostrarFormulario ? 'Solicitar'
     : 'Ver detalles';
@@ -349,6 +359,16 @@ export default function SolicitarVip() {
         desc: 'Tu solicitud está en espera de revisión por el equipo. Esto puede tomar hasta 24 horas.'
       };
     }
+    if (bloqueoPlan) {
+      return {
+        icon: 'fa-lock',
+        color: 'text-red-400',
+        bg: 'bg-red-500/10',
+        border: 'border-red-500/20',
+        titulo: planVencido ? 'Tu plan ha expirado' : planPausado ? 'Tu plan está pausado' : 'Plan pendiente de aprobación',
+        desc: motivoNoSolicitar || 'Renueva o reactiva tu plan para solicitar el badge VIP.'
+      };
+    }
     if (esRechazada) {
       return {
         icon: 'fa-times-circle',
@@ -377,6 +397,16 @@ export default function SolicitarVip() {
         border: 'border-gray-500/20',
         titulo: 'Necesitas un plan activo',
         desc: motivoNoSolicitar || 'El VIP está ligado a tu plan base. Activa un plan primero.'
+      };
+    }
+    if (vipVencido) {
+      return {
+        icon: 'fa-hourglass-end',
+        color: 'text-amber-400',
+        bg: 'bg-amber-500/10',
+        border: 'border-amber-500/20',
+        titulo: 'Tu VIP venció',
+        desc: `Tu badge VIP aprobado venció el ${formatDate(fechaVipExpira)}. Puedes solicitar uno nuevo.`
       };
     }
     return {
@@ -434,6 +464,20 @@ export default function SolicitarVip() {
                 <div className="shrink-0 text-right">
                   <span className="text-gray-500 text-xs">No disponible con tu plan</span>
                 </div>
+              ) : bloqueoPlan ? (
+                planVencido ? (
+                  <a
+                    href="/micuenta/planes"
+                    className="shrink-0 px-5 py-2.5 bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-white rounded-xl text-sm font-semibold transition-all shadow-lg shadow-amber-500/20 flex items-center gap-2"
+                  >
+                    <i className="fas fa-arrow-rotate-right" />
+                    Renovar plan
+                  </a>
+                ) : (
+                  <div className="shrink-0 text-right">
+                    <span className="text-gray-500 text-xs">No disponible con tu plan</span>
+                  </div>
+                )
               ) : (
                 <button
                   onClick={abrirAccion}

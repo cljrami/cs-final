@@ -36,9 +36,9 @@ try {
 }
 
 if ($destino === '') {
-    http_response_code(404);
+    http_response_code(200);
     header('Content-Type: text/plain; charset=utf-8');
-    echo 'Banner no disponible';
+    echo '';
     exit;
 }
 

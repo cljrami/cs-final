@@ -17,7 +17,8 @@ try {
     // Limpiar historias expiradas
     $pdo->prepare("DELETE FROM avisos_agencia_historias WHERE expira_en < NOW()")->execute();
 
-    $where = "av.estado = 'activo' AND ag.activa = 1 AND ag.cuenta_aprobada = 1 AND ag.eliminada = 0";
+    $where = "av.estado = 'activo' AND ag.activa = 1 AND ag.cuenta_aprobada = 1 AND ag.eliminada = 0"
+        . " AND EXISTS (SELECT 1 FROM suscripciones_agencia sa JOIN planes_agencia p2 ON p2.id = sa.plan_agencia_id AND p2.tipo = 'base' WHERE sa.agencia_id = ag.id AND sa.estado = 'activa' AND (sa.fecha_fin IS NULL OR sa.fecha_fin >= CURDATE()))";
     $params = [];
 
     if (!empty($_GET['ciudad'])) {

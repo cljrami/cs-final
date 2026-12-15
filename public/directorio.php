@@ -86,7 +86,8 @@ try {
     $portadaSql = 'NULL';
 }
 
-$where = ['a.estado = ?', "(a.fecha_expiracion IS NULL OR a.fecha_expiracion >= CURDATE())"];
+$where = ['a.estado = ?', "(a.fecha_expiracion IS NULL OR a.fecha_expiracion >= CURDATE())",
+    "EXISTS (SELECT 1 FROM suscripciones_negocio sn WHERE sn.usuario_negocio_id = a.usuario_negocio_id AND sn.estado = 'aprobado' AND (sn.fecha_fin IS NULL OR sn.fecha_fin >= CURDATE()))"];
 $params = ['aprobado'];
 if ($categoria !== '') {
     $where[] = 'LOWER(a.categoria) = LOWER(?)';

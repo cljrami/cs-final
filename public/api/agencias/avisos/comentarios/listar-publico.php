@@ -17,8 +17,14 @@ try {
         exit;
     }
 
-    // El aviso debe existir
-    $chk = $pdo->prepare("SELECT id FROM avisos_agencia WHERE id = ? LIMIT 1");
+    // El aviso debe existir y su agencia tener plan base vigente
+    $chk = $pdo->prepare("
+        SELECT av.id FROM avisos_agencia av
+        JOIN agencias ag ON ag.id = av.agencia_id
+        WHERE av.id = ?
+          AND EXISTS (SELECT 1 FROM suscripciones_agencia sa JOIN planes_agencia p2 ON p2.id = sa.plan_agencia_id AND p2.tipo = 'base' WHERE sa.agencia_id = ag.id AND sa.estado = 'activa' AND (sa.fecha_fin IS NULL OR sa.fecha_fin >= CURDATE()))
+        LIMIT 1
+    ");
     $chk->execute([$avisoId]);
     if (!$chk->fetch()) {
         http_response_code(404);

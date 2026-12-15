@@ -7,7 +7,7 @@ import BlogHome from '../components/BlogHome';
 import CTASection from '../components/CTASection';
 import HeroContent from '../components/HeroContent';
 import HistoriasCiudad from '../components/HistoriasCiudad';
-import BannerSlot from '../components/BannerSlot';
+import BannerRotativo from '../components/BannerRotativo';
 import CityEntryScreen from '../components/CityEntryScreen';
 import AgeGate from '../components/AgeGate';
 import AgenciasHome from '../components/AgenciasHome';
@@ -19,6 +19,16 @@ const escortsTexts = null;
 const valoradasTexts = null;
 const blogTexts = null;
 const ctaTexts = null;
+
+// Título H1 estático para la primera pintura (bots y humanos) sin depender de JS
+let heroTitleStatic: string | null = null;
+try {
+  const res = await fetch('https://www.consexvip.cl/api/config/site.php');
+  const data = await res.json();
+  if (data.success && data.data?.hero_titulo) {
+    heroTitleStatic = data.data.hero_titulo;
+  }
+} catch {}
 
 let escortsInitial: { escorts: any[]; total: number; hasMore: boolean } | null = null;
 let blogInitial: any[] | null = null;
@@ -32,13 +42,18 @@ let blogInitial: any[] | null = null;
       <div class="absolute inset-0 bg-gradient-to-b from-red-950/20 via-transparent to-transparent"></div>
       <div class="absolute top-0 left-1/2 -translate-x-1/2 w-[600px] h-[600px] bg-red-500/5 rounded-full blur-3xl"></div>
       <div class="relative max-w-4xl mx-auto px-4 sm:px-6 pt-16 pb-10 text-center">
-        <HeroContent client:idle initialConfig={heroConfig} />
+        <HeroContent client:idle initialConfig={heroConfig} showH1={false} />
+        {heroTitleStatic && (
+          <h1 class="text-4xl md:text-5xl lg:text-6xl font-bold text-ink mb-4 leading-tight">
+            {heroTitleStatic.split(/\s+/).slice(0, -1).join(' ')} <span class="text-red-400">{heroTitleStatic.split(/\s+/).pop()}</span>
+          </h1>
+        )}
       </div>
     </section>
 
     {/* Banner superior (home_top) */}
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-      <BannerSlot placement="home_top" client:idle />
+      <BannerRotativo ubicacion="home_top" client:load />
     </div>
 
     {/* Contenedor principal + sidebar */}
@@ -52,13 +67,13 @@ let blogInitial: any[] | null = null;
 
         {/* Agencias */}
         <div class="py-2">
-          <BannerSlot placement="home_entre_secciones" client:idle />
+          <BannerRotativo ubicacion="home_entre_secciones" client:load />
         </div>
         <AgenciasHome client:visible />
 
         {/* Banner entre secciones */}
         <div class="py-2">
-          <BannerSlot placement="home_entre_secciones" client:idle />
+          <BannerRotativo ubicacion="home_entre_secciones_2" client:load />
         </div>
 
         {/* Negocios */}

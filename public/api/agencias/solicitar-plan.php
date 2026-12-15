@@ -61,11 +61,18 @@ try {
 
     $estadoNueva = 'pendiente_aprobacion';
     $duracionDias = (int)($plan['duracion_dias'] ?? 0);
+    // Duración 0 = permanente: se guarda sin fecha de vencimiento
+    $fechaFinSql = $duracionDias > 0 ? "DATE_ADD(NOW(), INTERVAL ? DAY)" : "NULL";
     $insertStmt = $pdo->prepare("
         INSERT INTO suscripciones_agencia (agencia_id, plan_agencia_id, fecha_inicio, fecha_fin, estado, creado_en, actualizado_en)
-        VALUES (?, ?, NOW(), DATE_ADD(NOW(), INTERVAL ? DAY), ?, NOW(), NOW())
+        VALUES (?, ?, NOW(), $fechaFinSql, ?, NOW(), NOW())
     ");
-    $insertStmt->execute([$agenciaId, $planId, $duracionDias, $estadoNueva]);
+    $paramsInsert = [$agenciaId, $planId];
+    if ($duracionDias > 0) {
+        $paramsInsert[] = $duracionDias;
+    }
+    $paramsInsert[] = $estadoNueva;
+    $insertStmt->execute($paramsInsert);
     $newId = (int)$pdo->lastInsertId();
 
     $comprobantePath = '';

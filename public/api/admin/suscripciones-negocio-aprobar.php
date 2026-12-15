@@ -141,25 +141,32 @@ try {
     }
 
     $anuncioId = (int)($sn['anuncio_id'] ?? 0);
-    if ($anuncioId <= 0) {
-        $stmtAnuncio = $pdo->prepare("SELECT id FROM directorio_anuncios WHERE usuario_negocio_id = ? ORDER BY creado_en DESC, id DESC LIMIT 1");
-        $stmtAnuncio->execute([(int)$sn['usuario_negocio_id']]);
-        $anuncioId = (int)($stmtAnuncio->fetchColumn() ?: 0);
-        if ($anuncioId > 0) {
-            $pdo->prepare("UPDATE suscripciones_negocio SET anuncio_id = ?, actualizado_en = NOW() WHERE id = ?")
-                ->execute([$anuncioId, $id]);
-        }
+    if ($anuncioId <= 0 && $sn['usuario_negocio_id']) {
+        $pdo->prepare("
+            INSERT INTO directorio_anuncios (usuario_negocio_id, plan_negocio_id, nombre_negocio, slug, categoria, ciudad_id, estado, creado_en, actualizado_en)
+            VALUES (?, ?, (SELECT nombre FROM usuarios_negocios WHERE id = ?),
+                    (SELECT slug FROM usuarios_negocios WHERE id = ?), 'otro', NULL, 'pendiente', NOW(), NOW())
+        ")->execute([(int)$sn['usuario_negocio_id'], (int)($sn['plan_negocio_id'] ?? 0), (int)$sn['usuario_negocio_id'], (int)$sn['usuario_negocio_id']]);
+        $anuncioId = $pdo->lastInsertId();
+        $pdo->prepare("UPDATE suscripciones_negocio SET anuncio_id = ?, actualizado_en = NOW() WHERE id = ?")
+            ->execute([$anuncioId, $id]);
+    } elseif ($anuncioId <= 0) {
+        $anuncioId = 0;
     }
 
     if ($anuncioId > 0) {
         $pdo->prepare("
             UPDATE directorio_anuncios
-            SET plan_estado_pago = ?, plan_pago_nota = ?, plan_aprobado_en = IF(? = 'aprobar', NOW(), NULL), actualizado_en = NOW()
+            SET plan_estado_pago = ?, plan_pago_nota = ?, plan_aprobado_en = IF(? = 'aprobar', NOW(), NULL),
+                fecha_expiracion = IF(? = 'aprobar', DATE_ADD(CURDATE(), INTERVAL ? DAY), fecha_expiracion),
+                actualizado_en = NOW()
             WHERE id = ?
         ")->execute([
             $nuevoEstado,
             $accion === 'rechazar' ? $motivo : null,
             $accion,
+            $accion,
+            (int)($sn['duracion_dias'] ?? 0),
             $anuncioId,
         ]);
     }

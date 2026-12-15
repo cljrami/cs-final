@@ -192,7 +192,7 @@ try {
 
     // Agencias y avisos de agencia (URLs canónicas)
     try {
-        $stmtAgencias = $pdo->query("SELECT slug FROM agencias WHERE activa = 1 AND eliminada = 0 AND cuenta_aprobada = 1 ORDER BY nombre ASC");
+        $stmtAgencias = $pdo->query("SELECT slug FROM agencias WHERE activa = 1 AND eliminada = 0 AND cuenta_aprobada = 1 AND EXISTS (SELECT 1 FROM suscripciones_agencia sa JOIN planes_agencia p2 ON p2.id = sa.plan_agencia_id AND p2.tipo = 'base' WHERE sa.agencia_id = agencias.id AND sa.estado = 'activa' AND (sa.fecha_fin IS NULL OR sa.fecha_fin >= CURDATE())) ORDER BY nombre ASC");
         foreach ($stmtAgencias->fetchAll() as $ag) {
             $slugAg = trim((string)($ag['slug'] ?? ''));
             if ($slugAg === '') continue;
@@ -208,6 +208,7 @@ try {
             FROM avisos_agencia av
             JOIN agencias ag ON av.agencia_id = ag.id
             WHERE av.estado = 'activo' AND ag.activa = 1 AND ag.eliminada = 0 AND ag.cuenta_aprobada = 1
+              AND EXISTS (SELECT 1 FROM suscripciones_agencia sa JOIN planes_agencia p2 ON p2.id = sa.plan_agencia_id AND p2.tipo = 'base' WHERE sa.agencia_id = ag.id AND sa.estado = 'activa' AND (sa.fecha_fin IS NULL OR sa.fecha_fin >= CURDATE()))
             ORDER BY av.creado_en DESC
         ");
         foreach ($stmtAvisosAg->fetchAll() as $av) {

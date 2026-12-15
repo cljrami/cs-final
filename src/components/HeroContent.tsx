@@ -11,9 +11,10 @@ interface SiteConfig {
 
 interface Props {
   initialConfig?: Partial<SiteConfig> | null;
+  showH1?: boolean;
 }
 
-export default function HeroContent({ initialConfig = null }: Props) {
+export default function HeroContent({ initialConfig = null, showH1 = true }: Props) {
   const [cfg, setCfg] = useState<Partial<SiteConfig> | null>(initialConfig);
 
   useEffect(() => {
@@ -43,9 +44,11 @@ export default function HeroContent({ initialConfig = null }: Props) {
         <span className="w-2 h-2 rounded-full bg-red-500 animate-pulse"></span>
         {badge}
       </div>
-      <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold text-ink mb-4 leading-tight">
-        {resto} <span className="text-red-400">{last}</span>
-      </h1>
+      {showH1 && (
+        <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold text-ink mb-4 leading-tight">
+          {resto} <span className="text-red-400">{last}</span>
+        </h1>
+      )}
       <p className="text-muted text-sm md:text-base mb-4 max-w-xl mx-auto">
         {subtitulo}
       </p>

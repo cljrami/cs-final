@@ -31,8 +31,14 @@ try {
 
     if (!empty($errors)) { http_response_code(422); echo json_encode(['success' => false, 'fieldErrors' => $errors]); exit; }
 
-    // El aviso debe existir y estar activo
-    $aviso = $pdo->prepare("SELECT id, agencia_id FROM avisos_agencia WHERE id = ? AND estado = 'activo'");
+    // El aviso debe existir, estar activo y su agencia tener plan base vigente
+    $aviso = $pdo->prepare("
+        SELECT av.id, av.agencia_id
+        FROM avisos_agencia av
+        JOIN agencias ag ON ag.id = av.agencia_id
+        WHERE av.id = ? AND av.estado = 'activo'
+          AND EXISTS (SELECT 1 FROM suscripciones_agencia sa JOIN planes_agencia p2 ON p2.id = sa.plan_agencia_id AND p2.tipo = 'base' WHERE sa.agencia_id = ag.id AND sa.estado = 'activa' AND (sa.fecha_fin IS NULL OR sa.fecha_fin >= CURDATE()))
+    ");
     $aviso->execute([$avisoId]);
     $avisoRow = $aviso->fetch(PDO::FETCH_ASSOC);
     if (!$avisoRow) {

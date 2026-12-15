@@ -144,6 +144,7 @@ switch ($estado) {
             sb.estado as plan_base_estado_raw,
             CASE WHEN sb.estado = 'activa' AND sb.fecha_fin >= CURDATE() THEN 'activa' WHEN sb.estado = 'activa' AND sb.fecha_fin < CURDATE() THEN 'expirada' ELSE sb.estado END as plan_base_estado,
             GREATEST(0, DATEDIFF(sb.fecha_fin, CURDATE())) as plan_base_dias,
+            sb.fecha_fin as plan_base_fecha_fin,
             -- Extra plan (extra_tipo IS NOT NULL)
             pe.nombre as plan_extra_nombre,
             pe.extra_tipo as plan_extra_tipo,
@@ -151,7 +152,8 @@ switch ($estado) {
             pe.color_badge as plan_extra_color,
             se.estado as plan_extra_estado_raw,
             CASE WHEN se.estado = 'activa' AND se.fecha_fin >= CURDATE() THEN 'activa' WHEN se.estado = 'activa' AND se.fecha_fin < CURDATE() THEN 'expirada' ELSE se.estado END as plan_extra_estado,
-            GREATEST(0, DATEDIFF(se.fecha_fin, CURDATE())) as plan_extra_dias
+            GREATEST(0, DATEDIFF(se.fecha_fin, CURDATE())) as plan_extra_dias,
+            se.fecha_fin as plan_extra_fecha_fin
         FROM escorts e
         LEFT JOIN suscripciones s ON s.id = (
             SELECT s2.id FROM suscripciones s2 WHERE s2.escort_id = e.id ORDER BY s2.creado_en DESC LIMIT 1

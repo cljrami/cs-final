@@ -2,9 +2,19 @@
   // src/pages/agencias.astro
   // Igual que perfil.astro de escort: título genérico inicial con el mismo patrón final,
   // sin fetch en build. React aplica seo_agencia_titulo tras cargar los datos.
-  import Layout from "../layouts/Layout.astro";
-  import AgenciasPublicPage from "../components/AgenciasPublicPage";
+import Layout from "../layouts/Layout.astro";
+import AgenciasPublicPage from "../components/AgenciasPublicPage";
+import BannerRotativo from "../components/BannerRotativo";
 ---
 <Layout title="Agencias de Escorts" description="Directorio de agencias de escorts en Chile. Perfiles verificados, fotos y contacto directo de cada agencia." page="agencia">
+  <nav class="mb-6 text-sm text-muted" style="margin-bottom: 1.5rem;">
+    <ol class="list-none flex flex-wrap gap-2 p-0 m-0" style="padding:0; margin:0; list-style:none;">
+      <li class="inline"><a href="/" class="text-red-400 hover:underline">Inicio</a><span class="text-gray-500 mx-1">/</span></li>
+      <li class="inline"><span class="text-gray-300">Agencias</span></li>
+    </ol>
+  </nav>
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-4">
+    <BannerRotativo ubicacion="agencias_top" client:load />
+  </div>
   <AgenciasPublicPage client:load />
 </Layout>

@@ -56,6 +56,18 @@ try {
         exit;
     }
 
+    // Limpieza perezosa: si el vencimiento del VIP ya pasó, apagar el flag
+    // (antes quedaba vip = 1 pegado para siempre).
+    if ($escort['vip'] == 1 && !empty($escort['fecha_vip_expira']) && $escort['fecha_vip_expira'] < date('Y-m-d H:i:s')) {
+        try {
+            $pdo->prepare("UPDATE escorts SET vip = 0 WHERE id = ? AND vip = 1 AND fecha_vip_expira IS NOT NULL AND fecha_vip_expira < NOW()")
+                ->execute([$escortId]);
+            $escort['vip'] = 0;
+        } catch (Throwable $e) {
+            error_log('estado-vip limpieza vip vencido: ' . $e->getMessage());
+        }
+    }
+
     // VIP activo: vip=1 Y fecha_vip_expira no nula Y fecha_vip_expira >= ahora
     $ahora = date('Y-m-d H:i:s');
     $vipActivo = $escort['vip'] == 1 && !empty($escort['fecha_vip_expira']) && $escort['fecha_vip_expira'] >= $ahora;
@@ -92,8 +104,7 @@ try {
     $planBase = $stmtBase->fetch(PDO::FETCH_ASSOC);
 
     // ─── SOLICITUD VIP ───
-    // Solo traer solicitudes que NO estén aprobadas si ya hay VIP activo
-    // o traer la última solicitud activa (enviado)
+    // Última solicitud activa (enviado) o rechazada
     $stmtSol = $pdo->prepare("
         SELECT 
             id,
@@ -111,25 +122,22 @@ try {
     $stmtSol->execute([$escortId]);
     $solicitud = $stmtSol->fetch(PDO::FETCH_ASSOC);
 
-    // Si no hay solicitud activa/rechazada pero hay VIP activo, 
-    // buscar la solicitud aprobada asociada para mostrar info
-    $solicitudAprobada = null;
-    if (!$solicitud && $vipActivo) {
-        $stmtSolAprob = $pdo->prepare("
-            SELECT 
-                id,
-                estado,
-                comprobante_pago,
-                fecha_respuesta
-            FROM escort_vip_solicitudes
-            WHERE escort_id = ?
-              AND estado = 'aprobado'
-            ORDER BY fecha_respuesta DESC
-            LIMIT 1
-        ");
-        $stmtSolAprob->execute([$escortId]);
-        $solicitudAprobada = $stmtSolAprob->fetch(PDO::FETCH_ASSOC);
-    }
+    // Última solicitud aprobada (se muestra aunque el VIP ya haya vencido)
+    $stmtSolAprob = $pdo->prepare("
+        SELECT 
+            id,
+            estado,
+            comprobante_pago,
+            admin_notas,
+            fecha_respuesta
+        FROM escort_vip_solicitudes
+        WHERE escort_id = ?
+          AND estado = 'aprobado'
+        ORDER BY fecha_respuesta DESC, id DESC
+        LIMIT 1
+    ");
+    $stmtSolAprob->execute([$escortId]);
+    $solicitudAprobada = $stmtSolAprob->fetch(PDO::FETCH_ASSOC) ?: null;
 
     // ─── CONFIGURACIÓN ───
     $stmtConfig = $pdo->prepare("
@@ -184,6 +192,8 @@ try {
             'nombre' => $planBase['nombre'],
             'color' => $planBase['color'] ?: '#6366f1',
             'fecha_fin' => $planBase['fecha_fin'],
+            'fecha_aprobacion' => $planBase['fecha_aprobacion'],
+            'estado' => $planBase['estado'],
             'dias_restantes' => max(0, (int)$planBase['dias_restantes']),
             'permite_vip' => (bool)$planBase['permite_vip']
         ] : null,
@@ -199,6 +209,7 @@ try {
             'id' => (int)$solicitudAprobada['id'],
             'estado' => $solicitudAprobada['estado'],
             'comprobante_pago' => comprobante_url($solicitudAprobada['comprobante_pago']),
+            'admin_notas' => $solicitudAprobada['admin_notas'],
             'fecha_respuesta' => $solicitudAprobada['fecha_respuesta']
         ] : null,
         'config' => $config,

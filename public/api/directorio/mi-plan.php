@@ -123,7 +123,8 @@ try {
     // Gate: se puede cambiar plan si NO hay plan aprobado vigente.
     // Bloqueado solo cuando estado === 'aprobado' y NO expirado.
     // Permitido cuando: sin plan, rechazado, expirado, pendiente_comprobante/comprobante_subido.
-    $puedeCambiar = ($planIdRow === 0) || $expirado || $planEstadoPago === 'rechazado' || $planEstadoPago === 'cancelado';
+    $puedeCambiar = ($planIdRow === 0) || $expirado
+        || in_array($planEstadoPago, ['rechazado', 'cancelado', 'pendiente_comprobante', 'comprobante_subido'], true);
     $puedeGestionarAnuncio = ($planIdRow > 0 && $planEstadoPago === 'aprobado') && !$expirado;
 
     echo json_encode([

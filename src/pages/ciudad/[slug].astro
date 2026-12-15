@@ -4,6 +4,7 @@
 // La URL pública /escorts-{slug} se resuelve vía .htaccess a esta página estática.
 import Layout from "../../layouts/Layout.astro";
 import CiudadEscorts from "../../components/CiudadEscorts";
+import BannerRotativo from "../../components/BannerRotativo";
 
 interface Ciudad {
   slug: string;
@@ -71,5 +72,8 @@ const descCiudad = `Encuentra escorts verificadas en ${ciudadNombre}. Perfiles c
       </h1>
     </div>
     <CiudadEscorts client:only="react" ciudadInicial={ciudadNombre} />
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-6">
+      <BannerRotativo ubicacion="ciudad_top" ciudadSlug={slug} client:load />
+    </div>
   </main>
 </Layout>

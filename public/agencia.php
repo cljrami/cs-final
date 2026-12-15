@@ -66,6 +66,7 @@ $nav = [
 $stmt = $pdo->prepare("
     SELECT * FROM agencias
     WHERE slug = ? AND activa = 1 AND eliminada = 0 AND cuenta_aprobada = 1
+      AND EXISTS (SELECT 1 FROM suscripciones_agencia sa JOIN planes_agencia p2 ON p2.id = sa.plan_agencia_id AND p2.tipo = 'base' WHERE sa.agencia_id = agencias.id AND sa.estado = 'activa' AND (sa.fecha_fin IS NULL OR sa.fecha_fin >= CURDATE()))
     LIMIT 1
 ");
 $stmt->execute([$slug]);
@@ -80,6 +81,7 @@ $avisosStmt = $pdo->prepare("
     SELECT id, nombre_artistico, edad, foto_principal, ciudad
     FROM avisos_agencia
     WHERE agencia_id = ? AND estado = 'activo'
+      AND EXISTS (SELECT 1 FROM suscripciones_agencia sa JOIN planes_agencia p2 ON p2.id = sa.plan_agencia_id AND p2.tipo = 'base' WHERE sa.agencia_id = avisos_agencia.agencia_id AND sa.estado = 'activa' AND (sa.fecha_fin IS NULL OR sa.fecha_fin >= CURDATE()))
     ORDER BY creado_en DESC
 ");
 $avisosStmt->execute([(int)$agencia['id']]);

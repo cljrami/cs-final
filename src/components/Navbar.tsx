@@ -145,6 +145,7 @@ export default function Navbar({ initialConfig = null }: Props) {
               {cfg ? T.ciudades : <Skeleton width={56} height={14} inline />}
             </button>
 
+            <a href="/agencias" className="flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium text-muted hover:text-ink hover:bg-white/5 transition-all">Agencias</a>
             <a href="/directorio" className="flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium text-muted hover:text-ink hover:bg-white/5 transition-all">Directorio</a>
             <a href="/publicidad" className="flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium text-muted hover:text-ink hover:bg-white/5 transition-all">Publicidad</a>
             <a href="/blog" className="flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium text-muted hover:text-ink hover:bg-white/5 transition-all">Blog</a>
@@ -152,13 +153,6 @@ export default function Navbar({ initialConfig = null }: Props) {
 
           {/* Desktop Actions */}
           <div className="hidden md:flex items-center gap-3">
-            <button
-              onClick={toggleTheme}
-              aria-label="Cambiar tema"
-              className="p-2 rounded-lg text-muted hover:text-ink hover:bg-white/5 transition-all shrink-0"
-            >
-              <i className={`fas ${theme === 'light' ? 'fa-moon' : 'fa-sun'} text-base`}></i>
-            </button>
             {escort ? (
               <div className="flex items-center gap-2">
                 <span className="text-muted text-sm mr-1">
@@ -307,13 +301,6 @@ export default function Navbar({ initialConfig = null }: Props) {
             className="md:hidden p-2 rounded-lg text-muted hover:text-ink hover:bg-white/5"
           >
             <i className={`fas ${mobileMenuOpen ? 'fa-times' : 'fa-bars'}`} aria-hidden="true"></i>
-          </button>
-          <button
-            onClick={toggleTheme}
-            aria-label="Cambiar tema"
-            className="md:hidden p-2 rounded-lg text-muted hover:text-ink hover:bg-white/5"
-          >
-            <i className={`fas ${theme === 'light' ? 'fa-moon' : 'fa-sun'} text-base`}></i>
           </button>
         </div>
       </div>

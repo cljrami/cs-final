@@ -110,7 +110,8 @@ try {
             SELECT c.nombre, c.slug,
                    ((SELECT COUNT(*) FROM escorts e WHERE e.ciudad = c.nombre AND e.activa = 1 AND e.eliminada = 0)
                   + (SELECT COUNT(*) FROM avisos_agencia av JOIN agencias a ON a.id = av.agencia_id
-                      WHERE av.ciudad = c.nombre AND av.estado = 'activo' AND a.activa = 1 AND a.eliminada = 0 AND a.cuenta_aprobada = 1)) AS total
+                      WHERE av.ciudad = c.nombre AND av.estado = 'activo' AND a.activa = 1 AND a.eliminada = 0 AND a.cuenta_aprobada = 1
+                        AND EXISTS (SELECT 1 FROM suscripciones_agencia sa JOIN planes_agencia p2 ON p2.id = sa.plan_agencia_id AND p2.tipo = 'base' WHERE sa.agencia_id = a.id AND sa.estado = 'activa' AND (sa.fecha_fin IS NULL OR sa.fecha_fin >= CURDATE())))) AS total
             FROM ciudades c
             WHERE c.activa = 1
             ORDER BY total DESC, c.nombre ASC
@@ -125,6 +126,7 @@ try {
                    (SELECT COUNT(*) FROM avisos_agencia av WHERE av.agencia_id = a.id AND av.estado = 'activo') AS avisos
             FROM agencias a
             WHERE a.activa = 1 AND a.eliminada = 0 AND a.cuenta_aprobada = 1
+              AND EXISTS (SELECT 1 FROM suscripciones_agencia sa JOIN planes_agencia p2 ON p2.id = sa.plan_agencia_id AND p2.tipo = 'base' WHERE sa.agencia_id = a.id AND sa.estado = 'activa' AND (sa.fecha_fin IS NULL OR sa.fecha_fin >= CURDATE()))
             ORDER BY avisos DESC, a.nombre ASC
             LIMIT 8
         ")->fetchAll(PDO::FETCH_ASSOC) ?: [];

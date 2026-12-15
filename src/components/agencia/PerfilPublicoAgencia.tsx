@@ -467,6 +467,8 @@ export default function PerfilPublicoAgencia({ slug }: { slug?: string }) {
         )}
       </div>
 
+      <BannerSlot placement="perfil_pre_footer" ciudad={ciudad} lane={1} className="mt-8" />
+
       {showShare && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4" onClick={()=>setShowShare(false)}>
           <div className="bg-[#0a0a0f] border border-white/10 rounded-2xl max-w-md w-full p-6 relative" onClick={e=>e.stopPropagation()}>

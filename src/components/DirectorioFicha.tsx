@@ -1,5 +1,6 @@
 ﻿import { useState, useEffect } from 'react';
 import DejarComentario from './escort/DejarComentario';
+import BannerRotativo from './BannerRotativo';
 import '@fancyapps/ui/dist/fancybox/fancybox.css';
 
 interface NegocioFoto {
@@ -229,6 +230,8 @@ export default function DirectorioFicha() {
         <nav className="text-sm text-gray-400 mb-6">
           Inicio / {negocioCiudad ? negocioCiudad : 'Directorio'} / {negocioNombre}
         </nav>
+
+        <BannerRotativo ubicacion="directorio_aviso_top" />
 
         {/* Hero row */}
         <div className="flex flex-col md:flex-row gap-8">

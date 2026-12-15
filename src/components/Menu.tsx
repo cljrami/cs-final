@@ -58,6 +58,7 @@ export default function Menu() {
           >
             <a href="/" onClick={close} className={linkClass('/')} aria-current={isActive('/') ? 'page' : undefined}><i className="fas fa-home mr-1 text-xs text-red-400" />Inicio</a>
             <a href="/ciudades" onClick={close} className={linkClass('/ciudades')} aria-current={isActive('/ciudades') ? 'page' : undefined}><i className="fas fa-map-marker-alt mr-1 text-xs text-red-400" />Ciudades</a>
+            <a href="/agencias" onClick={close} className={linkClass('/agencias')} aria-current={isActive('/agencias') ? 'page' : undefined}><i className="fas fa-building mr-1 text-xs text-red-400" />Agencias</a>
             <a href="/directorio" onClick={close} className={linkClass('/directorio')} aria-current={isActive('/directorio') ? 'page' : undefined}><i className="fas fa-store mr-1 text-xs text-red-400" />Directorio</a>
             <a href="/publicidad" onClick={close} className={linkClass('/publicidad')} aria-current={isActive('/publicidad') ? 'page' : undefined}>Publicidad</a>
             <a href="/blog" onClick={close} className={linkClass('/blog')} aria-current={isActive('/blog') ? 'page' : undefined}>Blog</a>

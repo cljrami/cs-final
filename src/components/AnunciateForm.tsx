@@ -43,8 +43,8 @@ export default function AnunciateForm() {
       setMsg({type:'err', text:'Selecciona una imagen válida'});
       return;
     }
-    if (file.size > 5 * 1024 * 1024) {
-      setMsg({type:'err', text:'La imagen no debe pesar más de 5 MB'});
+    if (file.size > 2 * 1024 * 1024) {
+      setMsg({type:'err', text:'La imagen no debe pesar más de 2 MB'});
       return;
     }
     setUploading(true);
@@ -149,13 +149,13 @@ export default function AnunciateForm() {
       </div>
 
       <div className="space-y-2">
-        <label className="block text-xs uppercase tracking-widest text-gray-400 font-semibold">Imagen del banner * Máx 5 MB</label>
+        <label className="block text-xs uppercase tracking-widest text-gray-400 font-semibold">Imagen del banner * (se adapta a 1920 x 520 px · máx. 2 MB)</label>
         <div onDragOver={e=>e.preventDefault()} onDrop={onDrop} onDragEnter={e=>e.preventDefault()} className="border-2 border-dashed border-white/15 rounded-[1.5rem] p-8 text-center bg-[#0f0f15] hover:border-red-500/50 transition group">
           <div className="w-12 h-12 mx-auto rounded-2xl bg-white/5 border border-white/10 flex items-center justify-center mb-3 group-hover:border-red-500/40 transition">
             <i className="fas fa-cloud-upload-alt text-gray-400 text-xl" />
           </div>
           <p className="text-sm text-gray-300">Arrastra tu imagen aquí o <button type="button" onClick={()=>fileInputRef.current?.click()} className="text-red-400 font-medium hover:underline">haz clic para seleccionar</button></p>
-          <p className="text-xs text-gray-500 mt-1">PNG, JPG, WEBP, GIF • Máximo 5 MB</p>
+          <p className="text-xs text-gray-500 mt-1">PNG, JPG, WEBP, GIF • Cualquier dimensión • Ancho recomendado ≥1200 px • Se adapta sin recortes ni franjas • Máximo 2 MB</p>
           <input ref={fileInputRef} type="file" accept="image/*" className="hidden" onChange={onSelectFile} />
           {uploading && <p className="text-xs text-gray-400 mt-3">Subiendo...</p>}
           {preview && (

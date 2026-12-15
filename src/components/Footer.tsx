@@ -52,13 +52,11 @@ export default function Footer({ initialTexts = null }: Props) {
           <div>
             <h3 className="text-red-400 font-semibold text-sm uppercase tracking-wider mb-4">{texts ? T.paginas : <Skeleton width={64} height={14} inline />}</h3>
             <ul className="space-y-3">
-              <li><a href="/micuenta/resumen" className="text-muted hover:text-ink text-sm transition-colors">{texts ? T.panelEscort : <Skeleton width={90} height={14} inline />}</a></li>
-              <li><a href="/unirse" className="text-muted hover:text-ink text-sm transition-colors">{texts ? T.registroUsuario : <Skeleton width={110} height={14} inline />}</a></li>
-              <li><a href="/micuenta/registro" className="text-muted hover:text-ink text-sm transition-colors">{texts ? T.registroEscort : <Skeleton width={100} height={14} inline />}</a></li>
-              <li><a href="/ingresar" className="text-muted hover:text-ink text-sm transition-colors">{texts ? T.entrarUsuario : <Skeleton width={120} height={14} inline />}</a></li>
-              <li><a href="/micuenta/login" className="text-muted hover:text-ink text-sm transition-colors">{texts ? T.entrarEscort : <Skeleton width={110} height={14} inline />}</a></li>
-              <li><a href="/directorio" className="text-muted hover:text-ink text-sm transition-colors">{texts ? T.directorio : <Skeleton width={80} height={14} inline />}</a></li>
-              <li><a href="/anunciate" className="text-muted hover:text-ink text-sm transition-colors">{texts ? T.anunciaDirectorio : <Skeleton width={140} height={14} inline />}</a></li>
+              <li><a href="/agencias" className="text-muted hover:text-ink text-sm transition-colors">{texts ? T.panelEscort : <Skeleton width={90} height={14} inline />}</a></li>
+              <li><a href="/ciudades" className="text-muted hover:text-ink text-sm transition-colors">{texts ? T.registroUsuario : <Skeleton width={110} height={14} inline />}</a></li>
+              <li><a href="/blog" className="text-muted hover:text-ink text-sm transition-colors">{texts ? T.registroEscort : <Skeleton width={100} height={14} inline />}</a></li>
+              <li><a href="/directorio" className="text-muted hover:text-ink text-sm transition-colors">{texts ? T.entrarUsuario : <Skeleton width={120} height={14} inline />}</a></li>
+              <li><a href="/publicidad" className="text-muted hover:text-ink text-sm transition-colors">{texts ? T.entrarEscort : <Skeleton width={110} height={14} inline />}</a></li>
             </ul>
           </div>
 

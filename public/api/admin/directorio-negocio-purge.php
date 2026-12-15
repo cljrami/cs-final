@@ -116,7 +116,7 @@ if (!function_exists('purgarNegocioDirectorio')) {
                 INSERT INTO logs_auditoria (usuario_id, escort_id, accion, tabla_afectada, registro_id, datos_anteriores, datos_nuevos, ip_address)
                 VALUES (?, NULL, 'eliminar_negocio_definitivo', 'usuarios_negocios', ?, ?, ?, ?)
             ")->execute([
-                $adminId,
+                $adminId > 0 ? $adminId : null,
                 $usuarioId,
                 json_encode([
                     'usuario_negocio_id' => $usuarioId,

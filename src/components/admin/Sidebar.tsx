@@ -19,7 +19,7 @@ const menuItems = [
   { id: 'vip-activos', label: 'VIP Activos', icon: 'fa-star', href: '/admin/vip-activos', countKey: null },
   { id: 'sticky', label: 'Sticky', icon: 'fa-thumbtack', href: '/admin/sticky', countKey: null },
   { id: 'banners', label: 'Banners', icon: 'fa-image', href: '/admin/banners', countKey: 'bannersSolicitudes' },
-  { id: 'directorio', label: 'Directorio', icon: 'fa-store', href: '/admin/directorio', countKey: null },
+  { id: 'directorio', label: 'Directorio', icon: 'fa-store', href: '/admin/directorio', countKey: 'directorioPendientes' },
   { id: 'directorio-categorias', label: 'Cat. Directorio', icon: 'fa-tags', href: '/admin/directorio-categorias', countKey: null },
   { id: 'solicitudes-extras', label: 'Solicitudes Extras', icon: 'fa-plus-circle', href: '/admin/solicitudes-extras', countKey: 'extrasPendientes' },
   { id: 'agencias', label: 'Agencias', icon: 'fa-building', href: '/admin/agencias', countKey: 'agenciasPendientes' },

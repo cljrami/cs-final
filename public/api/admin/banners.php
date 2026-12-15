@@ -143,8 +143,7 @@ try {
         if (!preg_match('#^/uploads/banners/#', $imagenUrl) && !preg_match('#^https?://#i', $imagenUrl)) {
             $errores['imagen_url'] = 'Imagen inválida';
         }
-        if ($enlaceUrl === '') $errores['enlace_url'] = 'Enlace de destino obligatorio';
-        elseif (banners_url_segura($enlaceUrl) === '') $errores['enlace_url'] = 'El enlace debe empezar por http:// o https://';
+        if ($enlaceUrl !== '' && banners_url_segura($enlaceUrl) === '') $errores['enlace_url'] = 'El enlace debe empezar por http:// o https://';
         if ($placement === '') $errores['placement'] = 'Selecciona la ubicación';
         if ($placement !== '' && $lane > banners_lanes($placement)) $errores['lane'] = 'Ese carril no existe en esta ubicación';
         if ($fechaInicio === '' || $fechaFin === '') $errores['fecha_inicio'] = 'Define el período';
@@ -159,35 +158,7 @@ try {
 
         $codigo = ($estado === 'activo') ? banners_generar_codigo() : null;
 
-        // Exclusividad por carril: si otra campaña ocupa ese carril en esas fechas, avisamos.
-        // Con forzar=1 (botón "Tomar el lugar") se permite y se pausa la otra.
-        $forzar = !empty($input['forzar']);
-        if ($estado !== 'solicitud' && $estado !== 'rechazado') {
-            $conflictos = banners_conflictos($placement, $lane, $fechaInicio, $fechaFin);
-            if ($conflictos && !$forzar) {
-                http_response_code(409);
-                echo json_encode([
-                    'success' => false,
-                    'error' => 'Este espacio ya está ocupado en esas fechas',
-                    'conflictos' => $conflictos,
-                    'puedeForzar' => true,
-                ]);
-                exit;
-            }
-            if ($conflictos && $forzar) {
-                foreach ($conflictos as $c) {
-                    $pdo->prepare("UPDATE banners SET estado = 'pausado' WHERE id = ?")->execute([(int)$c['id']]);
-                    $pdo->prepare("
-                        INSERT INTO logs_auditoria (usuario_id, accion, tabla_afectada, registro_id, datos_anteriores, ip_address)
-                        VALUES (?, 'tomar_lugar_banner', 'banners', ?, ?, ?)
-                    ")->execute([
-                        $tokenData['id'] ?? null, (int)$c['id'],
-                        json_encode($c, JSON_UNESCAPED_UNICODE),
-                        $_SERVER['REMOTE_ADDR'] ?? null,
-                    ]);
-                }
-            }
-        }
+        // Varias campañas activas pueden convivir en el mismo espacio/carril: se muestran todas y rotan.
 
 
         $stmt = $pdo->prepare("
@@ -253,28 +224,8 @@ try {
         $accion = (string)($input['accion'] ?? '');
 
         if ($accion === 'tomar_lugar') {
-            // Pausa la campaña que ocupa el mismo carril y activa esta
-            $ocupante = banners_ocupacion($actual['placement'], (int)($actual['lane'] ?? 1));
-            if ($ocupante && (int)$ocupante['id'] !== $id) {
-                $pdo->prepare("UPDATE banners SET estado = 'pausado' WHERE id = ?")->execute([(int)$ocupante['id']]);
-                $pdo->prepare("
-                    INSERT INTO logs_auditoria (usuario_id, accion, tabla_afectada, registro_id, datos_anteriores, ip_address)
-                    VALUES (?, 'tomar_lugar_banner', 'banners', ?, ?, ?)
-                ")->execute([
-                    $tokenData['id'] ?? null, (int)$ocupante['id'],
-                    json_encode($ocupante, JSON_UNESCAPED_UNICODE),
-                    $_SERVER['REMOTE_ADDR'] ?? null,
-                ]);
-                // Aviso al panel + notificación interna
-                $pdo->prepare("
-                    INSERT INTO notificaciones (usuario_id, tipo, titulo, mensaje, url)
-                    VALUES (NULL, 'sistema', 'Espacio publicitario tomado', ?, '/admin/banners')
-                ")->execute(["El espacio '{$actual['placement']}' fue reasignado a otra campaña."]);
-            }
-            $nuevoEstado = $actual['estado'] === 'activo' ? 'activo' : 'activo';
-            $pdo->prepare("UPDATE banners SET estado = ?, orden = (SELECT COALESCE(MAX(orden), 0) + 1 FROM banners WHERE placement = ? AND lane = ? AND id <> ?) WHERE id = ?")
-                ->execute([$nuevoEstado, $actual['placement'], (int)($actual['lane'] ?? 1), $id, $id]);
-            echo json_encode(['success' => true, 'message' => 'Espacio tomado: la campaña anterior quedó pausada']);
+            http_response_code(400);
+            echo json_encode(['success' => false, 'error' => 'Los banners activos del mismo espacio ahora conviven y rotan automáticamente']);
             exit;
         }
 
@@ -374,7 +325,7 @@ try {
                 $values[] = banners_generar_codigo();
             }
         }
-        if (isset($input['enlace_url'])) {
+        if (isset($input['enlace_url']) && $input['enlace_url'] !== '') {
             $url = banners_url_segura((string)$input['enlace_url']);
             if ($url === '') {
                 http_response_code(422);
@@ -383,6 +334,9 @@ try {
             }
             $updates[] = 'enlace_url = ?';
             $values[] = $url;
+        } elseif (isset($input['enlace_url'])) {
+            $updates[] = 'enlace_url = ?';
+            $values[] = '';
         }
 
         if (empty($updates)) {
@@ -391,39 +345,7 @@ try {
             exit;
         }
 
-        // Exclusividad por carril (al editar fechas/ubicación/carril)
-        $placementFinal = isset($input['placement']) && isset($PLACEMENTS[$input['placement']]) ? $input['placement'] : $actual['placement'];
-        $laneFinal = isset($input['lane']) ? max(1, intval($input['lane'])) : (int)($actual['lane'] ?? 1);
-        $desdeFinal = isset($input['fecha_inicio']) ? trim((string)$input['fecha_inicio']) : $actual['fecha_inicio'];
-        $hastaFinal = isset($input['fecha_fin']) ? trim((string)$input['fecha_fin']) : $actual['fecha_fin'];
-        $estadoFinal = isset($input['estado']) && in_array($input['estado'], $ESTADOS, true) ? $input['estado'] : $actual['estado'];
-
-        if ($estadoFinal !== 'solicitud' && $estadoFinal !== 'rechazado' && $laneFinal <= banners_lanes($placementFinal)) {
-            $conflictos = banners_conflictos($placementFinal, $laneFinal, $desdeFinal, $hastaFinal, $id);
-            if ($conflictos && empty($input['forzar'])) {
-                http_response_code(409);
-                echo json_encode([
-                    'success' => false,
-                    'error' => 'Este espacio ya está ocupado en esas fechas',
-                    'conflictos' => $conflictos,
-                    'puedeForzar' => true,
-                ]);
-                exit;
-            }
-            if ($conflictos && !empty($input['forzar'])) {
-                foreach ($conflictos as $c) {
-                    $pdo->prepare("UPDATE banners SET estado = 'pausado' WHERE id = ?")->execute([(int)$c['id']]);
-                    $pdo->prepare("
-                        INSERT INTO logs_auditoria (usuario_id, accion, tabla_afectada, registro_id, datos_anteriores, ip_address)
-                        VALUES (?, 'tomar_lugar_banner', 'banners', ?, ?, ?)
-                    ")->execute([
-                        $tokenData['id'] ?? null, (int)$c['id'],
-                        json_encode($c, JSON_UNESCAPED_UNICODE),
-                        $_SERVER['REMOTE_ADDR'] ?? null,
-                    ]);
-                }
-            }
-        }
+        // Varias campañas activas pueden convivir en el mismo espacio/carril: todas rotan.
 
 
         $values[] = $id;

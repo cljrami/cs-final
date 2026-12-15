@@ -20,7 +20,8 @@ try {
         $ciudadId = (int)$stmtC->fetchColumn();
     }
 
-    $where = ["av.estado = 'activo'", "a.eliminada = 0", "a.cuenta_aprobada = 1"];
+    $where = ["av.estado = 'activo'", "a.eliminada = 0", "a.cuenta_aprobada = 1",
+        "EXISTS (SELECT 1 FROM suscripciones_agencia sa JOIN planes_agencia p2 ON p2.id = sa.plan_agencia_id AND p2.tipo = 'base' WHERE sa.agencia_id = a.id AND sa.estado = 'activa' AND (sa.fecha_fin IS NULL OR sa.fecha_fin >= CURDATE()))"];
     $params = [];
 
     if ($ciudad !== '') {

@@ -9,6 +9,7 @@ import type { Column, ActionItem } from '../ui/DataTable';
 import ConfirmModal from '../ui/ConfirmModal';
 import SearchAutocomplete from '../ui/SearchAutocomplete';
 import { showToast } from '../ui/Toast';
+import PlacementPicker, { PLACEMENTS, LANES, LANE_LABEL } from './PlacementPicker';
 
 interface Banner {
   id: number;
@@ -23,6 +24,7 @@ interface Banner {
   enlace_url: string;
   placement: string;
   ciudad_id: number | null;
+  lane?: number;
   ciudad_nombre: string | null;
   fecha_inicio: string;
   fecha_fin: string;
@@ -58,33 +60,6 @@ interface Pagination {
 
 const API_URL = '/api/admin/banners.php';
 const STATS_URL = '/api/admin/banners-stats.php';
-
-const PLACEMENTS: Record<string, string> = {
-  home_top: 'Home · Banner superior',
-  home_entre_secciones: 'Home · Entre secciones',
-  ciudad_top: 'Ciudad · Banner superior',
-  perfil_top: 'Perfil · Banner superior',
-  perfil_pre_footer: 'Perfil · Antes del pie',
-  blog_articulo: 'Blog · En el artículo',
-  selector_ciudad: 'Entrada · Selector ciudad',
-  footer: 'Footer',
-};
-
-/** Carriles disponibles por ubicación (el footer tiene 2 para vender 2 anunciantes) */
-const LANES: Record<string, number> = {
-  home_top: 1,
-  home_entre_secciones: 1,
-  ciudad_top: 1,
-  perfil_top: 1,
-  perfil_pre_footer: 1,
-  blog_articulo: 1,
-  footer: 2,
-};
-
-const LANE_LABEL: Record<number, string> = {
-  1: 'Carril 1 (arriba)',
-  2: 'Carril 2 (abajo)',
-};
 
 const CATEGORIAS: Record<string, string> = {
   night_club: 'Night club',
@@ -169,7 +144,7 @@ const EMPTY_FORM = {
   estado_pago: 'pendiente',
   forma_pago: 'transferencia',
   referencia_pago: '',
-  estado: 'solicitud',
+  estado: 'activo',
   notas: '',
 };
 
@@ -205,9 +180,8 @@ export default function BannersData() {
   const [tab, setTab] = useState<'banners' | 'solicitudes' | 'metricas'>('banners');
   const [metricas, setMetricas] = useState<any[]>([]);
   const [serie, setSerie] = useState<any[]>([]);
-  const [ocupacion, setOcupacion] = useState<any>(null);
-  const [conflictos, setConflictos] = useState<any[]>([]);
-  const [forzando, setForzando] = useState(false);
+  const [ocupantes, setOcupantes] = useState<any[]>([]);
+  const [solicitudesEspacios, setSolicitudesEspacios] = useState<any[]>([]);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const mobileInputRef = useRef<HTMLInputElement>(null);
@@ -264,11 +238,12 @@ export default function BannersData() {
           desde: form.fecha_inicio,
           hasta: form.fecha_fin,
         });
+        if (editing) params.set('excluir', String(editing.id));
         const res = await fetch(`/api/admin/banners-ocupacion.php?${params.toString()}`, { headers: getAuthHeaders() });
         const data = await res.json();
         if (data.success) {
-          setOcupacion(data.ocupacion || null);
-          setConflictos(data.conflictos || []);
+          setOcupantes(data.ocupantes || []);
+          setSolicitudesEspacios(data.solicitudes || []);
         }
       } catch { /* no-op */ }
     }, 400);
@@ -314,23 +289,9 @@ export default function BannersData() {
     setShowModal(true);
   };
 
-  const handleUpload = async (file: File, target: 'imagen_url' | 'imagen_mobile_url') => {
+  const uploadImageFile = useCallback(async (file: File, target: 'imagen_url' | 'imagen_mobile_url') => {
     setUploading(true);
     try {
-      // Pre-check informativo (no bloquea): avisa si la imagen queda pequeña tras el recorte
-      try {
-        const info = await new Promise<{ w: number; h: number }>((res) => {
-          const i = new Image();
-          i.onload = () => res({ w: i.naturalWidth, h: i.naturalHeight });
-          i.onerror = () => res({ w: 0, h: 0 });
-          i.src = URL.createObjectURL(file);
-        });
-        URL.revokeObjectURL(file);
-        if (info.w > 0 && info.h > 0 && (info.w < 970 || info.h < 125)) {
-          showToast('La imagen es menor a 970x125 px; al recortarla puede perder nitidez. Se recomienda subirla en esa medida.', 'info');
-        }
-      } catch {}
-
       const fd = new FormData();
       fd.append('imagen', file);
       const res = await fetch('/api/admin/banners-subir-imagen.php', {
@@ -350,14 +311,21 @@ export default function BannersData() {
     } finally {
       setUploading(false);
     }
+  }, []);
+
+  const handleUpload = (file: File, target: 'imagen_url' | 'imagen_mobile_url') => {
+    if (file.size > 2 * 1024 * 1024) {
+      showToast('La imagen no debe pesar más de 2 MB', 'error');
+      return;
+    }
+    uploadImageFile(file, target);
   };
 
-  const guardar = async (forzar: boolean) => {
+  const guardar = async () => {
     setSaving(true);
     setFieldErrors({});
     try {
       const payload: any = { ...form, lane: form.lane || 1, ciudad_id: form.ciudad_id === '' ? 0 : Number(form.ciudad_id) };
-      if (forzar) payload.forzar = 1;
       if (editing) payload.id = editing.id;
       const res = await fetch(API_URL, {
         method: editing ? 'PUT' : 'POST',
@@ -371,12 +339,9 @@ export default function BannersData() {
           showToast(`Código de acceso: ${data.codigo_acceso}`);
         }
         setShowModal(false);
-        setOcupacion(null);
-        setConflictos([]);
+        setOcupantes([]);
+        setSolicitudesEspacios([]);
         fetchBanners(pagination.page);
-      } else if (res.status === 409 && data.puedeForzar) {
-        setConflictos(data.conflictos || []);
-        showToast('Ese espacio ya está ocupado', 'error');
       } else {
         if (data.fieldErrors) setFieldErrors(data.fieldErrors);
         showToast(data.error || 'Error al guardar', 'error');
@@ -390,7 +355,7 @@ export default function BannersData() {
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    await guardar(forzando);
+    await guardar();
   };
 
   const accionSimple = async (id: number, accion: string, mensaje: string) => {
@@ -514,11 +479,6 @@ export default function BannersData() {
       onClick: () => accionSimple(b.id, 'duplicar', 'Banner duplicado'),
     });
     acciones.push({
-      label: 'Tomar el lugar',
-      icon: 'fa-hand-holding',
-      onClick: () => accionSimple(b.id, 'tomar_lugar', 'Espacio tomado'),
-    });
-    acciones.push({
       label: 'Eliminar',
       icon: 'fa-trash',
       danger: true,
@@ -537,7 +497,7 @@ export default function BannersData() {
           <img
             src={b.imagen_url}
             alt=""
-            className="w-10 h-10 rounded-lg object-cover border border-white/10 bg-black/20"
+            className="w-10 h-10 rounded-lg object-contain border border-white/10 bg-black/40"
             onError={(e) => { (e.target as HTMLImageElement).style.visibility = 'hidden'; }}
           />
           <div className="min-w-0">
@@ -855,68 +815,41 @@ export default function BannersData() {
               </div>
 
               <div>
-                <label className="block text-sm text-gray-400 mb-1">Ubicación del banner *</label>
-                <select
+                <label className="block text-sm text-gray-400 mb-2">Ubicación del banner *</label>
+                <PlacementPicker
                   value={form.placement}
-                  onChange={(e) => {
-                    const pl = e.target.value;
-                    setForm({ ...form, placement: pl, lane: 1 });
-                  }}
-                  className="w-full bg-[#252538] border border-[#2a2a3e] rounded-lg px-3 py-2.5 text-white text-sm focus:outline-none focus:border-blue-500"
-                >
-                  {Object.entries(PLACEMENTS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-                </select>
-                <p className="text-xs text-gray-500 mt-1">
-                  Medida recomendada: 970 x 125 px (formato horizontal). La imagen se normaliza
-                  automáticamente al subir (recorte centrado); en móvil se adapta al ancho disponible.
+                  lane={form.lane}
+                  onChange={(pl, ln) => setForm({ ...form, placement: pl, lane: ln })}
+                  imagenUrl={form.imagen_url}
+                />
+                <p className="text-xs text-gray-500 mt-2">
+                  La imagen se adapta proporcionalmente a la medida recomendada (máx. 1920 x 520 px, se muestra hasta 1216 px de ancho) sin recortes ni franjas. Cualquier dimensión, máximo 2 MB.
                 </p>
                 {fieldErrors.placement && <p className="text-red-400 text-xs mt-1">{fieldErrors.placement}</p>}
               </div>
 
-              {(LANES[form.placement] || 1) > 1 && (
-                <div>
-                  <label className="block text-sm text-gray-400 mb-1">Carril *</label>
-                  <select
-                    value={form.lane}
-                    onChange={(e) => setForm({ ...form, lane: Number(e.target.value) })}
-                    className="w-full bg-[#252538] border border-[#2a2a3e] rounded-lg px-3 py-2.5 text-white text-sm focus:outline-none focus:border-blue-500"
-                  >
-                    {[1, 2].slice(0, LANES[form.placement] || 1).map((n) => (
-                      <option key={n} value={n}>{LANE_LABEL[n]}</option>
-                    ))}
-                  </select>
-                  <p className="text-xs text-gray-500 mt-1">Cada carril es un espacio independiente: puedes vender 2 anunciantes en el mismo lugar.</p>
-                </div>
-              )}
-
               {/* Aviso de ocupación del espacio */}
-              {(ocupacion || conflictos.length > 0) && (
+              {(ocupantes.length > 0 || solicitudesEspacios.length > 0) && (
                 <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-sm">
                   <div className="flex items-start gap-2 text-amber-300">
                     <i className="fas fa-exclamation-triangle mt-0.5"></i>
                     <div className="flex-1">
-                      {ocupacion && (
+                      {ocupantes.length > 0 && (
+                        <>
+                          <p className="mb-1">
+                            Las campañas activas de este espacio y fechas rotarán automáticamente:
+                            {ocupantes.map((c: any) => ` ${c.anunciante} (${c.fecha_inicio}→${c.fecha_fin})`).join(',')}.
+                          </p>
+                          <p className="text-amber-200/80 text-xs">
+                            No se pausará ninguna campaña al guardar; cada una se muestra 5 segundos en el mismo lugar.
+                          </p>
+                        </>
+                      )}
+                      {solicitudesEspacios.length > 0 && (
                         <p className="mb-1">
-                          <strong>{PLACEMENTS[form.placement]}{form.lane > 1 ? ` · ${LANE_LABEL[form.lane]}` : ''}</strong> está ocupado por{' '}
-                          <strong>{ocupacion.anunciante}</strong> ({ocupacion.fecha_inicio} → {ocupacion.fecha_fin}).
+                          También hay {solicitudesEspacios.length} solicitud(es) pendiente(s) que se solapan con estas fechas.
                         </p>
                       )}
-                      {conflictos.length > 0 && (
-                        <p className="mb-1">
-                          {conflictos.length === 1 ? 'Hay una campaña que se solapa con tus fechas:' : `Hay ${conflictos.length} campañas que se solapan con tus fechas:`}
-                          {conflictos.map((c: any) => ` ${c.anunciante} (${c.fecha_inicio}→${c.fecha_fin})`).join(',')}.
-                        </p>
-                      )}
-                      <p className="text-amber-200/80 text-xs">
-                        Al guardar, se mostrará la de mayor prioridad. Si quieres tomar el espacio, la otra quedará pausada.
-                      </p>
-                      <button
-                        type="button"
-                        onClick={() => { setForzando(true); guardar(true); }}
-                        className="mt-2 px-3 py-1.5 bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 text-amber-200 rounded-lg text-xs font-medium transition-colors"
-                      >
-                        <i className="fas fa-hand-holding mr-1"></i> Tomar el lugar (pausar la otra)
-                      </button>
                     </div>
                   </div>
                 </div>
@@ -960,7 +893,7 @@ export default function BannersData() {
               </div>
 
               <div>
-                <label className="block text-sm text-gray-400 mb-1">Imagen del banner * (970 x 125 px)</label>
+                <label className="block text-sm text-gray-400 mb-1">Imagen del banner * (se adapta a 1920 x 520 px · máx. 2 MB)</label>
                 <div className="flex items-center gap-3">
                   <input
                     ref={fileInputRef}
@@ -977,17 +910,17 @@ export default function BannersData() {
                     {uploading ? <i className="fas fa-spinner fa-spin"></i> : <i className="fas fa-upload"></i>} Subir
                   </button>
                   {form.imagen_url && (
-                    <img src={form.imagen_url} alt="" className="w-16 h-10 object-cover rounded border border-white/10" />
+                    <img src={form.imagen_url} alt="" className="w-16 h-10 object-contain rounded border border-white/10 bg-black/40" />
                   )}
                 </div>
                 {fieldErrors.imagen_url && <p className="text-red-400 text-xs mt-1">{fieldErrors.imagen_url}</p>}
                 <p className="text-xs text-gray-500 mt-1">
-                  Los GIF animados deben subir ya en 970 x 125 px; los demás formatos se recortan al centro.
+                  Cualquier dimensión y proporción: la imagen se adapta proporcionalmente (máx. 1920 × 520 px; se muestra hasta 1216 × 280 px), sin recortes, sin bordes y sin franjas. Máximo 2 MB.
                 </p>
               </div>
 
               <div>
-                <label className="block text-sm text-gray-400 mb-1">Enlace de destino *</label>
+                <label className="block text-sm text-gray-400 mb-1">Enlace de destino</label>
                 <input
                   type="text"
                   value={form.enlace_url}

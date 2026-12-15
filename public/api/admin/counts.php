@@ -103,6 +103,8 @@ $avisosPendientes = safeCount($pdo, "SELECT COUNT(*) FROM avisos_agencia WHERE e
           AND s.estado IN ('pendiente_comprobante', 'comprobante_subido')"
     );
 
+    $directorioPendientes = safeCount($pdo, "SELECT COUNT(*) FROM directorio_anuncios WHERE estado = 'pendiente'");
+
     $comentariosPendientes = safeCount($pdo, "
         SELECT COUNT(*) FROM comentarios WHERE aprobado = 0"
     );
@@ -136,6 +138,7 @@ $avisosPendientes = safeCount($pdo, "SELECT COUNT(*) FROM avisos_agencia WHERE e
             'suscripcionesPendientes' => $suscripcionesPendientes,
             'suscripcionesAgenciaPendientes' => $suscripcionesAgenciaPendientes,
             'suscripcionesNegocioPendientes' => $suscripcionesNegocioPendientes,
+            'directorioPendientes' => $directorioPendientes,
             'comentariosPendientes' => $comentariosPendientes,
             'comentariosAvisosAgenciasPendientes' => $comentariosAvisosAgenciasPendientes,
             'reportesPendientes' => $reportesPendientes,

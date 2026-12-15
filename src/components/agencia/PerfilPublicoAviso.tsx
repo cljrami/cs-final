@@ -4,6 +4,7 @@ import { sanitizeHtml } from '../../lib/sanitize';
 import { Skeleton } from '../ui/Skeleton';
 import QRCode from '../escort/QRCode';
 import DejarComentario from '../escort/DejarComentario';
+import BannerRotativo from '../BannerRotativo';
 import '@fancyapps/ui/dist/fancybox/fancybox.css';
 
 interface ServicioRef {
@@ -464,6 +465,9 @@ export default function PerfilPublicoAviso({ avisoId }: { avisoId?: string }) {
             <span className="text-gray-400">{aviso.agencia?.nombre}</span>
           )} / {nombre}
         </nav>
+
+        <BannerRotativo ubicacion="agencia_aviso_top" />
+
         <div className="flex flex-col md:flex-row gap-8">
           <div className="relative mx-auto md:mx-0 flex-shrink-0">
             <div className="w-48 h-48 rounded-full overflow-hidden bg-gray-800">

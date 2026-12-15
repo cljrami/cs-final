@@ -9,6 +9,7 @@ header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store, no-cache, must-revalidate');
 
 require_once __DIR__ . '/../bootstrap.php';
+require_once __DIR__ . '/../lib/banners.php';
 
 try {
     // Rate limit por IP
@@ -36,10 +37,10 @@ try {
     $originalName = (string)$files['name'];
     $size = (int)$files['size'];
 
-    $MAX_SIZE = 5 * 1024 * 1024;
+    $MAX_SIZE = 2 * 1024 * 1024;
     if ($size <= 0 || $size > $MAX_SIZE) {
         http_response_code(400);
-        echo json_encode(['success' => false, 'error' => 'La imagen no debe pesar más de 5 MB']);
+        echo json_encode(['success' => false, 'error' => 'La imagen no debe pesar más de 2 MB']);
         exit;
     }
 
@@ -70,16 +71,12 @@ try {
         mkdir($uploadDir, 0755, true);
     }
 
-    if ($ext === 'jpeg') $ext = 'jpg';
-    $newName = uniqid('banner_pub_') . '.' . $ext;
-    $destPath = $uploadDir . $newName;
-
     try {
         $subida = banner_normalizar_imagen($tmpName, $uploadDir, 'banner_pub');
     } catch (Throwable $e) {
         error_log('upload-public.php: ' . $e->getMessage());
         http_response_code(400);
-        error_log(basename(__FILE__) . ': ' . $e->getMessage()); echo json_encode(['success' => false, 'error' => 'Error interno']);
+        echo json_encode(['success' => false, 'error' => $e->getMessage()]);
         exit;
     }
 

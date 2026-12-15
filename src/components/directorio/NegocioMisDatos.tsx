@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { negocioFetch, getNegocioData } from '../../lib/negocioAuth';
+import { negocioFetch, getNegocioData, clearNegocioSession } from '../../lib/negocioAuth';
 
 interface Perfil {
   nombre: string;
@@ -16,6 +16,10 @@ export default function NegocioMisDatos() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [ok, setOk] = useState('');
+  const [deleting, setDeleting] = useState(false);
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [showDeletePassModal, setShowDeletePassModal] = useState(false);
+  const [deletePassword, setDeletePassword] = useState('');
 
   useEffect(() => {
     negocioFetch('/api/negocio/perfil.php')
@@ -102,6 +106,33 @@ export default function NegocioMisDatos() {
       setError('Error de conexión.');
     } finally {
       setSaving(false);
+    }
+  };
+
+  const handleEliminarCuenta = async () => {
+    if (deleting) return;
+    setDeleting(true);
+    setError('');
+    setOk('');
+    try {
+      const res = await negocioFetch('/api/negocio/datos/eliminar-cuenta.php', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ password: deletePassword }),
+      });
+      const data = await res.json();
+      if (data.success) {
+        clearNegocioSession();
+        window.location.href = '/negocio/login';
+        return;
+      }
+      setError(data.error || 'No se pudo eliminar la cuenta');
+    } catch {
+      setError('Error de conexión al eliminar la cuenta');
+    } finally {
+      setDeleting(false);
+      setShowDeletePassModal(false);
+      setDeletePassword('');
     }
   };
 
@@ -218,6 +249,88 @@ export default function NegocioMisDatos() {
           </button>
         </div>
       </form>
+
+      {/* Zona de peligro */}
+      <div className="mt-6 rounded-2xl bg-negocio-card border border-red-900/30 p-5 md:p-6">
+        <div className="flex items-center gap-3 mb-4">
+          <div className="w-10 h-10 bg-red-500/10 rounded-xl flex items-center justify-center">
+            <i className="fas fa-exclamation-triangle text-red-400"></i>
+          </div>
+          <div>
+            <h2 className="text-white font-bold">Zona de Peligro</h2>
+            <p className="text-negocio-muted text-xs">Acciones irreversibles</p>
+          </div>
+        </div>
+
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 bg-[#0a0a0f] rounded-xl p-4">
+          <div>
+            <p className="text-white font-medium">Eliminar mi cuenta</p>
+            <p className="text-negocio-muted text-xs mt-0.5">Esta acción no se puede deshacer. Se eliminarán tu anuncio, tus planes, pagos y todos tus datos.</p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setShowDeleteModal(true)}
+            disabled={deleting}
+            className="shrink-0 px-4 py-2 bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/30 rounded-lg transition-colors text-sm font-medium disabled:opacity-60 disabled:cursor-not-allowed"
+          >
+            {deleting ? 'Eliminando...' : 'Eliminar Cuenta'}
+          </button>
+        </div>
+      </div>
+
+      {/* Confirmar eliminación */}
+      {showDeleteModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70" onClick={() => setShowDeleteModal(false)}>
+          <div className="bg-[#1a1a2e] border border-[#2a2a3e] rounded-xl w-full max-w-sm" onClick={(e) => e.stopPropagation()}>
+            <div className="p-6">
+              <div className="flex items-center gap-3 mb-4">
+                <div className="w-10 h-10 rounded-full bg-red-500/20 flex items-center justify-center flex-shrink-0">
+                  <i className="fas fa-exclamation-triangle text-red-400 text-lg"></i>
+                </div>
+                <div>
+                  <h3 className="text-white font-semibold text-sm">Eliminar Cuenta</h3>
+                  <p className="text-gray-400 text-sm leading-relaxed mt-0.5">¿Estás seguro de eliminar tu cuenta de negocio? Esta acción es irreversible.</p>
+                </div>
+              </div>
+              <div className="flex justify-end gap-3">
+                <button type="button" onClick={() => setShowDeleteModal(false)} className="px-4 py-2 bg-[#2a2a3e] hover:bg-[#353550] text-gray-300 rounded-lg text-sm font-medium transition-colors">Cancelar</button>
+                <button type="button" onClick={() => { setShowDeleteModal(false); setShowDeletePassModal(true); }} className="px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg text-sm font-medium transition-colors">Continuar</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Confirmar contraseña */}
+      {showDeletePassModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70" onClick={() => { setShowDeletePassModal(false); setDeletePassword(''); }}>
+          <div className="bg-[#1a1a2e] border border-[#2a2a3e] rounded-xl w-full max-w-sm" onClick={(e) => e.stopPropagation()}>
+            <div className="p-6">
+              <div className="flex items-center gap-3 mb-4">
+                <div className="w-10 h-10 rounded-full bg-red-500/20 flex items-center justify-center flex-shrink-0">
+                  <i className="fas fa-lock text-red-400 text-lg"></i>
+                </div>
+                <div>
+                  <h3 className="text-white font-semibold text-sm">Confirma tu contraseña</h3>
+                  <p className="text-gray-400 text-sm leading-relaxed mt-0.5">Ingresa tu contraseña para eliminar la cuenta.</p>
+                </div>
+              </div>
+              <input
+                type="password"
+                value={deletePassword}
+                onChange={(e) => setDeletePassword(e.target.value)}
+                placeholder="Tu contraseña"
+                className="w-full bg-[#252538] border border-[#2a2a3e] rounded-lg px-4 py-2.5 text-white text-sm outline-none focus:border-red-500/50 transition-colors placeholder-gray-600 mb-4"
+                autoFocus
+              />
+              <div className="flex justify-end gap-3">
+                <button type="button" onClick={() => { setShowDeletePassModal(false); setDeletePassword(''); }} className="px-4 py-2 bg-[#2a2a3e] hover:bg-[#353550] text-gray-300 rounded-lg text-sm font-medium transition-colors">Cancelar</button>
+                <button type="button" onClick={handleEliminarCuenta} disabled={!deletePassword || deleting} className="px-4 py-2 disabled:opacity-50 bg-red-600 hover:bg-red-700 text-white rounded-lg text-sm font-medium transition-colors">{deleting ? 'Eliminando...' : 'Eliminar Cuenta'}</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

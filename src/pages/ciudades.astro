@@ -5,6 +5,7 @@
 // de la URL /ciudades.
 import Layout from "../layouts/Layout.astro";
 import CiudadesHub from "../components/CiudadesHub";
+import BannerRotativo from "../components/BannerRotativo";
 
 const titulo = "Escorts por Ciudad en Chile";
 const descripcion =
@@ -24,6 +25,10 @@ const descripcion =
       <p class="text-muted max-w-2xl mb-10">
         Selecciona tu ciudad para ver los perfiles disponibles: fotos verificadas, tarifas claras y contacto directo.
       </p>
+
+      <div class="mb-10">
+        <BannerRotativo ubicacion="ciudades_top" client:load />
+      </div>
 
       <CiudadesHub client:load />
     </div>
